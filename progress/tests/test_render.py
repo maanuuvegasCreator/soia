@@ -241,3 +241,18 @@ def test_cli_refuses_to_publish_secrets(tmp_path: Path, monkeypatch: object) -> 
     out = tmp_path / "site"
     assert main(["build", "--offline", "--out", str(out), "--repo-dir", str(tmp_path)]) == 1
     assert not out.exists()
+
+
+def test_reports_card() -> None:
+    from soia_progress.sources import VmReport
+
+    roadmap = parse_roadmap(make_yaml(phase("f0", 100, ["t1:pendiente"])))
+    empty = render_page(PageData(roadmap=roadmap, generated_at=NOW, repo=REPO))
+    assert "Todavía no hay informes de pruebas." in empty
+    report = VmReport(dt.date(2026, 12, 16), "Prueba VM", "30 ✅", "docs/pruebas/x-informe.md")
+    html = render_page(PageData(roadmap=roadmap, generated_at=NOW, repo=REPO, reports=[report]))
+    assert (
+        'href="https://github.com/manu/soia/blob/main/docs/pruebas/x-informe.md">Prueba VM</a>'
+        in html
+    )
+    assert "30 ✅" in html

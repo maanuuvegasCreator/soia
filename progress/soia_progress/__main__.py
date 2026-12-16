@@ -32,6 +32,7 @@ from .sources import (
     detect_repo,
     latest_build,
     latest_run_summary,
+    load_vm_reports,
     recent_commits,
     roadmap_snapshots,
 )
@@ -112,6 +113,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         ci=ci,
         ci_error=ci_error,
         history=progress_history(roadmap_snapshots(repo_dir, path)),
+        reports=load_vm_reports(repo_dir),
         roadmap_path=roadmap_rel,
     )
     html = render_page(data)

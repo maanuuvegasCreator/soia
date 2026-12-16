@@ -32,6 +32,16 @@ class Commit:
 
 
 @dataclass(frozen=True)
+class VmReport:
+    """Un informe de pruebas de docs/pruebas/ (AAAA-MM-DD-...informe....md)."""
+
+    date: dt.date
+    title: str
+    summary: str
+    path: str  # relativo a la raíz del repositorio, con «/»
+
+
+@dataclass(frozen=True)
 class RoadmapSnapshot:
     """Una versión de roadmap.yml tal como quedó en un commit."""
 
@@ -123,6 +133,39 @@ def detect_repo(repo_dir: Path, explicit: str | None = None) -> RepoInfo | None:
         remote = _git(repo_dir, "remote", "get-url", "origin")
         slug = parse_remote_url(remote) if remote else None
     return RepoInfo(server=server, slug=slug) if slug else None
+
+
+# --- Informes de pruebas ------------------------------------------------------------
+
+REPORT_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})-.*informe.*\.md$")
+REPORT_RESULT = re.compile(r"^\*\*Resultado:\*\*\s*(.+)$", re.MULTILINE)
+
+
+def load_vm_reports(repo_dir: Path) -> list[VmReport]:
+    """Informes de docs/pruebas/, del más reciente al más antiguo.
+
+    Título: la primera línea «# ...». Resumen: la línea «**Resultado:** ...».
+    """
+    folder = repo_dir / "docs" / "pruebas"
+    if not folder.is_dir():
+        return []
+    reports: list[VmReport] = []
+    for file in folder.glob("*.md"):
+        match = REPORT_NAME.match(file.name)
+        if not match:
+            continue
+        try:
+            date = dt.date.fromisoformat(match.group(1))
+            text = file.read_text(encoding="utf-8")
+        except (ValueError, OSError):
+            continue
+        title = next(
+            (line[2:].strip() for line in text.splitlines() if line.startswith("# ")), file.stem
+        )
+        result = REPORT_RESULT.search(text)
+        summary = result.group(1).replace("**", "").strip() if result else ""
+        reports.append(VmReport(date, title, summary, f"docs/pruebas/{file.name}"))
+    return sorted(reports, key=lambda r: (r.date, r.path), reverse=True)
 
 
 # --- Historial ----------------------------------------------------------------------

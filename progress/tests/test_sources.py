@@ -10,6 +10,7 @@ import pytest
 
 from soia_progress.sources import (
     completion_commits,
+    load_vm_reports,
     parse_completion_log,
     parse_remote_url,
     pick_job,
@@ -213,3 +214,22 @@ def test_pick_job_in_progress_and_missing() -> None:
     job = pick_job(runs, lambda r: _jobs(None, status="in_progress"), "ISO pública")
     assert job is not None and job.status == "in_progress"
     assert pick_job(runs, lambda r: {"jobs": []}, "ISO pública") is None
+
+
+def test_test_reports_are_read_from_docs(tmp_path: Path) -> None:
+    folder = tmp_path / "docs" / "pruebas"
+    folder.mkdir(parents=True)
+    (folder / "2026-12-16-informe.md").write_text(
+        "# Prueba en VirtualBox\n\n**Resultado:** 30 ✅ · 2 ❌\n", encoding="utf-8"
+    )
+    (folder / "2026-12-10-informe-previo.md").write_text("Sin título\n", encoding="utf-8")
+    (folder / "notas.md").write_text("# No es un informe\n", encoding="utf-8")
+    reports = load_vm_reports(tmp_path)
+    assert [r.path for r in reports] == [
+        "docs/pruebas/2026-12-16-informe.md",
+        "docs/pruebas/2026-12-10-informe-previo.md",
+    ]
+    assert reports[0].title == "Prueba en VirtualBox"
+    assert reports[0].summary == "30 ✅ · 2 ❌"
+    assert reports[1].title == "2026-12-10-informe-previo" and reports[1].summary == ""
+    assert load_vm_reports(tmp_path / "no-existe") == []

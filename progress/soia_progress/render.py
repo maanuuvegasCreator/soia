@@ -36,7 +36,7 @@ from .model import (
     project_percent,
 )
 from .safety import EMAIL, clean_text
-from .sources import Commit, RepoInfo, RunSummary, WorkflowRun
+from .sources import Commit, RepoInfo, RunSummary, VmReport, WorkflowRun
 
 CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
 MONTHS = (
@@ -121,6 +121,7 @@ class PageData:
     ci: RunSummary | None = None
     ci_error: str | None = None
     history: list[HistoryPoint] = field(default_factory=list)
+    reports: list[VmReport] = field(default_factory=list)
     roadmap_path: str = "progress/roadmap.yml"
 
 
@@ -716,13 +717,43 @@ def _quality(data: PageData) -> str:
     else:
         ci_body = f'<p class="muted">{_e(data.ci_error or "Sin datos del CI.")}</p>'
     ci_card = f'<div class="card"><h3>Último build en main</h3>{ci_body}</div>'
+    reports_card = _reports_card(data)
     return f"""
 <section id="calidad" class="section" aria-labelledby="calidad-t">
   <div class="section-head"><h2 id="calidad-t">Calidad y CI</h2>
     <p class="muted">Cada cambio en main construye la imagen, pasa la prueba de humo, la
       publica firmada y genera la ISO.</p></div>
   <div class="two-col">{iso_card}{ci_card}</div>
+  {reports_card}
 </section>"""
+
+
+def _reports_card(data: PageData) -> str:
+    """Informes de pruebas en máquina virtual (docs/pruebas/)."""
+    guide = "docs/pruebas-virtualbox.md"
+    guide_link = (
+        _link(f"{data.repo.url}/blob/main/{guide}", "lista de comprobación")
+        if data.repo
+        else _e(guide)
+    )
+    if not data.reports:
+        body = '<p class="muted">Todavía no hay informes de pruebas.</p>'
+    else:
+        items = []
+        for report in data.reports:
+            url = f"{data.repo.url}/blob/main/{report.path}" if data.repo else None
+            summary = f'<p class="note">{_e(report.summary)}</p>' if report.summary else ""
+            items.append(
+                f'<li><span class="report-date">{format_date(report.date)}</span>'
+                f"<div>{_link(url, report.title)}{summary}</div></li>"
+            )
+        body = f'<ul class="reports">{"".join(items)}</ul>'
+    return (
+        '<div class="card"><h3>Pruebas en máquina virtual</h3>'
+        f'<p class="muted">Instalación real desde la ISO y pruebas automáticas siguiendo la '
+        f"{guide_link}. La validación final de cada fase la hacen Manu o Jorge.</p>"
+        f"{body}</div>"
+    )
 
 
 def _team(roadmap: Roadmap) -> str:
