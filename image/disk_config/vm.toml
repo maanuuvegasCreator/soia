@@ -1,10 +1,14 @@
-# bootc-image-builder: imagen de disco qcow2 SOLO PARA PRUEBAS (`just build-vm`).
+# Configuración de bootc-image-builder para la imagen de disco de PRUEBAS (qcow2/vmdk para VM).
+# NO es la configuración de la ISO pública (esa es iso.toml, sin usuarios ni sshd; el CI lo
+# comprueba con image/tests/check_iso_publica.py).
 #
-# ⚠ Lleva un usuario con contraseña conocida (soia/soia). NUNCA usar este archivo para
-#   la ISO pública ni para imágenes que lleguen a usuarios reales: la ISO pública usa
-#   image/disk_config/iso.toml, que obliga a crear el usuario durante la instalación.
-#   (Además, con [[customizations.user]] y sin kickstart, una ISO sería DESATENDIDA y
-#   borraría el disco.)
+# Solo para máquinas de pruebas:
+# - Usuario "soia" / contraseña "soia", en wheel (puede usar sudo).
+# - Clave SSH PÚBLICA de pruebas (la privada está solo en el equipo de quien prueba, en
+#   %USERPROFILE%\soia-claves\ssh-pruebas, y nunca se sube).
+# - sshd activado con el argumento de kernel systemd.wants=sshd.service: la imagen del
+#   sistema es la misma que la pública; solo este disco de pruebas arranca sshd.
+# Nunca reutilices este archivo para imágenes que vayan a usuarios reales.
 
 [[customizations.filesystem]]
 mountpoint = "/"
@@ -13,4 +17,8 @@ minsize = "30 GiB"
 [[customizations.user]]
 name = "soia"
 password = "soia"
+key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBVY7lIz1ffAaGUbGYBokDJVDHKmySAuiDTxABlD5n7w soia-pruebas-vm"
 groups = ["wheel"]
+
+[customizations.kernel]
+append = "systemd.wants=sshd.service"

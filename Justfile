@@ -36,8 +36,9 @@ test:
 
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
-    shellcheck image/build_files/*.sh image/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/libexec/soia/*
+    shellcheck image/build_files/*.sh image/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/libexec/soia/* .github/scripts/*.sh
     bash image/tests/check-conexiones.sh
+    python3 image/tests/check_iso_publica.py
 
 # Abrir una shell dentro de la imagen (como contenedor, sin arrancar el sistema)
 shell:

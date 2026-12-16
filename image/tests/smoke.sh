@@ -86,6 +86,10 @@ check() {
     check "Firefox: políticas sin telemetría ni estudios" 'jq -e ".policies.DisableTelemetry == true and .policies.DisableFirefoxStudies == true" /usr/share/soia/firefox-systemconfig/policies/policies.json'
     check "Firefox: el enlace de tmpfiles lleva a las políticas" 'systemd-tmpfiles --create /usr/lib/tmpfiles.d/soia-firefox.conf && test -s /var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable/policies/policies.json'
 
+    echo "== SSH (solo en la imagen de pruebas)"
+    check "sshd NO habilitado en la imagen (la ISO pública no lo trae)" '[ "$(systemctl is-enabled sshd.service 2>/dev/null)" != enabled ]'
+    check "Sin usuarios predefinidos con UID >= 1000" '! awk -F: "\$3 >= 1000 && \$3 < 60000" /etc/passwd /usr/lib/passwd 2>/dev/null | grep -q .'
+
     echo "== Base"
     check "bootc presente" 'command -v bootc'
 }

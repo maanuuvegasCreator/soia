@@ -127,6 +127,7 @@ aeropuertos) y no abre la página de inicio de sesión. Dos opciones:
 | Impresión | `cups.service`, `cups.socket`; proceso `cupsd` | Local (127.0.0.1:631) y las impresoras de red configuradas. `cups-browsed` viene deshabilitado. | Al imprimir | Imprimir | **activo** (local) | — |
 | Telemetría de KDE (KUserFeedback) | — | — | — | — | **desactivada** (por defecto en Plasma: `NoTelemetry`) | — |
 | Escritorio remoto | KRdp, Krfb | Red local o internet | Solo si el usuario lo activa | Compartir pantalla | **inactivo** | — |
+| Servidor SSH | `sshd.service`; procesos `sshd`, `sshd-session` | Solo escucha (puerto 22) | Solo si se activa | Acceso remoto por consola | **inactivo** en el sistema y en la ISO pública. Solo lo activa el **disco de pruebas** de CI (`vm.toml`, argumento `systemd.wants=sshd.service`) | — |
 
 ## 6. Aplicaciones que abre el usuario
 

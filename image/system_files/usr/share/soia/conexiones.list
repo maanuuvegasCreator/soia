@@ -61,6 +61,9 @@ proceso  geoclue
 proceso  kdeconnectd
 proceso  cupsd
 proceso  drkonqi-sentry-                    # drkonqi-sentry-postman (truncado)
+red      sshd.service                       # inactivo; solo el disco de pruebas (vm.toml) lo activa
+proceso  sshd
+proceso  sshd-session                       # OpenSSH ≥ 9.8: un proceso por sesión
 
 # --- Aplicaciones que el usuario abre ------------------------------------------------
 proceso  firefox
