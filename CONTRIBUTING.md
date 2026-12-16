@@ -5,6 +5,8 @@ enlazados.
 
 ## Antes de empezar
 
+- Si te acabas de unir al equipo, lee primero la guía de incorporación:
+  **[ONBOARDING.md](ONBOARDING.md)** (qué es S.O.I.A., estado, primer día y por dónde empezar).
 - Lee los **principios no negociables** de [CLAUDE.md](CLAUDE.md#principios-no-negociables):
   privacidad verificable, IA sin red, el modelo no ejecuta texto libre, todo cambio es
   reversible, IA desactivable y español por defecto. Un cambio que choque con ellos no entra.

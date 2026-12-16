@@ -84,7 +84,8 @@ docs/      arquitectura y roadmap
 
 Cada persona del equipo trabaja en su rama y los cambios llegan a `main` por pull request;
 solo la rama `produccion` publica lo que reciben los usuarios. Cómo trabajamos:
-[CONTRIBUTING.md](CONTRIBUTING.md) y [docs/ramas.md](docs/ramas.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) y [docs/ramas.md](docs/ramas.md). Si te acabas de unir
+al equipo, empieza por la guía de incorporación: [ONBOARDING.md](ONBOARDING.md).
 
 ## Licencia
 

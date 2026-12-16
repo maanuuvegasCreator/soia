@@ -48,6 +48,7 @@ para y pregunta.
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |
+| `ONBOARDING.md` | Guía de incorporación: visión, estado, primer día y frentes de trabajo. Si cambia el estado de una fase o se abre un frente, actualízala. |
 | `cosign.pub` | Clave pública de firma (obligatoria para construir; ver `docs/firma.md`). |
 | `VERSION` | Versión de S.O.I.A. (va a os-release y a la etiqueta OCI). |
 | `.github/workflows/` | CI: construye y prueba en cada push; solo desde `produccion` publica en GHCR, firma (obligatorio), genera la ISO como artefacto y publica la página. `ramas.yml` controla el origen de los PR a `produccion`; `reconstruccion-diaria.yml` reconstruye `produccion` cada día. |
