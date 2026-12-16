@@ -43,7 +43,7 @@ las aplicaciones Flatpak del sistema, con un solo horario y una sola regla de re
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |
 |---|---|---|---|---|---|---|
 | **Actualización automática** (sistema) | `rpm-ostreed-automatic.timer` → `rpm-ostreed-automatic.service`; procesos `rpm-ostree`, `skopeo`, `bootc` | El registro de la imagen instalada: `ghcr.io/<propietario>/soia` (GitHub) | Cada día a las 4:00 (±10 min; si el equipo estaba apagado, al arrancar), solo en redes no medidas | Descarga, **verifica la firma** y prepara la nueva versión (`AutomaticUpdatePolicy=stage`, en `/etc/rpm-ostreed.conf`); se aplica al reiniciar | **activo** | `sudo systemctl disable --now rpm-ostreed-automatic.timer` (desactiva también la de Flatpak) |
-| **Actualización automática** (Flatpak) | `soia-flatpak-actualizar.service` (lo lanza el anterior al terminar bien, con `OnSuccess=`); procesos `flatpak`, `flatpak-system-` (helper) | `dl.flathub.org` | Justo después de la del sistema, solo en redes no medidas | `flatpak update`, `uninstall --unused` y `flatpak preinstall` (aplica la lista de aplicaciones de la versión nueva) | **activo** | Igual que la fila anterior |
+| **Actualización automática** (Flatpak) | `soia-flatpak-actualizar.service` (lo lanza el anterior al terminar bien, con `OnSuccess=`); procesos `flatpak`, `flatpak-system-` (helper) | `dl.flathub.org` | Justo después de la del sistema, solo en redes no medidas | `flatpak update` y `uninstall --unused` de los Flatpak **del sistema y de cada usuario** (estos, ejecutados como ese usuario con `runuser`), y `flatpak preinstall` (aplica la lista de aplicaciones de la versión nueva) | **activo** | Igual que la fila anterior |
 | Timers de Flatpak de ublue | `flatpak-system-update.timer` → `flatpak-system-update.service`; `flatpak-user-update.timer` → `flatpak-user-update.service` (de usuario) | `dl.flathub.org` | — | Lo mismo que la fila anterior, por separado | **desactivado por SOIA** (`disable` + preset `05-soia.preset`) | — (se reactivan con `systemctl enable`) |
 | Discover: avisos de actualizaciones | procesos `DiscoverNotifie` (DiscoverNotifier), `plasma-discover` | `dl.flathub.org` (backend Flatpak), LVFS `cdn.fwupd.org` (backend fwupd). Al abrir Discover: `autoconfig.kde.org` (aplicaciones destacadas). | Al iniciar sesión, cada 24 h y al reanudar | **Solo avisar**: las actualizaciones desatendidas están desactivadas (`UseUnattendedUpdates=false` en `/etc/xdg/PlasmaDiscoverUpdates`) | **activo** (solo comprobación) | Para que no compruebe nada: Preferencias del sistema → Autoarranque → desactivar "Discover Notifier" |
 | Firmware (LVFS): metadatos | `fwupd-refresh.timer`; `fwupd.service`, proceso `fwupd` | `cdn.fwupd.org` | Timer: cada hora si se habilita. En la práctica lo consulta Discover (fila anterior). | Saber si hay firmware nuevo (seguridad) | timer **inactivo** (solo se habilita en Fedora Server); consultas vía Discover **activas**. Informes: **desactivados** (sección 1). | `Enabled=false` en el remoto LVFS (`/etc/fwupd/remotes.d/lvfs.conf`) |
@@ -71,8 +71,10 @@ S.O.I.A. le **encadena** la actualización de Flatpak (`OnSuccess=` en
 un único horario y una única regla de red medida cubren el sistema y las aplicaciones.
 Consecuencias:
 
-- Los Flatpak instalados **por usuario** (`flatpak --user`) ya no se actualizan solos:
-  Discover avisa y el usuario decide. Discover instala por defecto en el sistema.
+- También se actualizan los Flatpak instalados **por usuario** (`flatpak --user`): el
+  servicio recorre los usuarios con una instalación propia (`~/.local/share/flatpak`) y los
+  actualiza **como ese usuario**. El público de S.O.I.A. no es técnico: nadie tiene que
+  acordarse de actualizar nada.
 - Si la actualización del sistema falla ese día (p. ej. sin red), tampoco se actualizan los
   Flatpak hasta el día siguiente.
 

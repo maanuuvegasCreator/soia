@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# soia-flatpak-actualizar — actualiza TODAS las aplicaciones Flatpak: las del sistema y las
+# que cada usuario haya instalado para sí (flatpak --user). Sin intervención del usuario.
+#
+# Lo lanza soia-flatpak-actualizar.service, que a su vez lanza rpm-ostreed-automatic.service
+# al terminar bien (OnSuccess=): un solo mecanismo y un solo horario para todo.
+# Ver docs/conexiones.md, sección 2. Registro: journalctl -u soia-flatpak-actualizar.service
+set -uo pipefail
+
+fallos=0
+paso() {
+    echo "--> $*"
+    "$@" || { echo "FALLO: $*" >&2; fallos=1; }
+}
+
+# 1. Flatpak del sistema y lista de aplicaciones que vienen con S.O.I.A.
+paso flatpak --system update -y --noninteractive
+paso flatpak --system uninstall --unused -y --noninteractive
+paso flatpak preinstall --system -y --noninteractive
+
+# 2. Flatpak de cada usuario (solo si tiene una instalación de usuario).
+#    runuser: se ejecuta COMO ese usuario y sobre su propia carpeta, nunca como root.
+while IFS=: read -r usuario _ uid _ _ home _; do
+    [[ "${uid}" =~ ^[0-9]+$ ]] || continue
+    ((uid >= 1000 && uid < 60000)) || continue
+    [[ -d "${home}/.local/share/flatpak/repo" ]] || continue
+    echo "Flatpak de usuario de ${usuario}"
+    paso runuser -u "${usuario}" -- env HOME="${home}" flatpak --user update -y --noninteractive
+    paso runuser -u "${usuario}" -- env HOME="${home}" flatpak --user uninstall --unused -y --noninteractive
+done < <(getent passwd)
+
+exit "${fallos}"

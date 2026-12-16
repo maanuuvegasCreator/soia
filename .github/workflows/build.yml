@@ -48,7 +48,8 @@ jobs:
         run: |
           command -v shellcheck >/dev/null || sudo apt-get install -y shellcheck
           shellcheck image/build_files/*.sh image/tests/*.sh \
-            image/system_files/usr/bin/soia-privacy-check
+            image/system_files/usr/bin/soia-privacy-check \
+            image/system_files/usr/libexec/soia/*
 
       - name: conexiones.md y conexiones.list coinciden
         run: bash image/tests/check-conexiones.sh

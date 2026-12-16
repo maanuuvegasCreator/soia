@@ -15,6 +15,8 @@ grep -qx 'AutomaticUpdatePolicy=stage' /etc/rpm-ostreed.conf
 systemctl enable rpm-ostreed-automatic.timer
 test -f /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/50-soia-flatpak.conf
 test -f /usr/lib/systemd/system/soia-flatpak-actualizar.service
+# Incluye los Flatpak de usuario (flatpak --user), ejecutados como cada usuario.
+chmod 0755 /usr/libexec/soia/soia-flatpak-actualizar
 
 # --- Los desactivados -----------------------------------------------------------------
 # disable (no mask) para que se puedan volver a activar con `systemctl enable`.

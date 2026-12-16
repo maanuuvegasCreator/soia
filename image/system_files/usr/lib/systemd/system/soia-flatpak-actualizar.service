@@ -1,5 +1,5 @@
 [Unit]
-Description=SOIA: actualizar las aplicaciones Flatpak del sistema (parte de la actualización automática)
+Description=SOIA: actualizar las aplicaciones Flatpak del sistema y de los usuarios (parte de la actualización automática)
 Documentation=file:///usr/share/doc/soia/conexiones.md
 # No tiene timer propio: lo lanza rpm-ostreed-automatic.service al terminar bien (OnSuccess=,
 # ver rpm-ostreed-automatic.service.d/50-soia-flatpak.conf). Así hay UN solo mecanismo de
@@ -11,9 +11,8 @@ After=network-online.target rpm-ostreed-automatic.service
 Type=oneshot
 # No descargar en redes medidas (misma condición que ublue pone a rpm-ostreed-automatic).
 ExecCondition=/bin/bash -c '[[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered | cut -c 3-)" == @(2|4) ]]'
-ExecStart=/usr/bin/flatpak --system update -y --noninteractive
-ExecStart=/usr/bin/flatpak --system uninstall --unused -y --noninteractive
-# Aplica los cambios de la lista de aplicaciones que traiga una versión nueva de S.O.I.A.
-ExecStart=/usr/bin/flatpak preinstall --system -y --noninteractive
+# Flatpak del sistema, lista de aplicaciones de S.O.I.A. (preinstall) y Flatpak de cada
+# usuario (flatpak --user), ejecutados como ese usuario.
+ExecStart=/usr/libexec/soia/soia-flatpak-actualizar
 Nice=10
 IOSchedulingClass=idle

@@ -57,6 +57,7 @@ check() {
     check "flatpak-system-update.timer deshabilitado" '[ "$(systemctl is-enabled flatpak-system-update.timer 2>/dev/null)" = disabled ]'
     check "flatpak-user-update.timer deshabilitado (usuarios)" '[ "$(systemctl --global is-enabled flatpak-user-update.timer 2>/dev/null)" = disabled ]'
     check "Ningún enlace .wants a los timers de Flatpak de ublue" '[ -z "$(find /etc/systemd /usr/lib/systemd -path "*.wants/*" \( -name flatpak-system-update.timer -o -name flatpak-user-update.timer \))" ]'
+    check "Flatpak de usuario incluidos (script ejecutable)" 'test -x /usr/libexec/soia/soia-flatpak-actualizar && bash -n /usr/libexec/soia/soia-flatpak-actualizar && grep -q "flatpak --user update" /usr/libexec/soia/soia-flatpak-actualizar && grep -qx "ExecStart=/usr/libexec/soia/soia-flatpak-actualizar" /usr/lib/systemd/system/soia-flatpak-actualizar.service'
     check "Discover sin actualizaciones desatendidas" 'grep -qx "UseUnattendedUpdates=false" /etc/xdg/PlasmaDiscoverUpdates'
 
     echo "== Idioma y teclado"

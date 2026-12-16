@@ -51,7 +51,7 @@ fases:
       - {id: f1-kde-estilo-windows, titulo: "Escritorio KDE con disposición estilo Windows", estado: en_curso, nota: "Valores por defecto de Plasma escritos; falta probarlo en una VM."}
       - {id: f1-apps-preinstall, titulo: "Firefox, LibreOffice y VLC con la preinstalación de Flatpak (preinstall.d)", estado: en_curso, nota: "Comprobado en la imagen (CI); falta ver la instalación en una VM."}
       - {id: f1-firefox-sin-telemetria, titulo: "Firefox sin telemetría ni estudios (políticas de empresa)", estado: en_curso, nota: "Políticas y enlace comprobados en la imagen (CI); falta about:policies en una VM."}
-      - {id: f1-actualizaciones-unicas, titulo: "Un solo mecanismo de actualizaciones automáticas (sistema y Flatpak)", estado: en_curso, nota: "Configuración comprobada en la imagen (CI); falta ver la cadena funcionando en una VM."}
+      - {id: f1-actualizaciones-unicas, titulo: "Un solo mecanismo de actualizaciones automáticas (sistema y Flatpak, también de usuario)", estado: en_curso, nota: "Incluye ya los Flatpak de usuario; falta que pase el CI y probarlo en una VM."}
       - {id: f1-sin-conectividad, titulo: "Comprobación de conectividad de NetworkManager desactivada", estado: hecho, fecha: 2026-12-16}
       - {id: f1-lvfs-sin-informes, titulo: "LVFS: metadatos de firmware sí, informes no", estado: hecho, fecha: 2026-12-16}
       - {id: f1-aviso-base-antigua, titulo: "Aviso en CI si la imagen base tiene más de 7 días y plan B documentado", estado: hecho, fecha: 2026-12-16}
