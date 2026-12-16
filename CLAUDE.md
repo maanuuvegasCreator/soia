@@ -46,6 +46,7 @@ para y pregunta.
 | `core/` | Agente SOIA (Python). Vacío hasta la fase 3. |
 | `tools/` | Herramientas del agente (catálogo cerrado). Vacío hasta la fase 3. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
+| `experimentos/` | Pruebas de concepto que **no** van en la imagen (p. ej. `dock-macos/`: barra estilo macOS para probar en una VM). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |
 | `ONBOARDING.md` | Guía de incorporación: visión, estado, primer día y frentes de trabajo. Si cambia el estado de una fase o se abre un frente, actualízala. |

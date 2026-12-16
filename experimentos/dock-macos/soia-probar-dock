@@ -1,0 +1,262 @@
+#!/usr/bin/env bash
+# soia-probar-dock — prueba de una barra estilo macOS en S.O.I.A.
+#
+# EXPERIMENTO: no va en la imagen. Sirve para probar el aspecto en una VM o equipo de
+# pruebas antes de decidir nada (docs/dock-macos.md). Todo lo que cambia se puede deshacer
+# con `soia-probar-dock restaurar`.
+#
+# Uso (como tu usuario, sin sudo, dentro de la sesión de Plasma):
+#   soia-probar-dock panel      barra de menú arriba + Dock nativo de Plasma abajo (sin zoom)
+#   soia-probar-dock crystal    barra de menú arriba + Crystal Dock abajo (zoom y rebote)
+#   soia-probar-dock restaurar  vuelve a como estaba antes de la primera prueba
+#
+# En los dos modos activa la "Lámpara mágica" de KWin (minimizar tipo genio).
+# El modo crystal instala el paquete crystal-dock de los repositorios de Fedora
+# (rpm-ostree, pide la contraseña de administrador) y desactiva su comprobador de
+# versiones, que consultaría api.github.com cada hora.
+set -euo pipefail
+
+CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}"
+COPIA="${XDG_DATA_HOME:-${HOME}/.local/share}/soia-prueba-dock/copia"
+ARCHIVOS=(plasma-org.kde.plasma.desktop-appletsrc plasmashellrc kwinrc)
+CRYSTAL_DIR="${CONFIG}/crystal-dock"
+CRYSTAL_AUTOSTART="${CONFIG}/autostart/crystal-dock.desktop"
+
+# Aplicaciones fijadas en el Dock (las que trae S.O.I.A. y las básicas de KDE).
+APPS=(org.kde.dolphin org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC
+    org.kde.konsole org.kde.discover systemsettings)
+
+info() { printf '\e[1m==>\e[0m %s\n' "$*"; }
+die() {
+    printf '\e[1;31mError:\e[0m %s\n' "$*" >&2
+    exit 1
+}
+
+comprobar_entorno() {
+    [[ "${EUID}" -ne 0 ]] || die "ejecútalo como tu usuario, sin sudo."
+    [[ "${XDG_SESSION_TYPE:-}" == wayland ]] ||
+        die "ejecútalo desde Konsole dentro de la sesión de Plasma (Wayland)."
+    local orden
+    for orden in busctl kwriteconfig6 systemctl; do
+        command -v "${orden}" >/dev/null || die "falta la orden ${orden}."
+    done
+}
+
+# --- Copia de seguridad (solo la primera vez: así "restaurar" vuelve al estado original) ---
+hacer_copia() {
+    if [[ -d "${COPIA}" ]]; then
+        info "Ya hay una copia de la configuración original (${COPIA}); se conserva."
+        return
+    fi
+    info "Guardando la configuración actual en ${COPIA}"
+    mkdir -p "${COPIA}"
+    local f
+    for f in "${ARCHIVOS[@]}"; do
+        if [[ -e "${CONFIG}/${f}" ]]; then
+            cp -a "${CONFIG}/${f}" "${COPIA}/${f}"
+        else
+            touch "${COPIA}/${f}.no-existia"
+        fi
+    done
+    if [[ -d "${CRYSTAL_DIR}" ]]; then
+        cp -a "${CRYSTAL_DIR}" "${COPIA}/crystal-dock"
+    fi
+    if [[ -e "${CRYSTAL_AUTOSTART}" ]]; then
+        cp -a "${CRYSTAL_AUTOSTART}" "${COPIA}/crystal-dock.desktop"
+    fi
+    touch "${COPIA}/completa"
+}
+
+plasma_script() {
+    busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell \
+        evaluateScript s "$1" >/dev/null
+}
+
+# Barra superior estilo macOS: lanzador, menú global de la aplicación, bandeja y reloj.
+# Sustituye a los paneles actuales (la copia permite recuperarlos).
+JS_BARRA_SUPERIOR='
+panels().forEach(function (p) { p.remove(); });
+var barra = new Panel;
+barra.location = "top";
+barra.height = 32;
+barra.floating = false;
+barra.hiding = "none";
+barra.addWidget("org.kde.plasma.kickoff");
+barra.addWidget("org.kde.plasma.appmenu");
+barra.addWidget("org.kde.plasma.panelspacer");
+barra.addWidget("org.kde.plasma.systemtray");
+barra.addWidget("org.kde.plasma.digitalclock");
+'
+
+js_dock_nativo() {
+    local lanzadores="" app
+    for app in "${APPS[@]}"; do
+        lanzadores+="\"applications:${app}.desktop\","
+    done
+    cat <<EOF
+var dock = new Panel;
+dock.location = "bottom";
+dock.height = 64;
+dock.lengthMode = "fit";
+dock.alignment = "center";
+dock.floating = true;
+dock.hiding = "dodgewindows";
+var tareas = dock.addWidget("org.kde.plasma.icontasks");
+tareas.currentConfigGroup = ["General"];
+tareas.writeConfig("launchers", [${lanzadores%,}]);
+EOF
+}
+
+lampara_magica() {
+    info "Activando la Lámpara mágica (minimizar tipo genio)"
+    kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
+    kwriteconfig6 --file kwinrc --group Plugins --key squashEnabled false
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
+}
+
+parar_crystal() {
+    pkill -x crystal-dock 2>/dev/null || true
+    rm -f "${CRYSTAL_AUTOSTART}"
+}
+
+instalar_crystal() {
+    if command -v crystal-dock >/dev/null; then
+        return
+    fi
+    info "Instalando crystal-dock desde los repositorios de Fedora (pide tu contraseña)"
+    if ! sudo rpm-ostree install --idempotent --apply-live crystal-dock; then
+        die "no se pudo instalar en caliente. Reinicia el equipo y vuelve a ejecutar: soia-probar-dock crystal"
+    fi
+    command -v crystal-dock >/dev/null ||
+        die "crystal-dock no aparece todavía. Reinicia el equipo y vuelve a ejecutar: soia-probar-dock crystal"
+}
+
+configurar_crystal() {
+    info "Configurando Crystal Dock (abajo, aumento ×2, rebote, sin comprobador de versiones)"
+    mkdir -p "${CRYSTAL_DIR}"
+    local lanzadores
+    lanzadores="$(IFS=';'; echo "${APPS[*]}")"
+    # Formato QSettings (INI). Claves y valores comprobados en el código de Crystal Dock 2.16
+    # (src/model/multi_dock_model.h): posición 1 = abajo, visibilidad 0 = siempre visible,
+    # estilo 6 = Glass2D flotante.
+    cat >"${CRYSTAL_DIR}/panel_1.conf" <<EOF
+[General]
+position=1
+screen=0
+visibility=0
+autoHide=false
+showApplicationMenu=false
+showPager=false
+showTaskManager=true
+showTrash=true
+showWifiManager=false
+showVolumeControl=false
+showBatteryIndicator=false
+showKeyboardLayout=false
+showVersionChecker=false
+showClock=false
+launchers="${lanzadores}"
+EOF
+    cat >"${CRYSTAL_DIR}/appearance.conf" <<'EOF'
+[General]
+minimumIconSize=48
+maximumIconSize=96
+panelStyle=6
+floatingMargin=8
+bouncingLauncherIcon=true
+showTooltip=true
+tooltipFontSize=16
+backgroundColor="#8cf6f6f6"
+backgroundColor2D="#8cf6f6f6"
+borderColor="#d8dce3"
+activeIndicatorColor="#2b2b2b"
+activeIndicatorColor2D="#2b2b2b"
+inactiveIndicatorColor="#7a7a7a"
+inactiveIndicatorColor2D="#7a7a7a"
+firstRunMultiScreen=false
+firstRunWindowCountIndicator=false
+EOF
+    # Comprobación: el comprobador de versiones debe quedar desactivado en todos los docks.
+    local dock
+    for dock in "${CRYSTAL_DIR}"/panel_*.conf; do
+        grep -qx 'showVersionChecker=false' "${dock}" ||
+            die "${dock##*/} tiene el comprobador de versiones activado."
+    done
+}
+
+arrancar_crystal() {
+    mkdir -p "$(dirname "${CRYSTAL_AUTOSTART}")"
+    cat >"${CRYSTAL_AUTOSTART}" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Crystal Dock (prueba de S.O.I.A.)
+Exec=crystal-dock
+X-KDE-autostart-phase=2
+EOF
+    info "Arrancando Crystal Dock"
+    setsid crystal-dock >/dev/null 2>&1 < /dev/null &
+}
+
+modo_panel() {
+    comprobar_entorno
+    hacer_copia
+    parar_crystal
+    info "Barra de menú arriba y Dock nativo de Plasma abajo"
+    plasma_script "${JS_BARRA_SUPERIOR}$(js_dock_nativo)"
+    lampara_magica
+    info "Listo. Para volver a como estaba: soia-probar-dock restaurar"
+}
+
+modo_crystal() {
+    comprobar_entorno
+    instalar_crystal
+    hacer_copia
+    parar_crystal
+    info "Barra de menú arriba (Crystal Dock hará de Dock)"
+    plasma_script "${JS_BARRA_SUPERIOR}"
+    configurar_crystal
+    lampara_magica
+    arrancar_crystal
+    info "Listo. Para volver a como estaba: soia-probar-dock restaurar"
+}
+
+restaurar() {
+    comprobar_entorno
+    [[ -f "${COPIA}/completa" ]] || die "no hay copia que restaurar (${COPIA})."
+    info "Restaurando la configuración original"
+    parar_crystal
+    rm -rf "${CRYSTAL_DIR}"
+    if [[ -d "${COPIA}/crystal-dock" ]]; then
+        cp -a "${COPIA}/crystal-dock" "${CRYSTAL_DIR}"
+    fi
+    if [[ -e "${COPIA}/crystal-dock.desktop" ]]; then
+        cp -a "${COPIA}/crystal-dock.desktop" "${CRYSTAL_AUTOSTART}"
+    fi
+    # plasmashell guarda su configuración al salir: hay que pararlo antes de copiar.
+    systemctl --user stop plasma-plasmashell.service
+    local f
+    for f in "${ARCHIVOS[@]}"; do
+        if [[ -e "${COPIA}/${f}.no-existia" ]]; then
+            rm -f "${CONFIG}/${f}"
+        else
+            cp -a "${COPIA}/${f}" "${CONFIG}/${f}"
+        fi
+    done
+    systemctl --user start plasma-plasmashell.service
+    busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
+    rm -rf "${COPIA}"
+    info "Restaurado."
+    if command -v crystal-dock >/dev/null; then
+        info "El paquete crystal-dock sigue instalado. Para quitarlo: sudo rpm-ostree uninstall crystal-dock && systemctl reboot"
+    fi
+}
+
+case "${1:-}" in
+    panel) modo_panel ;;
+    crystal) modo_crystal ;;
+    restaurar) restaurar ;;
+    *)
+        sed -n '8,11p' "$0" | sed 's/^# \{0,1\}//'
+        exit 2
+        ;;
+esac
