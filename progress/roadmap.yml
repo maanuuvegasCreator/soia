@@ -35,7 +35,7 @@ fases:
       - {id: f0-guia-virtualbox, titulo: "Guía para probar en VirtualBox", estado: hecho, fecha: 2026-12-16, nota: "Seguida en una prueba real y ampliada con lo aprendido. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f0-readme-licencia, titulo: "README y licencia Apache-2.0", estado: hecho, fecha: 2026-12-16}
       - {id: f0-pagina-progreso, titulo: "Página pública de progreso", estado: hecho, fecha: 2026-12-16}
-      - {id: f0-ramas, titulo: "Ramas por persona y rama produccion que publica (reglas, CI y guía)", estado: en_curso, nota: "Ramas, reglas y etiquetas creadas en GitHub; CI y guía en el PR. Falta fusionarlo en main, hacer la primera promoción y comprobar que la imagen, la ISO y la página se publican desde produccion."}
+      - {id: f0-ramas, titulo: "Ramas por persona y rama produccion que publica (reglas, CI y guía)", estado: hecho, fecha: 2026-12-17, pr: 1, nota: "Primera promoción (PR #2): produccion publicó y firmó la imagen, generó las ISO y el disco de pruebas y la página. Reconstrucción diaria probada a mano: reconstruye produccion sin ISO."}
       - {id: f0-onboarding, titulo: "Guía de incorporación al equipo (ONBOARDING.md)", estado: hecho, fecha: 2026-12-16}
       - {id: f0-seguridad-repo, titulo: "Seguridad del repositorio y de la página (secretos, reglas de main, workflows externos)", estado: hecho, fecha: 2026-12-16}
 
