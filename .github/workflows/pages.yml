@@ -1,0 +1,108 @@
+---
+# Página pública de progreso (GitHub Pages).
+# Valida progress/roadmap.yml → ejecuta las pruebas → genera site/ → despliega.
+# Si algo de eso falla, NO se publica nada (la página anterior sigue en línea).
+#
+# Es independiente del workflow de la imagen/ISO: si ese falla, esta página se publica
+# igual y muestra el fallo. Además se vuelve a generar cuando ese workflow termina, para
+# que el estado mostrado sea el final y no "en ejecución".
+# Guía: docs/pagina-progreso.md
+name: Página de progreso
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "progress/**"
+      - ".github/workflows/pages.yml"
+  workflow_run:
+    # `name:` de .github/workflows/build.yml, que construye la imagen y, en su job
+    # "ISO pública", la ISO. Si se renombra allí, hay que cambiarlo aquí y en BUILD_*.
+    workflows:
+      - "Construir imagen"
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+# Sin permisos por defecto; cada trabajo pide solo los suyos.
+permissions: {}
+
+# Un solo despliegue a la vez; no se cancela el que está en marcha.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validar, probar y generar
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read # leer el repo y su historial (git log)
+      actions: read # leer el estado del último build en la API de GitHub
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historial completo: cambios recientes y commit de cada tarea
+          persist-credentials: false
+
+      - name: Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Dependencias
+        run: python -m pip install --disable-pip-version-check -r progress/requirements.txt
+
+      - name: Validar roadmap.yml
+        working-directory: progress
+        run: python -m soia_progress check
+
+      - name: Lint y tipos
+        working-directory: progress
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy soia_progress tests
+
+      - name: Pruebas
+        working-directory: progress
+        run: python -m pytest
+
+      - name: Generar la página
+        if: github.event_name != 'pull_request'
+        working-directory: progress
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_WORKFLOW: build.yml
+          BUILD_JOB: ISO pública # nombre del job (name:) en build.yml
+          BUILD_LABEL: Último build de la ISO
+        run: python -m soia_progress build --out ../site
+
+      - name: Subir el sitio
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    name: Publicar en GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write # publicar en Pages
+      id-token: write # verificar que el despliegue viene de este workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Desplegar
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,8 @@
+# Dependencias del generador de la página de progreso (solo CI y desarrollo; no van a la imagen).
+# Todas con licencia libre compatible con Apache-2.0 y sin telemetría:
+#   PyYAML (MIT), pytest (MIT), ruff (MIT), mypy (MIT), types-PyYAML (Apache-2.0).
+PyYAML==6.0.3
+pytest==9.1.1
+ruff==0.17.7
+mypy==2.4.1
+types-PyYAML==6.0.12.20261216

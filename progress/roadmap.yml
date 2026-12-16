@@ -1,0 +1,130 @@
+# Fuente única de verdad del progreso de S.O.I.A.
+# La página pública (GitHub Pages) se genera a partir de este archivo en cada push a main.
+# Guía completa: docs/pagina-progreso.md
+#
+# Reglas rápidas:
+# - Estados de tarea: pendiente | en_curso | hecho.
+# - Una tarea "hecho" lleva fecha (AAAA-MM-DD). El commit se detecta solo (el commit que la
+#   pasó a "hecho"); puedes fijarlo a mano con `commit: <sha>` o `pr: <número>`.
+# - Cada tarea va EN UNA SOLA LÍNEA y empezando por `{id: ...,` (lo exige el validador:
+#   así se puede detectar en el historial qué commit la terminó).
+# - Los pesos de las fases suman 100.
+# - `validacion` SOLO la cambian Manu o Jorge, a mano, tras probar la fase.
+#   Ninguna IA ni script marca una fase como validada.
+
+proyecto:
+  nombre: "S.O.I.A."
+  lema: "Sistema Operativo con IA local"
+  equipo:
+    - {nombre: Manu, rol: responsable, puede_validar: true}
+    - {nombre: Jorge, puede_validar: true}
+
+fases:
+  - id: f0
+    nombre: "Cimientos"
+    descripcion: "Repositorio, imagen mínima derivada de Kinoite, CI y documentación básica."
+    peso: 5
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f0-estructura, titulo: "Estructura del repositorio", estado: hecho, fecha: 2026-12-16}
+      - {id: f0-claude-md, titulo: "CLAUDE.md con principios y convenciones", estado: hecho, fecha: 2026-12-16}
+      - {id: f0-containerfile, titulo: "Containerfile mínimo (Kinoite renombrado a SOIA)", estado: hecho, fecha: 2026-12-16}
+      - {id: f0-ci-ghcr, titulo: "CI que construye la imagen y la publica en GHCR", estado: en_curso, nota: "Workflow escrito; todavía no se ha ejecutado nunca en GitHub."}
+      - {id: f0-iso-artefacto, titulo: "ISO de instalación como artefacto del CI", estado: en_curso, nota: "Job «ISO pública» escrito en build.yml; aún no se ha ejecutado."}
+      - {id: f0-guia-virtualbox, titulo: "Guía para probar en VirtualBox", estado: en_curso, nota: "Borrador en docs/pruebas-virtualbox.md; se cierra al seguirla en una prueba real."}
+      - {id: f0-readme-licencia, titulo: "README y licencia Apache-2.0", estado: hecho, fecha: 2026-12-16}
+      - {id: f0-pagina-progreso, titulo: "Página pública de progreso", estado: en_curso, nota: "Generador y workflow listos; falta activar GitHub Pages y ver el primer despliegue."}
+
+  - id: f1
+    nombre: "ISO base SOIA"
+    descripcion: "Imagen firmada, sin conexiones no documentadas, en español y lista para instalar."
+    peso: 10
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f1-cosign, titulo: "Firma obligatoria de la imagen con cosign", estado: en_curso, nota: "CI y sistema ya la exigen; falta generar la clave (cosign.pub y secreto SIGNING_SECRET)."}
+      - {id: f1-countme, titulo: "countme de Fedora desactivado", estado: en_curso, nota: "Desactivado en la construcción; falta construir la imagen y comprobarlo."}
+      - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: en_curso, nota: "Redactado; falta confirmarlo con soia-privacy-check en una VM."}
+      - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: en_curso, nota: "Script y lista de conexiones listos; falta probarlo en una VM."}
+      - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: en_curso, nota: "Nombre, fondo y pantalla de bloqueo configurados; falta verlo en una VM."}
+      - {id: f1-idioma-teclado, titulo: "es_ES y teclado español por defecto", estado: en_curso, nota: "Configurado en la imagen y en la ISO; falta probarlo en VirtualBox."}
+      - {id: f1-kde-estilo-windows, titulo: "Escritorio KDE con disposición estilo Windows", estado: en_curso, nota: "Valores por defecto de Plasma escritos; falta probarlo en una VM."}
+      - {id: f1-apps-primer-arranque, titulo: "Instalación de apps en el primer arranque", estado: en_curso, nota: "Servicio activado en la imagen; falta probar un primer arranque real."}
+      - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: en_curso, nota: "iso.toml sin usuarios y el CI lo comprueba; falta que el CI se ejecute."}
+      - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: en_curso, nota: "Borrador en docs/pruebas-virtualbox.md."}
+      - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: pendiente}
+
+  - id: f2
+    nombre: "IA local"
+    descripcion: "Modelo de lenguaje ejecutándose en el equipo, sin red, elegido según el hardware."
+    peso: 15
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: pendiente}
+      - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: pendiente}
+      - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: pendiente}
+      - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: pendiente}
+      - {id: f2-app-chat, titulo: "Aplicación de chat", estado: pendiente}
+      - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: pendiente}
+      - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: pendiente}
+
+  - id: f3
+    nombre: "Agente de solo lectura"
+    descripcion: "El asistente consulta el estado del equipo con herramientas de un catálogo cerrado."
+    peso: 15
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: pendiente}
+      - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: pendiente}
+      - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: pendiente}
+      - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: pendiente}
+      - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: pendiente}
+      - {id: f3-caso-lento, titulo: "Caso «¿por qué va lento?» funcionando", estado: pendiente}
+
+  - id: f4
+    nombre: "Agente con acciones"
+    descripcion: "El asistente puede cambiar el sistema con permisos, confirmación y deshacer."
+    peso: 20
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: pendiente}
+      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: pendiente}
+      - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: pendiente}
+      - {id: f4-historial, titulo: "Historial de acciones visible", estado: pendiente}
+      - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: pendiente}
+      - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: pendiente}
+      - {id: f4-flatpak, titulo: "Instalar aplicaciones Flatpak", estado: pendiente}
+      - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: pendiente}
+
+  - id: f5
+    nombre: "Optimización de hardware"
+    descripcion: "Ajustes automáticos según el equipo, medidos antes y después."
+    peso: 15
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: pendiente}
+      - {id: f5-zram, titulo: "zram", estado: pendiente}
+      - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: pendiente}
+      - {id: f5-modos, titulo: "Modo juego y modo batería", estado: pendiente}
+      - {id: f5-medicion-pc-antiguo, titulo: "Medición antes y después en un PC antiguo real", estado: pendiente}
+
+  - id: f6
+    nombre: "Extras"
+    descripcion: "Voz, búsqueda semántica y automatizaciones, todo en local."
+    peso: 10
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f6-voz-entrada, titulo: "Voz de entrada", estado: pendiente}
+      - {id: f6-voz-salida, titulo: "Voz de salida", estado: pendiente}
+      - {id: f6-busqueda-semantica, titulo: "Búsqueda semántica local", estado: pendiente}
+      - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: pendiente}
+
+  - id: f7
+    nombre: "Beta pública"
+    descripcion: "S.O.I.A. en manos de los primeros usuarios."
+    peso: 10
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: pendiente}
+      - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: pendiente}
+      - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente}
+      - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: pendiente}
