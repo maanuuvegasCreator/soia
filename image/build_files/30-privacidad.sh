@@ -26,6 +26,34 @@ if grep -l '^countme=1' "${REPOS[@]}"; then
     exit 1
 fi
 
+# --- Comprobación de conectividad de NetworkManager --------------------------------
+# Fedora pide cada 5 min http://fedoraproject.org/static/hotspot.txt (HTTP sin cifrar).
+# La desactiva /usr/lib/NetworkManager/conf.d/99-soia-sin-conectividad.conf (system_files).
+# Se comprueba con la configuración que NetworkManager calcula de verdad.
+NM_CONNECTIVITY="$(/usr/sbin/NetworkManager --print-config | sed -n '/^\[connectivity\]/,/^\[/p')"
+echo "${NM_CONNECTIVITY}"
+grep -qx 'enabled=false' <<<"${NM_CONNECTIVITY}"
+
+# --- LVFS (firmware): metadatos sí, informes no ------------------------------------
+# Se mantiene la descarga de metadatos de firmware (actualizaciones de seguridad), pero sin
+# enviar informes: ReportURI vacío hace imposible el envío, aunque alguien lo pida.
+LVFS=(/etc/fwupd/remotes.d/lvfs*.conf /usr/share/fwupd/remotes.d/lvfs*.conf)
+if [[ "${#LVFS[@]}" -eq 0 ]]; then
+    echo "ERROR: no encuentro la configuración del remoto LVFS de fwupd" >&2
+    exit 1
+fi
+for remoto in "${LVFS[@]}"; do
+    sed -i -E 's/^ReportURI=.*/ReportURI=/; s/^AutomaticReports=.*/AutomaticReports=false/; s/^AutomaticSecurityReports=.*/AutomaticSecurityReports=false/' "${remoto}"
+    for clave in AutomaticReports AutomaticSecurityReports; do
+        grep -q "^${clave}=" "${remoto}" || echo "${clave}=false" >>"${remoto}"
+    done
+    cat "${remoto}"
+done
+if grep -H '^ReportURI=.' "${LVFS[@]}"; then
+    echo "ERROR: queda un ReportURI en LVFS" >&2
+    exit 1
+fi
+
 # --- Documentación de conexiones dentro del sistema --------------------------------
 # La usa soia-privacy-check como referencia.
 install -D -m 0644 /ctx/docs/conexiones.md /usr/share/doc/soia/conexiones.md

@@ -8,11 +8,12 @@
 #   local    unidad revisada que NO se conecta a la red
 
 # --- Actualizaciones ---------------------------------------------------------------
-red      rpm-ostreed-automatic.timer
+red      rpm-ostreed-automatic.timer        # EL mecanismo de actualizaciones (sistema)
 red      rpm-ostreed-automatic.service
-red      flatpak-system-update.timer
+red      soia-flatpak-actualizar.service    # lo lanza rpm-ostreed-automatic (OnSuccess): Flatpak
+red      flatpak-system-update.timer        # DESACTIVADO por S.O.I.A. (ublue)
 red      flatpak-system-update.service
-red      flatpak-user-update.timer
+red      flatpak-user-update.timer          # DESACTIVADO por S.O.I.A. (ublue, de usuario)
 red      flatpak-user-update.service
 red      bootc-fetch-apply-updates.timer    # instalado, deshabilitado
 red      rpm-ostree-countme.timer           # ENMASCARADO por S.O.I.A.
@@ -30,8 +31,8 @@ proceso  DiscoverNotifie                    # DiscoverNotifier (truncado)
 
 # --- Flatpak / Flathub ----------------------------------------------------------------
 red      flatpak-add-fedora-repos.service   # versión de ublue: añade Flathub
-red      soia-flatpak-primer-arranque.timer
-red      soia-flatpak-primer-arranque.service
+red      soia-flatpak-preinstall.timer      # aplicaciones que vienen con el sistema
+red      soia-flatpak-preinstall.service
 
 # --- Red básica ----------------------------------------------------------------------
 red      NetworkManager.service

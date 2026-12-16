@@ -1,0 +1,12 @@
+# S.O.I.A.: presets del sistema. Van antes que los de ublue (10-*) y Fedora (90-*):
+# gana la primera línea que coincide. Ver docs/conexiones.md.
+
+# Un solo mecanismo de actualizaciones automáticas: rpm-ostreed-automatic (+ Flatpak).
+enable rpm-ostreed-automatic.timer
+disable flatpak-system-update.timer
+
+# Aplicaciones que vienen con el sistema (flatpak preinstall).
+enable soia-flatpak-preinstall.timer
+
+# countme de Fedora (también enmascarado en 30-privacidad.sh).
+disable rpm-ostree-countme.timer

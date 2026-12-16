@@ -14,7 +14,7 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
    - Windows (PowerShell): `Get-FileHash .\soia-*.iso -Algorithm SHA256` y comparar con `SHA256SUMS`.
 3. **Crear la VM** (VirtualBox 7.x):
    - Tipo: Linux; versión: Fedora (64-bit).
-   - Memoria: 6144 MB o más. Procesadores: 4.
+   - Memoria: 8192 MB (mínimo 6144). Procesadores: 4.
    - **Activar EFI** (Sistema → Placa base → "Habilitar EFI").
    - Disco: VDI dinámico de **40 GB** o más.
    - Pantalla: controlador **VMSVGA**, 128 MB de vídeo, aceleración 3D **desactivada** (la
@@ -65,16 +65,23 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 
 ## 4. Aplicaciones
 
-- [ ] **4.1** Unos 5 minutos después del primer arranque (con red) se instalan LibreOffice
-  y VLC. Se puede seguir con
-  `journalctl -fu soia-flatpak-primer-arranque.service`.
-- [ ] **4.2** Aparecen en el menú de inicio y abren. LibreOffice está en español.
-- [ ] **4.3** `cat /var/log/soia/flatpak-primer-arranque.log` termina en "terminado" y
-  existe `/var/lib/soia/flatpak-primer-arranque.hecho`.
-- [ ] **4.4** Tras reiniciar, el servicio **no** vuelve a ejecutarse:
-  `systemctl status soia-flatpak-primer-arranque.service` dice "condition unmet" o similar.
-- [ ] **4.5** *(Opcional)* Arrancad una VM nueva **sin red**, esperad 5 minutos y conectad
+- [ ] **4.1** Unos 3 minutos después de arrancar (con red no medida) se instalan **Firefox,
+  LibreOffice y VLC**. Se puede seguir con
+  `journalctl -fu soia-flatpak-preinstall.service`.
+- [ ] **4.2** Aparecen en el menú de inicio y abren. LibreOffice y Firefox están en español.
+- [ ] **4.3** `flatpak list --app --system` muestra las tres.
+- [ ] **4.4** **Firefox sin telemetría:** abrid `about:policies` → pestaña "Políticas
+  activas": aparecen `DisableTelemetry`, `DisableFirefoxStudies`, `FirefoxHome`,
+  `FirefoxSuggest` y `UserMessaging`. En `about:telemetry` dice que la recopilación está
+  desactivada. *(Confirma un TODO: la extensión `org.mozilla.firefox.systemconfig`.)*
+- [ ] **4.5** **Desinstalar respeta la decisión:** desinstalad VLC
+  (`flatpak uninstall --system org.videolan.VLC`), reiniciad y esperad 5 min: **no** se
+  vuelve a instalar.
+- [ ] **4.6** *(Opcional)* Arrancad una VM nueva **sin red**, esperad 5 minutos y conectad
   la red: la instalación se completa en el siguiente reintento (≤ 15 min).
+- [ ] **4.7** Con todo instalado, reiniciad con `sudo ss -tunap` en marcha justo cuando se
+  ejecute `soia-flatpak-preinstall.service` (3 min): anotad si se conecta a Flathub aunque
+  no falte nada. *(TODO de conexiones.md.)*
 
 ## 5. Privacidad
 
@@ -83,7 +90,22 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
   *issue*: o falta documentarlo o hay que eliminarlo.
 - [ ] **5.3** `systemctl is-enabled rpm-ostree-countme.timer` → `masked`.
 - [ ] **5.4** `grep -r countme= /usr/share/dnf5/repos.d /etc/yum.repos.d` → solo `countme=0`.
-- [ ] **5.5** Cerrad los TODO de [conexiones.md](conexiones.md) y copiad la salida en la *issue*:
+- [ ] **5.5** **Conectividad desactivada:** `NetworkManager --print-config | grep -A2 '^\[connectivity'`
+  dice `enabled=false`, y durante 10 minutos `sudo ss -tunap | grep NetworkManager` no
+  muestra conexiones al puerto 80. Anotad qué muestra `nmcli general` en `CONNECTIVITY`.
+- [ ] **5.6** **Un solo mecanismo de actualizaciones:**
+  `systemctl is-enabled rpm-ostreed-automatic.timer` → `enabled`;
+  `systemctl is-enabled flatpak-system-update.timer` → `disabled`;
+  `systemctl --user is-enabled flatpak-user-update.timer` → `disabled`;
+  `systemctl cat rpm-ostreed-automatic.service` incluye `OnSuccess=soia-flatpak-actualizar.service`.
+- [ ] **5.7** **Discover sin desatendidas:** Discover → Configuración → Actualizaciones: la
+  opción de aplicar actualizaciones automáticamente está desactivada.
+- [ ] **5.8** **LVFS sin informes:** `fwupdmgr get-remotes` muestra LVFS sin "Report URI" y
+  con informes automáticos desactivados.
+- [ ] **5.9** *(Prueba de la actualización encadenada, opcional)*
+  `sudo systemctl start rpm-ostreed-automatic.service` y, al terminar,
+  `journalctl -u soia-flatpak-actualizar.service` muestra que se ha ejecutado.
+- [ ] **5.10** Cerrad los TODO de [conexiones.md](conexiones.md) y copiad la salida en la *issue*:
   ```bash
   rpm -q unbound-anchor plocate passim abrt geoclue2
   systemctl list-unit-files --state=enabled
@@ -130,8 +152,8 @@ EFI: sí/no
 1 Instalación: 1.1[ ] 1.2[ ] 1.3[ ] 1.4[ ] 1.5[ ] 1.6[ ] 1.7[ ] 1.8[ ] 1.9[ ]
 2 Idioma/teclado: 2.1[ ] 2.2[ ] 2.3[ ] 2.4[ ] 2.5[ ]
 3 Escritorio: 3.1[ ] 3.2[ ] 3.3[ ] 3.4[ ] 3.5[ ] 3.6[ ] 3.7[ ]
-4 Apps: 4.1[ ] 4.2[ ] 4.3[ ] 4.4[ ] 4.5[ ]
-5 Privacidad: 5.1[ ] 5.2[ ] 5.3[ ] 5.4[ ] 5.5[ ]
+4 Apps: 4.1[ ] 4.2[ ] 4.3[ ] 4.4[ ] 4.5[ ] 4.6[ ] 4.7[ ]
+5 Privacidad: 5.1[ ] 5.2[ ] 5.3[ ] 5.4[ ] 5.5[ ] 5.6[ ] 5.7[ ] 5.8[ ] 5.9[ ] 5.10[ ]
 6 Firma/actualización/rollback: 6.1[ ] 6.2[ ] 6.3[ ] 6.4[ ] 6.5[ ] 6.6[ ] 6.7[ ]
 7 Cierre: 7.1[ ] 7.2[ ]
 

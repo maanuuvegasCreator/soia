@@ -47,6 +47,17 @@ check() {
     check "soia-privacy-check ejecutable" 'test -x /usr/bin/soia-privacy-check && bash -n /usr/bin/soia-privacy-check'
     check "soia-privacy-check no falla al ejecutarse" 'rc=0; /usr/bin/soia-privacy-check --sin-color >/dev/null || rc=$?; [ "$rc" -le 1 ]'
     check "conexiones.md y .list instalados" 'test -s /usr/share/doc/soia/conexiones.md && test -s /usr/share/soia/conexiones.list'
+    check "NetworkManager: comprobación de conectividad desactivada" 'grep -qx "enabled=false" <<<"$(/usr/sbin/NetworkManager --print-config | sed -n "/^\[connectivity\]/,/^\[/p")"'
+    check "LVFS: sin ReportURI ni informes automáticos" 'shopt -s nullglob; f=(/etc/fwupd/remotes.d/lvfs*.conf /usr/share/fwupd/remotes.d/lvfs*.conf); [ "${#f[@]}" -gt 0 ] && ! grep -q "^ReportURI=." "${f[@]}" && ! grep -q "^AutomaticReports=true" "${f[@]}"'
+
+    echo "== Actualizaciones (un solo mecanismo)"
+    check "rpm-ostreed-automatic.timer habilitado" '[ "$(systemctl is-enabled rpm-ostreed-automatic.timer 2>/dev/null)" = enabled ]'
+    check "rpm-ostreed: política stage" 'grep -qx "AutomaticUpdatePolicy=stage" /etc/rpm-ostreed.conf'
+    check "Flatpak encadenado (OnSuccess)" 'grep -qx "OnSuccess=soia-flatpak-actualizar.service" /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/50-soia-flatpak.conf'
+    check "flatpak-system-update.timer deshabilitado" '[ "$(systemctl is-enabled flatpak-system-update.timer 2>/dev/null)" = disabled ]'
+    check "flatpak-user-update.timer deshabilitado (usuarios)" '[ "$(systemctl --global is-enabled flatpak-user-update.timer 2>/dev/null)" = disabled ]'
+    check "Ningún enlace .wants a los timers de Flatpak de ublue" '[ -z "$(find /etc/systemd /usr/lib/systemd -path "*.wants/*" \( -name flatpak-system-update.timer -o -name flatpak-user-update.timer \))" ]'
+    check "Discover sin actualizaciones desatendidas" 'grep -qx "UseUnattendedUpdates=false" /etc/xdg/PlasmaDiscoverUpdates'
 
     echo "== Idioma y teclado"
     check "LANG=es_ES.UTF-8" 'grep -qx "LANG=es_ES.UTF-8" /etc/locale.conf'
@@ -64,10 +75,13 @@ check() {
     check "Plasma presente" 'command -v plasmashell'
 
     echo "== Aplicaciones"
-    check "Timer de primer arranque habilitado" 'test -L /etc/systemd/system/timers.target.wants/soia-flatpak-primer-arranque.timer'
-    check "Lista de Flatpak: LibreOffice y VLC" 'grep -qx org.libreoffice.LibreOffice /usr/share/soia/flatpak-primer-arranque.list && grep -qx org.videolan.VLC /usr/share/soia/flatpak-primer-arranque.list'
-    check "Script de primer arranque ejecutable" 'test -x /usr/libexec/soia/soia-flatpak-primer-arranque'
+    check "Flatpak entiende preinstall (≥ 1.18)" 'flatpak preinstall --help >/dev/null'
+    check "preinstall.d: Firefox, LibreOffice y VLC (stable)" 'f=/usr/share/flatpak/preinstall.d/soia.preinstall; for a in org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC; do grep -qx "\[Flatpak Preinstall $a\]" "$f" || exit 1; done; [ "$(grep -cx "Branch=stable" "$f")" = 3 ]'
+    check "soia-flatpak-preinstall.timer habilitado" '[ "$(systemctl is-enabled soia-flatpak-preinstall.timer 2>/dev/null)" = enabled ]'
+    check "Sin restos del mecanismo de primer arranque" '! ls /usr/lib/systemd/system/soia-flatpak-primer-arranque.* /usr/libexec/soia/soia-flatpak-primer-arranque 2>/dev/null'
     check "Remoto Flathub disponible (archivo)" 'test -s /etc/flatpak/remotes.d/flathub.flatpakrepo'
+    check "Firefox: políticas sin telemetría ni estudios" 'jq -e ".policies.DisableTelemetry == true and .policies.DisableFirefoxStudies == true" /usr/share/soia/firefox-systemconfig/policies/policies.json'
+    check "Firefox: el enlace de tmpfiles lleva a las políticas" 'systemd-tmpfiles --create /usr/lib/tmpfiles.d/soia-firefox.conf && test -s /var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable/policies/policies.json'
 
     echo "== Base"
     check "bootc presente" 'command -v bootc'

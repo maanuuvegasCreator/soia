@@ -1,0 +1,3 @@
+# S.O.I.A.: presets de usuario. Van antes que los de ublue (10-*).
+# Las actualizaciones automáticas las hace un solo mecanismo del sistema (docs/conexiones.md).
+disable flatpak-user-update.timer

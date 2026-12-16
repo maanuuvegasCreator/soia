@@ -26,43 +26,93 @@ el usuario hace algo), **inactivo** (instalado pero deshabilitado), **desactivad
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA |
 |---|---|---|---|---|---|
 | Contador de sistemas de Fedora ("countme") | `rpm-ostree-countme.timer`, proceso `rpm-ostree` | `mirrors.fedoraproject.org` (metalink de cada repo con `countme=1`, con `&countme=N`, donde N es la antigüedad del sistema en tramos de semanas). El User-Agent incluye NAME y VERSION_ID de os-release. | 5 min tras arrancar y luego cada ~3 días; como mucho un envío por semana | Estadísticas de uso de Fedora | **desactivado por SOIA**: timer enmascarado y `countme=0` en todos los `.repo` (`/usr/share/dnf5/repos.d`, `/etc/yum.repos.d`) |
+| Comprobación de conectividad | Proceso `NetworkManager`; `/usr/lib/NetworkManager/conf.d/20-connectivity-fedora.conf` | `http://fedoraproject.org/static/hotspot.txt` (**HTTP sin cifrar**) | Cada 300 s por cada conexión activa | Detectar portales cautivos (wifi de hoteles) | **desactivado por SOIA**: `/usr/lib/NetworkManager/conf.d/99-soia-sin-conectividad.conf` (`[connectivity]` `enabled=false`). Cómo reactivarla: sección 4. |
+| Actualizaciones automáticas duplicadas | `flatpak-system-update.timer`, `flatpak-user-update.timer` (ublue) y las actualizaciones desatendidas de Discover | `dl.flathub.org` | Diario / con la sesión inactiva | Actualizar Flatpak | **desactivado por SOIA**: queda un solo mecanismo (sección 2) |
+| Informes de firmware a LVFS | proceso `fwupd` | `https://fwupd.org/lvfs/firmware/report` | Tras actualizar firmware, si el usuario aceptara enviarlo | Estadísticas de éxito de actualizaciones de firmware | **desactivado por SOIA**: `ReportURI` vacío y `AutomaticReports=false` en el remoto LVFS. La descarga de **metadatos** de firmware se mantiene (sección 2). |
 
-Cómo se hace: `image/build_files/30-privacidad.sh`. Hay que hacer las dos cosas. En F45,
-rpm-ostree 2026.3 lee todas las definiciones de repos, y un override en `/etc` con
-`countme=0` no basta mientras no llegue el arreglo de upstream ("countme: Use only the
-first definition of a repo id").
+Cómo se hace: `image/build_files/30-privacidad.sh` y `35-actualizaciones.sh`. Para countme
+hay que hacer las dos cosas: en F45, rpm-ostree 2026.3 lee todas las definiciones de repos,
+y un override en `/etc` con `countme=0` no basta mientras no llegue el arreglo de upstream
+("countme: Use only the first definition of a repo id").
 
-## 2. Actualizaciones (se mantienen activas)
+## 2. Actualizaciones: un solo mecanismo
+
+S.O.I.A. deja **un único mecanismo** de actualizaciones automáticas, que cubre el sistema y
+las aplicaciones Flatpak del sistema, con un solo horario y una sola regla de red medida.
 
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |
 |---|---|---|---|---|---|---|
-| Actualización del sistema | `rpm-ostreed-automatic.timer` → `rpm-ostreed-automatic.service`; procesos `rpm-ostree`, `skopeo`, `bootc` | El registro de la imagen instalada: `ghcr.io/<propietario>/soia` (GitHub) | Cada día a las 4:00 (±10 min, `Persistent=true`), solo en redes no medidas | Descarga y prepara la nueva versión (`AutomaticUpdatePolicy=stage`, en `/etc/rpm-ostreed.conf`); se aplica al reiniciar | **activo** (lo habilita ublue) | `sudo systemctl disable --now rpm-ostreed-automatic.timer`, o `AutomaticUpdatePolicy=none` en `/etc/rpm-ostreed.conf` |
-| Actualización de Flatpak del sistema | `flatpak-system-update.timer` → `flatpak-system-update.service`; procesos `flatpak`, `flatpak-system-` (helper) | `dl.flathub.org` | 2 min tras arrancar y cada día a las 4:00 (±10 min), solo en redes no medidas | `flatpak update`, `uninstall --unused` y `repair` | **activo** (ublue) | `sudo systemctl disable --now flatpak-system-update.timer` |
-| Actualización de Flatpak de usuario | `flatpak-user-update.timer` → `flatpak-user-update.service` (de usuario) | `dl.flathub.org` | Igual que el anterior | Lo mismo para los Flatpak instalados por el usuario | **activo** (ublue, para todos los usuarios) | `sudo systemctl --global disable flatpak-user-update.timer` |
-| Discover: comprobar y aplicar actualizaciones | procesos `DiscoverNotifie` (DiscoverNotifier), `plasma-discover` | `dl.flathub.org` (backend Flatpak), LVFS `cdn.fwupd.org` y `fwupd.org` (backend fwupd). Al abrir Discover: `autoconfig.kde.org` (aplicaciones destacadas). | Al iniciar sesión, cada 24 h y al reanudar. Además, `UseUnattendedUpdates=true` en `/etc/xdg/PlasmaDiscoverUpdates` (configuración de Kinoite) lanza actualizaciones desatendidas tras 1 min de inactividad, como mucho cada 3 h, en redes no medidas. | Avisar de actualizaciones y aplicarlas. ublue quita el backend rpm-ostree de Discover, así que el sistema lo actualiza el timer de arriba. | **activo** (sesión gráfica) | `UseUnattendedUpdates=false` en `~/.config/PlasmaDiscoverUpdates`; para que no compruebe nada: Preferencias del sistema → Autoarranque → desactivar "Discover Notifier" |
-| Firmware (LVFS) | `fwupd-refresh.timer`; `fwupd.service`, proceso `fwupd` | `cdn.fwupd.org`, `fwupd.org` | Timer: cada hora si se habilita. En la práctica lo consulta Discover (fila anterior). | Metadatos de firmware | timer **inactivo** (solo se habilita en Fedora Server); consultas vía Discover **activas** | `Enabled=false` en `/etc/fwupd/remotes.d/lvfs.conf` |
+| **Actualización automática** (sistema) | `rpm-ostreed-automatic.timer` → `rpm-ostreed-automatic.service`; procesos `rpm-ostree`, `skopeo`, `bootc` | El registro de la imagen instalada: `ghcr.io/<propietario>/soia` (GitHub) | Cada día a las 4:00 (±10 min; si el equipo estaba apagado, al arrancar), solo en redes no medidas | Descarga, **verifica la firma** y prepara la nueva versión (`AutomaticUpdatePolicy=stage`, en `/etc/rpm-ostreed.conf`); se aplica al reiniciar | **activo** | `sudo systemctl disable --now rpm-ostreed-automatic.timer` (desactiva también la de Flatpak) |
+| **Actualización automática** (Flatpak) | `soia-flatpak-actualizar.service` (lo lanza el anterior al terminar bien, con `OnSuccess=`); procesos `flatpak`, `flatpak-system-` (helper) | `dl.flathub.org` | Justo después de la del sistema, solo en redes no medidas | `flatpak update`, `uninstall --unused` y `flatpak preinstall` (aplica la lista de aplicaciones de la versión nueva) | **activo** | Igual que la fila anterior |
+| Timers de Flatpak de ublue | `flatpak-system-update.timer` → `flatpak-system-update.service`; `flatpak-user-update.timer` → `flatpak-user-update.service` (de usuario) | `dl.flathub.org` | — | Lo mismo que la fila anterior, por separado | **desactivado por SOIA** (`disable` + preset `05-soia.preset`) | — (se reactivan con `systemctl enable`) |
+| Discover: avisos de actualizaciones | procesos `DiscoverNotifie` (DiscoverNotifier), `plasma-discover` | `dl.flathub.org` (backend Flatpak), LVFS `cdn.fwupd.org` (backend fwupd). Al abrir Discover: `autoconfig.kde.org` (aplicaciones destacadas). | Al iniciar sesión, cada 24 h y al reanudar | **Solo avisar**: las actualizaciones desatendidas están desactivadas (`UseUnattendedUpdates=false` en `/etc/xdg/PlasmaDiscoverUpdates`) | **activo** (solo comprobación) | Para que no compruebe nada: Preferencias del sistema → Autoarranque → desactivar "Discover Notifier" |
+| Firmware (LVFS): metadatos | `fwupd-refresh.timer`; `fwupd.service`, proceso `fwupd` | `cdn.fwupd.org` | Timer: cada hora si se habilita. En la práctica lo consulta Discover (fila anterior). | Saber si hay firmware nuevo (seguridad) | timer **inactivo** (solo se habilita en Fedora Server); consultas vía Discover **activas**. Informes: **desactivados** (sección 1). | `Enabled=false` en el remoto LVFS (`/etc/fwupd/remotes.d/lvfs.conf`) |
 | Actualización automática con reinicio | `bootc-fetch-apply-updates.timer` | Registro de la imagen | Si se habilita: cada 8 h y **reinicia** el equipo | Alternativa a rpm-ostreed-automatic | **inactivo** | — (no habilitar) |
 | Contenedores con auto-update | `podman-auto-update.timer` | Registros de contenedores | Si se habilita | Actualizar contenedores etiquetados | **inactivo** | — |
+
+**Por qué este y no los otros dos.** La base traía tres mecanismos a la vez:
+`rpm-ostreed-automatic` (sistema), los timers de Flatpak de ublue (aplicaciones) y las
+actualizaciones desatendidas de Discover (aplicaciones y firmware). Se elige
+`rpm-ostreed-automatic` porque es el más fiable:
+
+- Es el mecanismo de Fedora para sistemas ostree/bootc: funciona sin sesión gráfica, como
+  servicio del sistema, y es el único de los tres que actualiza **el sistema**. ublue quita
+  el backend rpm-ostree de Discover, así que Discover no puede hacerlo.
+- La actualización es **atómica**: se prepara en segundo plano, se aplica al reiniciar y se
+  puede deshacer con `bootc rollback`. Verifica la firma con `policy.json` (ver [firma.md](firma.md)).
+- Su timer es `Persistent=true` (si el equipo estaba apagado a las 4:00, se hace al
+  arrancar) y respeta las redes medidas (condición que añade ublue).
+- Discover desatendido depende de que haya una sesión abierta e inactiva; los timers de
+  Flatpak de ublue no cubren el sistema y el de usuario se ejecuta por separado para cada
+  usuario.
+
+S.O.I.A. le **encadena** la actualización de Flatpak (`OnSuccess=` en
+`/usr/lib/systemd/system/rpm-ostreed-automatic.service.d/50-soia-flatpak.conf`), de modo que
+un único horario y una única regla de red medida cubren el sistema y las aplicaciones.
+Consecuencias:
+
+- Los Flatpak instalados **por usuario** (`flatpak --user`) ya no se actualizan solos:
+  Discover avisa y el usuario decide. Discover instala por defecto en el sistema.
+- Si la actualización del sistema falla ese día (p. ej. sin red), tampoco se actualizan los
+  Flatpak hasta el día siguiente.
+
+Registro: `journalctl -u rpm-ostreed-automatic.service -u soia-flatpak-actualizar.service`.
 
 ## 3. Flatpak y Flathub (se mantienen)
 
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |
 |---|---|---|---|---|---|---|
 | Alta de repositorios Flatpak | `flatpak-add-fedora-repos.service` (contenido sustituido por ublue) | Ninguna conexión prevista: usa el archivo local `/etc/flatpak/remotes.d/flathub.flatpakrepo`. **TODO**: confirmar en VM que `flatpak remote-add` no se conecta. | Una vez, en el primer arranque (marca `/var/lib/flatpak/.ublue-initialized`) | Añade Flathub (activo) y los remotos de Fedora (desactivados) | **activo** (una vez) | `flatpak remote-modify --disable flathub` |
-| Apps básicas de S.O.I.A. | `soia-flatpak-primer-arranque.timer` → `soia-flatpak-primer-arranque.service`; proceso `flatpak` | `dl.flathub.org` | 5 min tras el primer arranque. Si falla, reintenta cada 15 min. Al terminar bien deja `/var/lib/soia/flatpak-primer-arranque.hecho` y no vuelve a ejecutarse. | Instala LibreOffice y VLC ([apps.md](apps.md)) | **activo** (una vez) | Antes del primer arranque: `sudo systemctl disable soia-flatpak-primer-arranque.timer` |
+| Aplicaciones que vienen con el sistema | `soia-flatpak-preinstall.timer` → `soia-flatpak-preinstall.service`; proceso `flatpak` | `dl.flathub.org` | 3 min después de cada arranque, solo en redes no medidas. Si falla, reintenta cada 15 min. Si no falta nada, no instala nada. **TODO**: confirmar en VM si `flatpak preinstall` consulta Flathub aunque no falte nada. | `flatpak preinstall`: instala Firefox, LibreOffice y VLC ([apps.md](apps.md)). Respeta las que el usuario desinstale. | **activo** | `sudo systemctl disable soia-flatpak-preinstall.timer` |
 
 ## 4. Red básica del sistema
 
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |
 |---|---|---|---|---|---|---|
 | Gestión de red | `NetworkManager.service`, `NetworkManager-wait-online.service`; proceso `NetworkManager` | Servidor DHCP de la red local | Al conectar | Obtener IP, DNS, etc. | **activo** | — (imprescindible) |
-| Comprobación de conectividad | Proceso `NetworkManager`; archivo `/usr/lib/NetworkManager/conf.d/20-connectivity-fedora.conf` | `http://fedoraproject.org/static/hotspot.txt` (**HTTP sin cifrar**) | Cada 300 s por dispositivo conectado | Detectar portales cautivos (wifi de hoteles) y si hay internet | **activo** | `/etc/NetworkManager/conf.d/99-sin-conectividad.conf` con `[connectivity]` y `enabled=false` |
+| Comprobación de conectividad | Proceso `NetworkManager` | `http://fedoraproject.org/static/hotspot.txt` | — | Detectar portales cautivos | **desactivado por SOIA** (sección 1); cómo reactivarla, debajo de esta tabla | — |
 | Módems móviles | `ModemManager.service`; proceso `ModemManager` | Red del operador (si hay módem) | Al detectar un módem | Datos móviles | **activo** (sin efecto si no hay módem) | `sudo systemctl disable --now ModemManager` |
 | Resolución DNS | `systemd-resolved.service`; proceso `systemd-resolve` | Los DNS que da la red (DHCP). No hay DNS de reserva compilados en F45 (`-Ddns-servers=`). LLMNR activo: consultas de nombres de una sola palabra a la red local. | Al resolver nombres | DNS | **activo** | LLMNR: `LLMNR=no` en `/etc/systemd/resolved.conf.d/*.conf` |
 | Hora | `chronyd.service`; proceso `chronyd` | `2.fedora.pool.ntp.org` (UDP 123) y los NTP que dé el DHCP | Continuo | Mantener la hora correcta | **activo** | Cambiar `pool` en `/etc/chrony.conf`; desactivarlo hace que el reloj se desajuste |
 | Ancla DNSSEC | `unbound-anchor.timer`; proceso `unbound-anchor` | Servidores raíz DNS; si no responden, `https://data.iana.org/root-anchors/` | Diario | Actualizar la clave raíz de DNSSEC | **activo si está instalado**. **TODO**: `rpm -q unbound-anchor` en VM. | `sudo systemctl mask unbound-anchor.timer` |
 | Descubrimiento en red local (mDNS) | `avahi-daemon.service`, `avahi-daemon.socket`; proceso `avahi-daemon` | Solo red local: 224.0.0.251:5353 | Continuo | Encontrar impresoras y equipos | **activo** | `sudo systemctl mask avahi-daemon.socket avahi-daemon.service`. Afecta a impresoras y KDE Connect. |
 | Activación por socket | proceso `systemd` (PID 1) | Solo escucha | — | Abre los puertos de las unidades `.socket` | **activo** | — |
+
+### Reactivar la comprobación de conectividad (wifi de hotel con portal)
+
+Sin la comprobación, el sistema no detecta solo las redes con portal de acceso (hoteles,
+aeropuertos) y no abre la página de inicio de sesión. Dos opciones:
+
+- **Puntual (recomendada):** abrir en el navegador una página sin HTTPS, por ejemplo
+  `http://neverssl.com`. La red redirige a su portal.
+- **Volver a activarla** (envía de nuevo la petición a `fedoraproject.org` cada 5 min):
+  ```bash
+  printf '[connectivity]\nenabled=true\n' | sudo tee /etc/NetworkManager/conf.d/99-conectividad.conf
+  sudo systemctl reload NetworkManager
+  ```
+  Para desactivarla otra vez: `sudo rm /etc/NetworkManager/conf.d/99-conectividad.conf`
+  y `sudo systemctl reload NetworkManager`. Los archivos de `/etc` tienen prioridad sobre
+  los de `/usr/lib`.
 
 ## 5. Escritorio y servicios bajo demanda
 
@@ -82,9 +132,9 @@ Estas solo se conectan cuando el usuario las usa. Se listan para que
 
 | Aplicación | Proceso | Notas |
 |---|---|---|
-| Firefox (si se instala desde Flathub) | `firefox` | Navegación. La base ya no incluye navegador (ver [apps.md](apps.md)). **TODO**: revisar su telemetría por defecto y valorar políticas empresariales que la desactiven. |
-| LibreOffice | `soffice.bin` | **TODO**: confirmar si la versión de Flathub comprueba actualizaciones por su cuenta. |
-| VLC | `vlc` | En el primer uso pregunta si se permite el acceso a red para metadatos (carátulas, etc.). |
+| Firefox (preinstalado, Flatpak) | `firefox` | Navegación. **Telemetría y estudios desactivados** con políticas de empresa (`DisableTelemetry`, `DisableFirefoxStudies`; además sin contenido patrocinado ni recomendaciones de Mozilla): ver [apps.md](apps.md). El envío automático de informes de fallos en segundo plano viene desactivado de fábrica (`browser.crashReports.unsubmittedCheck.autoSubmit2=false`); si Firefox se cierra por un fallo, el usuario decide en un diálogo si lo envía. **TODO**: confirmar en VM con `about:policies`. |
+| LibreOffice (preinstalado, Flatpak) | `soffice.bin` | **Sin telemetría que desactivar** (comprobado en el código): la versión de Flathub se compila sin comprobación de actualizaciones (`--enable-online-update` no se usa) y sin informes de fallos (`--enable-breakpad` no se usa). Solo se conecta si el usuario abre un enlace o usa una función en línea. |
+| VLC (preinstalado, Flatpak) | `vlc` | En el primer uso pregunta si se permite el acceso a red para metadatos (carátulas, etc.). |
 
 ## 7. Unidades revisadas que NO se conectan a la red
 
