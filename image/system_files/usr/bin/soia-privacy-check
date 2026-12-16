@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# soia-privacy-check — compara la actividad de red del sistema con lo documentado.
+#
+# Fuente de verdad: /usr/share/doc/soia/conexiones.md (legible)
+#                   /usr/share/soia/conexiones.list  (la misma lista, legible por máquina;
+#                   CI comprueba que ambos coinciden).
+#
+# Uso: sudo soia-privacy-check [--sin-color]
+# Sin root funciona, pero ss no puede mostrar qué proceso tiene cada conexión.
+#
+# Código de salida: 0 si todo está documentado, 1 si hay algo sin documentar, 2 si error.
+set -uo pipefail
+
+LIST=/usr/share/soia/conexiones.list
+DOC=/usr/share/doc/soia/conexiones.md
+
+# --- Colores -----------------------------------------------------------------
+if [[ -t 1 && "${1:-}" != "--sin-color" && -z "${NO_COLOR:-}" ]]; then
+    ROJO=$'\e[1;31m' VERDE=$'\e[32m' AMARILLO=$'\e[33m' GRIS=$'\e[90m' NEGRITA=$'\e[1m' FIN=$'\e[0m'
+else
+    ROJO='' VERDE='' AMARILLO='' GRIS='' NEGRITA='' FIN=''
+fi
+
+titulo() { printf '\n%s== %s ==%s\n' "${NEGRITA}" "$1" "${FIN}"; }
+ok() { printf '  %s✔ %-42s%s %s\n' "${VERDE}" "$1" "${FIN}" "${2:-}"; }
+local_() { printf '  %s· %-42s %s%s\n' "${GRIS}" "$1" "${2:-}" "${FIN}"; }
+aviso() { printf '  %s! %-42s %s%s\n' "${AMARILLO}" "$1" "${2:-}" "${FIN}"; }
+mal() { printf '  %s✘ %-42s %s%s\n' "${ROJO}" "$1" "${2:-}" "${FIN}"; NO_DOC=$((NO_DOC + 1)); }
+
+NO_DOC=0
+
+if [[ ! -r "${LIST}" ]]; then
+    echo "Error: no encuentro ${LIST}" >&2
+    exit 2
+fi
+
+# --- Cargar la lista ------------------------------------------------------------
+# Formato: <tipo> <nombre> [# comentario]
+#   red      unidad systemd (servicio/timer) que puede conectarse fuera
+#   proceso  nombre de proceso (comm) que puede tener sockets de red
+#   local    unidad (sobre todo timers) revisada y sin conexiones de red
+declare -A RED=() PROCESO=() LOCAL=()
+while read -r tipo nombre _; do
+    [[ -z "${tipo}" || "${tipo}" == \#* ]] && continue
+    case "${tipo}" in
+        red) RED["${nombre}"]=1 ;;
+        proceso) PROCESO["${nombre}"]=1 ;;
+        local) LOCAL["${nombre}"]=1 ;;
+        *) echo "Aviso: tipo desconocido '${tipo}' en ${LIST}" >&2 ;;
+    esac
+done <"${LIST}"
+
+printf '%sComprobación de privacidad de S.O.I.A.%s\n' "${NEGRITA}" "${FIN}"
+printf 'Lista de referencia: %s\n' "${DOC}"
+printf 'Leyenda: %s✔ documentado%s  %s· solo local%s  %s! revisar%s  %s✘ NO documentado%s\n' \
+    "${VERDE}" "${FIN}" "${GRIS}" "${FIN}" "${AMARILLO}" "${FIN}" "${ROJO}" "${FIN}"
+
+if [[ "${EUID}" -ne 0 ]]; then
+    aviso "Sin privilegios de root" "ejecuta 'sudo soia-privacy-check' para ver los procesos"
+fi
+
+# Unidad systemd a la que pertenece un PID (vía cgroup).
+unidad_de_pid() {
+    local cg
+    cg="$(cut -d: -f3- "/proc/$1/cgroup" 2>/dev/null | tail -n1)" || return 0
+    # Nos quedamos con el último componente .service/.scope/.slice útil.
+    basename "${cg}"
+}
+
+es_loopback() {
+    [[ "$1" == 127.* || "$1" == "[::1]"* || "$1" == "::1"* || "$1" == *%lo:* ]]
+}
+
+# --- 1. Conexiones y sockets de red -----------------------------------------------
+titulo "Conexiones y puertos de red (ss)"
+declare -A UNIDADES_CON_RED=()
+sockets=0
+while read -r netid estado _ _ local_addr peer proc_info; do
+    [[ -z "${netid}" ]] && continue
+    sockets=$((sockets + 1))
+    proc="$(sed -n 's/.*(("\([^"]*\)".*/\1/p' <<<"${proc_info:-}")"
+    pid="$(sed -n 's/.*pid=\([0-9]*\).*/\1/p' <<<"${proc_info:-}")"
+    unidad=""
+    [[ -n "${pid}" ]] && unidad="$(unidad_de_pid "${pid}")"
+    desc="${netid} ${estado} ${local_addr} → ${peer}"
+
+    if es_loopback "${local_addr}" && { [[ "${peer}" == "*"* || "${peer}" == "0.0.0.0"* ]] || es_loopback "${peer}"; }; then
+        local_ "${proc:-?}" "${desc} (solo este equipo)"
+        continue
+    fi
+    [[ -n "${unidad}" ]] && UNIDADES_CON_RED["${unidad}"]="${proc}"
+
+    if [[ -z "${proc}" ]]; then
+        aviso "(proceso desconocido)" "${desc}"
+    elif [[ -n "${PROCESO[${proc}]:-}" || -n "${RED[${unidad}]:-}" ]]; then
+        ok "${proc}" "${desc}"
+    else
+        mal "${proc}" "${desc} [unidad: ${unidad:-?}]"
+    fi
+done < <(ss -Htunap 2>/dev/null | awk '$2 != "TIME-WAIT"')
+[[ "${sockets}" -eq 0 ]] && local_ "(ninguno)" ""
+
+# --- 2. Servicios que tienen ahora mismo sockets de red ---------------------------
+titulo "Servicios con acceso a red en uso"
+if [[ "${#UNIDADES_CON_RED[@]}" -eq 0 ]]; then
+    local_ "(ninguno detectado)" ""
+else
+    for u in $(printf '%s\n' "${!UNIDADES_CON_RED[@]}" | sort); do
+        p="${UNIDADES_CON_RED[${u}]}"
+        if [[ -n "${RED[${u}]:-}" || -n "${PROCESO[${p}]:-}" ]]; then
+            ok "${u}" "(proceso ${p})"
+        else
+            mal "${u}" "(proceso ${p})"
+        fi
+    done
+fi
+
+# --- 3. Timers ----------------------------------------------------------------------
+revisar_timers() {
+    local ambito="$1"
+    shift
+    local t
+    while read -r t; do
+        [[ -z "${t}" ]] && continue
+        if [[ -n "${RED[${t}]:-}" ]]; then
+            ok "${t}" "conecta fuera (documentado)"
+        elif [[ -n "${LOCAL[${t}]:-}" ]]; then
+            local_ "${t}" "solo local"
+        else
+            mal "${t}" "timer ${ambito} sin revisar"
+        fi
+    done < <("$@" list-timers --all --no-legend --plain 2>/dev/null | grep -o '[^ ]*\.timer' | sort -u)
+}
+
+titulo "Timers del sistema"
+revisar_timers "del sistema" systemctl
+
+titulo "Timers de usuario"
+usuario="${SUDO_USER:-$(id -un)}"
+if [[ "${EUID}" -eq 0 && -n "${SUDO_USER:-}" ]]; then
+    revisar_timers "de usuario" systemctl --user --machine="${usuario}@.host"
+elif [[ "${EUID}" -ne 0 ]]; then
+    revisar_timers "de usuario" systemctl --user
+else
+    local_ "(se omiten: ejecuta con sudo desde tu usuario)" ""
+fi
+
+# --- 4. Estado de lo documentado ----------------------------------------------------
+titulo "Estado de las unidades documentadas que conectan fuera"
+for u in $(printf '%s\n' "${!RED[@]}" | sort); do
+    estado="$(systemctl is-enabled "${u}" 2>/dev/null || true)"
+    activo="$(systemctl is-active "${u}" 2>/dev/null || true)"
+    case "${estado}" in
+        masked | disabled) local_ "${u}" "${estado}" ;;
+        "" | not-found) local_ "${u}" "no instalada" ;;
+        *) printf '  %-44s %s, %s\n' "${u}" "${estado:-?}" "${activo:-?}" ;;
+    esac
+done
+
+# --- Resumen ------------------------------------------------------------------------
+titulo "Resumen"
+if [[ "${NO_DOC}" -eq 0 ]]; then
+    printf '  %sTodo lo detectado está documentado en %s.%s\n' "${VERDE}" "${DOC}" "${FIN}"
+    exit 0
+else
+    printf '  %s%d elemento(s) NO documentado(s).%s Revísalos y, si son legítimos,\n' "${ROJO}" "${NO_DOC}" "${FIN}"
+    printf '  añádelos a docs/conexiones.md y a image/system_files/usr/share/soia/conexiones.list.\n'
+    exit 1
+fi

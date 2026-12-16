@@ -1,0 +1,79 @@
+# Lista de conexiones documentadas de S.O.I.A. — la usa /usr/bin/soia-privacy-check.
+# Versión legible y explicada: /usr/share/doc/soia/conexiones.md (docs/conexiones.md en el repo).
+# CI comprueba que cada nombre de aquí aparece en conexiones.md y viceversa.
+#
+# Formato: <tipo> <nombre>   [# comentario]
+#   red      unidad systemd que puede conectarse fuera del equipo (o a la red local)
+#   proceso  nombre de proceso (comm, máx. 15 caracteres) que puede tener sockets de red
+#   local    unidad revisada que NO se conecta a la red
+
+# --- Actualizaciones ---------------------------------------------------------------
+red      rpm-ostreed-automatic.timer
+red      rpm-ostreed-automatic.service
+red      flatpak-system-update.timer
+red      flatpak-system-update.service
+red      flatpak-user-update.timer
+red      flatpak-user-update.service
+red      bootc-fetch-apply-updates.timer    # instalado, deshabilitado
+red      rpm-ostree-countme.timer           # ENMASCARADO por S.O.I.A.
+red      fwupd-refresh.timer                # instalado, deshabilitado en escritorio
+red      fwupd.service
+red      podman-auto-update.timer           # instalado, deshabilitado
+proceso  rpm-ostree
+proceso  bootc
+proceso  skopeo
+proceso  flatpak
+proceso  flatpak-system-                    # flatpak-system-helper (truncado)
+proceso  fwupd
+proceso  plasma-discover
+proceso  DiscoverNotifie                    # DiscoverNotifier (truncado)
+
+# --- Flatpak / Flathub ----------------------------------------------------------------
+red      flatpak-add-fedora-repos.service   # versión de ublue: añade Flathub
+red      soia-flatpak-primer-arranque.timer
+red      soia-flatpak-primer-arranque.service
+
+# --- Red básica ----------------------------------------------------------------------
+red      NetworkManager.service
+red      NetworkManager-wait-online.service
+red      ModemManager.service
+red      systemd-resolved.service
+red      chronyd.service
+red      unbound-anchor.timer
+red      avahi-daemon.service
+red      avahi-daemon.socket
+proceso  NetworkManager
+proceso  ModemManager
+proceso  systemd-resolve                    # systemd-resolved (truncado)
+proceso  chronyd
+proceso  unbound-anchor
+proceso  avahi-daemon
+proceso  systemd                            # PID 1: sockets de unidades .socket
+
+# --- Escritorio y servicios bajo demanda -------------------------------------------
+red      geoclue.service
+red      drkonqi-sentry-postman.timer
+red      drkonqi-sentry-postman.service
+red      cups.service
+red      cups.socket
+proceso  geoclue
+proceso  kdeconnectd
+proceso  cupsd
+proceso  drkonqi-sentry-                    # drkonqi-sentry-postman (truncado)
+
+# --- Aplicaciones que el usuario abre ------------------------------------------------
+proceso  firefox
+proceso  soffice.bin
+proceso  vlc
+
+# --- Timers revisados sin conexiones de red -----------------------------------------
+local    fstrim.timer
+local    logrotate.timer
+local    raid-check.timer
+local    systemd-tmpfiles-clean.timer
+local    plocate-updatedb.timer
+local    grub-boot-success.timer
+local    dnf-makecache.timer                # no se ejecuta en sistemas ostree (ConditionPathExists=!/run/ostree-booted)
+local    bootloader-update.service
+local    fedora-atomic-desktop-appstream-cache-refresh.service  # TODO: verificar en VM que no conecta
+local    plasma-setup.service

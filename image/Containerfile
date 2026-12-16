@@ -1,0 +1,46 @@
+# S.O.I.A. — imagen bootc
+#
+# Derivada del patrón de ublue-os/image-template (https://github.com/ublue-os/image-template).
+# Contexto de construcción: la RAÍZ del repositorio (necesita cosign.pub y docs/conexiones.md).
+#   podman build -f image/Containerfile \
+#     --build-arg SOIA_IMAGE_REPO=ghcr.io/<propietario>/soia -t localhost/soia:latest .
+# Normalmente: `just build`.
+
+# Imagen base: Kinoite de Universal Blue (desde el 14/12/2026 construida sobre
+# quay.io/fedora-remix-atomic-desktops-preview/kde). Versión mayor de Fedora FIJADA:
+# el salto a la siguiente se hace a mano, tras probarlo (ver docs/roadmap.md).
+ARG BASE_IMAGE=ghcr.io/ublue-os/kinoite-main
+ARG BASE_TAG=45
+
+# Etapa "ctx": se monta durante la construcción, no se copia a la imagen final.
+FROM scratch AS ctx
+COPY image/build_files /
+COPY image/system_files /system_files
+# Clave pública de firma. Si falta, la construcción falla aquí: ver docs/firma.md.
+COPY cosign.pub /keys/cosign.pub
+COPY docs/conexiones.md /docs/conexiones.md
+COPY VERSION /VERSION
+
+FROM ${BASE_IMAGE}:${BASE_TAG}
+
+# Repositorio de la imagen publicada (p. ej. ghcr.io/<propietario>/soia). Obligatorio:
+# es el ámbito de la política de firmas y el destino de las actualizaciones.
+ARG SOIA_IMAGE_REPO=""
+# URL del repositorio de código (opcional, para os-release).
+ARG SOIA_REPO_URL=""
+# Sufijo de compilación (p. ej. 20261216); vacío en construcciones locales.
+ARG SOIA_BUILD_ID=""
+
+# Toda la personalización pasa por build.sh (con bash: no depende del bit +x,
+# que se pierde fácilmente al trabajar desde Windows).
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    SOIA_IMAGE_REPO="${SOIA_IMAGE_REPO}" \
+    SOIA_REPO_URL="${SOIA_REPO_URL}" \
+    SOIA_BUILD_ID="${SOIA_BUILD_ID}" \
+    bash /ctx/build.sh
+
+# Comprobación final: la imagen debe ser una imagen bootc válida.
+RUN bootc container lint

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Instala las aplicaciones básicas de S.O.I.A. (Flatpak de Flathub) una sola vez.
+# Lo lanza soia-flatpak-primer-arranque.service (vía su .timer, para no retrasar el arranque).
+#
+# Registro: journalctl -u soia-flatpak-primer-arranque.service
+#           /var/log/soia/flatpak-primer-arranque.log
+# Si falla (p. ej. sin internet), systemd lo reintenta; cuando termina bien deja una marca
+# y no vuelve a ejecutarse nunca más.
+set -euo pipefail
+
+MARCA=/var/lib/soia/flatpak-primer-arranque.hecho
+REGISTRO=/var/log/soia/flatpak-primer-arranque.log
+REMOTO=flathub
+REMOTO_URL=https://dl.flathub.org/repo/flathub.flatpakrepo
+
+# Lista de aplicaciones: /usr/share/soia/flatpak-primer-arranque.list (una por línea).
+LISTA=/usr/share/soia/flatpak-primer-arranque.list
+
+mkdir -p "$(dirname "${MARCA}")" "$(dirname "${REGISTRO}")"
+exec > >(tee -a "${REGISTRO}") 2>&1
+
+echo "=== $(date --iso-8601=seconds) inicio ==="
+
+if [[ -e "${MARCA}" ]]; then
+    echo "Ya se hizo antes (${MARCA}); nada que hacer."
+    exit 0
+fi
+
+if ! grep -qx "${REMOTO}" <<<"$(flatpak remotes --system --columns=name)"; then
+    echo "Añadiendo el remoto ${REMOTO}"
+    flatpak remote-add --system --if-not-exists "${REMOTO}" "${REMOTO_URL}"
+fi
+
+mapfile -t APPS < <(grep -Ev '^\s*(#|$)' "${LISTA}")
+
+for app in "${APPS[@]}"; do
+    if flatpak info --system "${app}" >/dev/null 2>&1; then
+        echo "Ya instalada: ${app}"
+        continue
+    fi
+    echo "Instalando: ${app}"
+    flatpak install --system --noninteractive --assumeyes "${REMOTO}" "${app}"
+done
+
+date --iso-8601=seconds >"${MARCA}"
+echo "=== $(date --iso-8601=seconds) terminado: ${APPS[*]} ==="

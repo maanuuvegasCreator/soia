@@ -1,0 +1,17 @@
+[Unit]
+Description=SOIA: instalar aplicaciones básicas (Flatpak) en el primer arranque
+Documentation=file:///usr/share/doc/soia/conexiones.md
+Wants=network-online.target
+After=network-online.target
+# Una sola vez: cuando termina bien deja esta marca.
+ConditionPathExists=!/var/lib/soia/flatpak-primer-arranque.hecho
+# Reintentos ilimitados (cada 15 min) hasta que haya conexión.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/soia/soia-flatpak-primer-arranque
+Restart=on-failure
+RestartSec=15min
+Nice=10
+IOSchedulingClass=idle

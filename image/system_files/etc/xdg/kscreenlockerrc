@@ -1,0 +1,4 @@
+# S.O.I.A.: fondo de la pantalla de bloqueo por defecto (mismo formato que usa Fedora
+# en kde-settings). El usuario puede cambiarlo en Preferencias del sistema.
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/SOIA/

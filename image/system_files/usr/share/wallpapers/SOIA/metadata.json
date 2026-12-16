@@ -1,0 +1,13 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Proyecto S.O.I.A."
+      }
+    ],
+    "Id": "SOIA",
+    "License": "CC-BY-SA-4.0",
+    "Name": "SOIA",
+    "Name[es]": "SOIA"
+  }
+}

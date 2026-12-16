@@ -1,0 +1,17 @@
+# S.O.I.A.: valores por defecto de KDE para todo el sistema.
+# KConfig los lee desde /etc/xdg (XDG_CONFIG_DIRS) y la configuración del usuario
+# (~/.config/kdeglobals) tiene prioridad: el usuario puede cambiarlo todo.
+# /etc/xdg va por delante del perfil de Fedora (/usr/share/kde-settings/kde-profile).
+
+[KDE]
+# Doble clic para abrir archivos (como en Windows). Es el valor por defecto desde Plasma 6.0.
+SingleClick=false
+# Tema global Breeze de KDE (en lugar del look-and-feel de Fedora, que es Breeze Twilight).
+LookAndFeelPackage=org.kde.breeze.desktop
+widgetStyle=Breeze
+
+[General]
+ColorScheme=BreezeLight
+
+[Icons]
+Theme=breeze

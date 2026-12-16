@@ -1,0 +1,6 @@
+# S.O.I.A.: configuración de `bootc install`.
+# No eliminar: hace que los sistemas instalados queden marcados para verificar la firma
+# de cada actualización con /etc/containers/policy.json (mismo patrón que Aurora y Bazzite).
+# Ver docs/firma.md y bootc-install-config(5).
+[install]
+enforce-container-sigpolicy = true

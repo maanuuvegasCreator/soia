@@ -1,0 +1,41 @@
+# bootc-image-builder: ISO PÚBLICA de instalación de S.O.I.A. (tipo anaconda-iso).
+#
+# - Instalador interactivo: SIN [[customizations.user]] (BIB no lo permite junto a un
+#   kickstart propio y, sin kickstart, BIB genera una instalación desatendida que BORRA
+#   el disco). Como el kickstart no define usuario, Anaconda se detiene y obliga a crearlo.
+#   Tampoco define disco: el usuario elige dónde instalar.
+# - Idioma, teclado y zona horaria vienen preseleccionados, pero se pueden cambiar en el
+#   instalador: el kickstart es parcial y Anaconda permite editar esas secciones mientras
+#   espera a que se cree el usuario. (TODO: confirmar en VM que la sección Teclado sigue
+#   siendo editable. Ver docs/pruebas-virtualbox.md.)
+# - @SOIA_IMAGE_REPO@ lo sustituye CI (o `just build-iso`) por ghcr.io/<propietario>/soia.
+#
+# NO usar image/disk_config/vm.toml para la ISO: lleva el usuario de pruebas soia/soia.
+
+[customizations.installer.kickstart]
+contents = """
+lang es_ES.UTF-8
+keyboard --vckeymap=es --xlayouts='es'
+timezone Europe/Madrid --utc
+
+%post --erroronfail
+# Apunta el sistema instalado a la imagen publicada en GHCR y lo marca para verificar
+# siempre la firma (docs/firma.md). No descarga nada: solo cambia el origen.
+bootc switch --mutate-in-place --transport registry --enforce-container-sigpolicy @SOIA_IMAGE_REPO@:latest
+%end
+"""
+
+[customizations.installer.modules]
+enable = [
+  "org.fedoraproject.Anaconda.Modules.Localization",
+  "org.fedoraproject.Anaconda.Modules.Users",
+  "org.fedoraproject.Anaconda.Modules.Timezone",
+  "org.fedoraproject.Anaconda.Modules.Storage",
+  "org.fedoraproject.Anaconda.Modules.Network",
+  "org.fedoraproject.Anaconda.Modules.Runtime",
+  "org.fedoraproject.Anaconda.Modules.Security",
+  "org.fedoraproject.Anaconda.Modules.Services",
+]
+disable = [
+  "org.fedoraproject.Anaconda.Modules.Subscription",
+]

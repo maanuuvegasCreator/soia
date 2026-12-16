@@ -1,0 +1,16 @@
+# bootc-image-builder: imagen de disco qcow2 SOLO PARA PRUEBAS (`just build-vm`).
+#
+# ⚠ Lleva un usuario con contraseña conocida (soia/soia). NUNCA usar este archivo para
+#   la ISO pública ni para imágenes que lleguen a usuarios reales: la ISO pública usa
+#   image/disk_config/iso.toml, que obliga a crear el usuario durante la instalación.
+#   (Además, con [[customizations.user]] y sin kickstart, una ISO sería DESATENDIDA y
+#   borraría el disco.)
+
+[[customizations.filesystem]]
+mountpoint = "/"
+minsize = "30 GiB"
+
+[[customizations.user]]
+name = "soia"
+password = "soia"
+groups = ["wheel"]
