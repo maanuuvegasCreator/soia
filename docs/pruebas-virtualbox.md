@@ -142,6 +142,26 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 
 ---
 
+### Lo aprendido en la prueba del 16/12/2026
+
+- **Pantalla de inicio de sesión:** Fedora 45 KDE usa **Plasma Login Manager**
+  (`plasmalogin.service`), no SDDM. Su fondo se configura en
+  `/usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf`.
+- **Asistente de primer arranque (plasma-setup):** no pide usuario si ya se creó en el
+  instalador, pero vuelve a preguntar idioma, teclado, nombre de equipo y zona horaria (vienen
+  ya bien elegidos).
+- **Sacar la ISO:** hay que pulsar "Reiniciar sistema" y sacarla **cuando la VM ya ha
+  reiniciado** (o pedir a VirtualBox que la expulse al arrancar). Si se saca antes, el
+  instalador, que se ejecuta desde ella, se queda colgado.
+- **Instantáneas:** con la VM **apagada** son instantáneas; con la VM encendida pueden tardar
+  mucho o atascarse (pasó con 8 GB de RAM).
+- **Pruebas automáticas:** el job "Imagen de pruebas (VMDK)" del CI genera un disco con el
+  usuario `soia` y la clave SSH de pruebas. Con él se pueden repetir por SSH casi todos los
+  puntos de consola, y con `--nictrace1` se captura el tráfico para analizarlo con
+  `image/tests/analizar_trafico.py`. Informe de ejemplo: [pruebas/2026-12-16-informe.md](pruebas/2026-12-16-informe.md).
+- **6.7 (prueba negativa):** hoy una imagen ajena **sin firmar** se acepta con `sudo bootc
+  switch`; solo nuestra propia imagen exige firma (ver [firma.md](firma.md)).
+
 ### Plantilla para la *issue*
 
 ```

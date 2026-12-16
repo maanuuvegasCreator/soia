@@ -82,6 +82,25 @@ Nunca la subas al repositorio: `.gitignore` ignora `cosign.key` y `*.key`, pero 
 - **Sin `SIGNING_SECRET` en `main`**: el CI falla antes de construir. Nunca se publica
   una imagen sin firmar. En ramas y PR no se publica nada, así que no hace falta.
 
+## Qué protege y qué no (comprobado en VM el 16/12/2026)
+
+- **Protegido:** todo lo que venga de `ghcr.io/<propietario>/soia` tiene que estar firmado con
+  nuestra clave. Las actualizaciones (automáticas o con `bootc upgrade`) solo siguen esa
+  imagen, así que **solo pueden instalar imágenes firmadas por nosotros**.
+- **No protegido:** la política de ublue, que conservamos, tiene además una regla
+  `"docker": {"": [{"type": "insecureAcceptAnything"}]}`. Para cualquier otra imagen de un
+  registro, esa regla gana a `default: reject`. Por eso un administrador puede hacer
+  `sudo bootc switch` a otra imagen **sin firma** y se acepta (en la prueba,
+  `quay.io/fedora/fedora-bootc:45`). Hace falta `sudo`; ningún proceso automático lo hace.
+- `enforce-container-sigpolicy` solo comprueba que `default` no sea permisivo; no ve esa regla.
+- Un `bootc switch` hecho **sin** `--enforce-container-sigpolicy` deja el indicador de firma
+  del despliegue en `null`. Hay que usar siempre esa opción (como en CLAUDE.md).
+
+**Decisión pendiente** (informe `docs/pruebas/2026-12-16-informe.md`): cambiar `""` a `reject`
+cerraría el hueco, pero bloquearía `podman pull`, `toolbox` y `distrobox` de cualquier imagen
+sin regla propia (por ejemplo, `registry.fedoraproject.org/fedora-toolbox`). Las opciones están
+en el informe.
+
 ## Pendiente
 
 - **TODO**: verificar en CI la firma de la imagen base (`ghcr.io/ublue-os/kinoite-main`,

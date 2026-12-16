@@ -42,7 +42,7 @@ las aplicaciones Flatpak del sistema, con un solo horario y una sola regla de re
 
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |
 |---|---|---|---|---|---|---|
-| **Actualización automática** (sistema) | `rpm-ostreed-automatic.timer` → `rpm-ostreed-automatic.service`; procesos `rpm-ostree`, `skopeo`, `bootc` | El registro de la imagen instalada: `ghcr.io/<propietario>/soia` (GitHub) | Cada día a las 4:00 (±10 min; si el equipo estaba apagado, al arrancar), solo en redes no medidas | Descarga, **verifica la firma** y prepara la nueva versión (`AutomaticUpdatePolicy=stage`, en `/etc/rpm-ostreed.conf`); se aplica al reiniciar | **activo** | `sudo systemctl disable --now rpm-ostreed-automatic.timer` (desactiva también la de Flatpak) |
+| **Actualización automática** (sistema) | `rpm-ostreed-automatic.timer` → `rpm-ostreed-automatic.service`; procesos `rpm-ostree`, `skopeo`, `bootc` | El registro de la imagen instalada: `ghcr.io/<propietario>/soia` (GitHub) | 1 h después de cada arranque y cada día a las 4:00 (±10 min); si el equipo estaba apagado a esa hora, al arrancar. Solo en redes no medidas. (Comprobado en VM: `OnBootSec=1h` y `OnUnitInactiveSec=1d` de Fedora, más `OnCalendar` de ublue) | Descarga, **verifica la firma** y prepara la nueva versión (`AutomaticUpdatePolicy=stage`, en `/etc/rpm-ostreed.conf`); se aplica al reiniciar | **activo** | `sudo systemctl disable --now rpm-ostreed-automatic.timer` (desactiva también la de Flatpak) |
 | **Actualización automática** (Flatpak) | `soia-flatpak-actualizar.service` (lo lanza el anterior al terminar bien, con `OnSuccess=`); procesos `flatpak`, `flatpak-system-` (helper) | `dl.flathub.org` | Justo después de la del sistema, solo en redes no medidas | `flatpak update` y `uninstall --unused` de los Flatpak **del sistema y de cada usuario** (estos, ejecutados como ese usuario con `runuser`), y `flatpak preinstall` (aplica la lista de aplicaciones de la versión nueva) | **activo** | Igual que la fila anterior |
 | Timers de Flatpak de ublue | `flatpak-system-update.timer` → `flatpak-system-update.service`; `flatpak-user-update.timer` → `flatpak-user-update.service` (de usuario) | `dl.flathub.org` | — | Lo mismo que la fila anterior, por separado | **desactivado por SOIA** (`disable` + preset `05-soia.preset`) | — (se reactivan con `systemctl enable`) |
 | Discover: avisos de actualizaciones | procesos `DiscoverNotifie` (DiscoverNotifier), `plasma-discover` | `dl.flathub.org` (backend Flatpak), LVFS `cdn.fwupd.org` (backend fwupd). Al abrir Discover: `autoconfig.kde.org` (aplicaciones destacadas). | Al iniciar sesión, cada 24 h y al reanudar | **Solo avisar**: las actualizaciones desatendidas están desactivadas (`UseUnattendedUpdates=false` en `/etc/xdg/PlasmaDiscoverUpdates`) | **activo** (solo comprobación) | Para que no compruebe nada: Preferencias del sistema → Autoarranque → desactivar "Discover Notifier" |
@@ -61,8 +61,9 @@ actualizaciones desatendidas de Discover (aplicaciones y firmware). Se elige
 - La actualización es **atómica**: se prepara en segundo plano (`AutomaticUpdatePolicy=stage`),
   se aplica en el siguiente arranque que haga el usuario (**S.O.I.A. nunca reinicia por su
   cuenta**) y se puede deshacer con `bootc rollback`. Verifica la firma con `policy.json` (ver [firma.md](firma.md)).
-- Su timer es `Persistent=true` (si el equipo estaba apagado a las 4:00, se hace al
-  arrancar) y respeta las redes medidas (condición que añade ublue).
+- Su timer se dispara 1 h después de cada arranque y a diario (4:00), es `Persistent=true`
+  (si el equipo estaba apagado, se hace al arrancar) y respeta las redes medidas (condición
+  que añade ublue).
 - Discover desatendido depende de que haya una sesión abierta e inactiva; los timers de
   Flatpak de ublue no cubren el sistema y el de usuario se ejecuta por separado para cada
   usuario.
@@ -97,7 +98,7 @@ Registro: `journalctl -u rpm-ostreed-automatic.service -u soia-flatpak-actualiza
 | Módems móviles | `ModemManager.service`; proceso `ModemManager` | Red del operador (si hay módem) | Al detectar un módem | Datos móviles | **activo** (sin efecto si no hay módem) | `sudo systemctl disable --now ModemManager` |
 | Resolución DNS | `systemd-resolved.service`; proceso `systemd-resolve` | Los DNS que da la red (DHCP). No hay DNS de reserva compilados en F45 (`-Ddns-servers=`). LLMNR activo: consultas de nombres de una sola palabra a la red local. | Al resolver nombres | DNS | **activo** | LLMNR: `LLMNR=no` en `/etc/systemd/resolved.conf.d/*.conf` |
 | Hora | `chronyd.service`; proceso `chronyd` | `2.fedora.pool.ntp.org` (UDP 123) y los NTP que dé el DHCP | Continuo | Mantener la hora correcta | **activo** | Cambiar `pool` en `/etc/chrony.conf`; desactivarlo hace que el reloj se desajuste |
-| Ancla DNSSEC | `unbound-anchor.timer`; proceso `unbound-anchor` | Servidores raíz DNS; si no responden, `https://data.iana.org/root-anchors/` | Diario | Actualizar la clave raíz de DNSSEC | **activo si está instalado**. **TODO**: `rpm -q unbound-anchor` en VM. | `sudo systemctl mask unbound-anchor.timer` |
+| Ancla DNSSEC | `unbound-anchor.timer`; proceso `unbound-anchor` | Servidores raíz DNS; si no responden, `https://data.iana.org/root-anchors/` | Diario | Actualizar la clave raíz de DNSSEC | **activo** (instalado; timer habilitado, comprobado en VM el 16/12/2026) | `sudo systemctl mask unbound-anchor.timer` |
 | Descubrimiento en red local (mDNS) | `avahi-daemon.service`, `avahi-daemon.socket`; proceso `avahi-daemon` | Solo red local: 224.0.0.251:5353 | Continuo | Encontrar impresoras y equipos | **activo** | `sudo systemctl mask avahi-daemon.socket avahi-daemon.service`. Afecta a impresoras y KDE Connect. |
 | Activación por socket | proceso `systemd` (PID 1) | Solo escucha | — | Abre los puertos de las unidades `.socket` | **activo** | — |
 

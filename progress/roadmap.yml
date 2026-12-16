@@ -31,7 +31,7 @@ fases:
       - {id: f0-containerfile, titulo: "Containerfile mínimo (Kinoite renombrado a SOIA)", estado: hecho, fecha: 2026-12-16}
       - {id: f0-ci-ghcr, titulo: "CI que construye la imagen y la publica en GHCR", estado: hecho, fecha: 2026-12-16}
       - {id: f0-iso-artefacto, titulo: "ISO de instalación como artefacto del CI", estado: hecho, fecha: 2026-12-16}
-      - {id: f0-guia-virtualbox, titulo: "Guía para probar en VirtualBox", estado: en_curso, nota: "Seguida en una prueba real el 16/12; falta añadirle lo aprendido (Plasma Login Manager, manejo por teclado)."}
+      - {id: f0-guia-virtualbox, titulo: "Guía para probar en VirtualBox", estado: hecho, fecha: 2026-12-16, nota: "Seguida en una prueba real y ampliada con lo aprendido. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f0-readme-licencia, titulo: "README y licencia Apache-2.0", estado: hecho, fecha: 2026-12-16}
       - {id: f0-pagina-progreso, titulo: "Página pública de progreso", estado: hecho, fecha: 2026-12-16}
       - {id: f0-seguridad-repo, titulo: "Seguridad del repositorio y de la página (secretos, reglas de main, workflows externos)", estado: hecho, fecha: 2026-12-16}
@@ -44,21 +44,22 @@ fases:
     tareas:
       - {id: f1-cosign, titulo: "Firma obligatoria de la imagen con cosign", estado: hecho, fecha: 2026-12-16}
       - {id: f1-countme, titulo: "countme de Fedora desactivado", estado: hecho, fecha: 2026-12-16}
-      - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: en_curso, nota: "Redactado; falta confirmarlo con soia-privacy-check en una VM."}
-      - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: en_curso, nota: "Script, lista y prueba de humo listos; falta ejecutarlo en una VM."}
-      - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: en_curso, nota: "Escritorio y bloqueo comprobados en VM; corregido el fondo de la pantalla de inicio de sesión (Plasma Login Manager), falta verlo en VM."}
+      - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: hecho, fecha: 2026-12-16, nota: "Confirmado con 30 min de captura de tráfico: nada sin documentar, nada en claro. Quedan TODO menores. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: hecho, fecha: 2026-12-16, nota: "Ejecutado en VM: todo documentado, código de salida 0. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: hecho, fecha: 2026-12-16, nota: "Fondo en escritorio, bloqueo e inicio de sesión (este último corregido y comprobado tras actualizar). Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-idioma-teclado, titulo: "es_ES y teclado español por defecto", estado: hecho, fecha: 2026-12-16, nota: "Comprobado en VM: instalador en español con Europa/Madrid, teclado cambiable, ñ € @ en el instalador, la consola y Konsole."}
       - {id: f1-kde-estilo-windows, titulo: "Escritorio KDE con disposición estilo Windows", estado: hecho, fecha: 2026-12-16, nota: "Comprobado en VM: panel abajo y no flotante, lanzador a la izquierda, Breeze claro. El doble clic, solo en la prueba de humo (sin ratón en la VM)."}
-      - {id: f1-apps-preinstall, titulo: "Firefox, LibreOffice y VLC con la preinstalación de Flatpak (preinstall.d)", estado: en_curso, nota: "Comprobado en VM: Firefox, LibreOffice y VLC se instalan solos tras instalar desde la ISO. Falta comprobar que una app desinstalada no vuelve."}
-      - {id: f1-firefox-sin-telemetria, titulo: "Firefox sin telemetría ni estudios (políticas de empresa)", estado: en_curso, nota: "Políticas y enlace comprobados en la imagen (CI); falta about:policies en una VM."}
-      - {id: f1-actualizaciones-unicas, titulo: "Un solo mecanismo de actualizaciones automáticas (sistema y Flatpak, también de usuario)", estado: en_curso, nota: "Incluye ya los Flatpak de usuario; falta que pase el CI y probarlo en una VM."}
+      - {id: f1-apps-preinstall, titulo: "Firefox, LibreOffice y VLC con la preinstalación de Flatpak (preinstall.d)", estado: hecho, fecha: 2026-12-16, nota: "Se instalan solas tras instalar desde la ISO; una app desinstalada no vuelve. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-firefox-sin-telemetria, titulo: "Firefox sin telemetría ni estudios (políticas de empresa)", estado: hecho, fecha: 2026-12-16, nota: "Las políticas se leen dentro del sandbox de Firefox (/app/etc/firefox/policies). Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-actualizaciones-unicas, titulo: "Un solo mecanismo de actualizaciones automáticas (sistema y Flatpak, también de usuario)", estado: hecho, fecha: 2026-12-16, nota: "Comprobado en VM: prepara la versión nueva, encadena Flatpak del sistema y de usuario y no reinicia. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-sin-conectividad, titulo: "Comprobación de conectividad de NetworkManager desactivada", estado: hecho, fecha: 2026-12-16}
       - {id: f1-lvfs-sin-informes, titulo: "LVFS: metadatos de firmware sí, informes no", estado: hecho, fecha: 2026-12-16}
       - {id: f1-aviso-base-antigua, titulo: "Aviso en CI si la imagen base tiene más de 7 días y plan B documentado", estado: hecho, fecha: 2026-12-16}
       - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: hecho, fecha: 2026-12-16}
-      - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: en_curso, nota: "Usada en la prueba del 16/12; se actualiza con el informe de esa prueba."}
-      - {id: f1-pruebas-automaticas-vm, titulo: "Pruebas automáticas en VM (disco de pruebas con SSH y captura de tráfico)", estado: en_curso, nota: "Job del VMDK y comprobación de la ISO pública añadidos; falta ejecutarlas."}
-      - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: en_curso, nota: "16/12: instalación real desde la ISO pública superada. Faltan privacidad medida desde fuera, firma y rollback."}
+      - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: hecho, fecha: 2026-12-16, nota: "Usada en la prueba del 16/12 y actualizada. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-pruebas-automaticas-vm, titulo: "Pruebas automáticas en VM (disco de pruebas con SSH y captura de tráfico)", estado: hecho, fecha: 2026-12-16, nota: "Disco de pruebas con SSH, pruebas por consola y captura de tráfico ejecutadas. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: en_curso, nota: "Superada salvo un punto: una imagen ajena sin firma se acepta con sudo bootc switch (decisión pendiente). Quedan puntos que necesitan ratón. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-politica-firmas, titulo: "Decidir y aplicar: rechazar imágenes ajenas sin firma (regla docker \"\" de ublue)", estado: pendiente, nota: "Encontrado en la prueba del 16/12; ver docs/firma.md."}
       - {id: f1-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: pendiente, nota: "Hoy fijado por digest; ver la decisión 13 de docs/arquitectura.md."}
 
   - id: f2

@@ -45,19 +45,28 @@ def _ip(raw: bytes) -> str:
 
 
 def tls_sni(payload: bytes) -> str | None:
-    """Nombre del servidor (SNI) de un ClientHello TLS, si lo hay."""
+    """Nombre del servidor (SNI) de un ClientHello TLS, si lo hay.
+
+    Se recorre a mano y tolera que el ClientHello llegue partido en varios segmentos TCP
+    (pasa con las claves postcuánticas): basta con que la extensión SNI esté en el primero.
+    """
+    if len(payload) < 44 or payload[0] != 0x16 or payload[5] != 0x01:
+        return None
     try:
-        if len(payload) < 6 or payload[0] != 0x16 or payload[5] != 0x01:
-            return None
-        records = dpkt.ssl.tls_multi_factory(payload)[0]
-        for record in records:
-            handshake = dpkt.ssl.TLSHandshake(record.data)
-            if isinstance(handshake.data, dpkt.ssl.TLSClientHello):
-                for ext_type, ext_data in handshake.data.extensions:
-                    if ext_type == 0 and len(ext_data) > 5:
-                        length = int.from_bytes(ext_data[3:5], "big")
-                        return ext_data[5 : 5 + length].decode("ascii", "replace")
-    except (dpkt.NeedData, dpkt.UnpackError, ValueError, IndexError):
+        pos = 5 + 4 + 2 + 32  # registro + cabecera de handshake + versión + random
+        pos += 1 + payload[pos]  # session id
+        pos += 2 + int.from_bytes(payload[pos : pos + 2], "big")  # cipher suites
+        pos += 1 + payload[pos]  # compresión
+        pos += 2  # longitud total de extensiones
+        while pos + 4 <= len(payload):
+            ext_type = int.from_bytes(payload[pos : pos + 2], "big")
+            ext_len = int.from_bytes(payload[pos + 2 : pos + 4], "big")
+            data = payload[pos + 4 : pos + 4 + ext_len]
+            if ext_type == 0 and len(data) >= 5:
+                name_len = int.from_bytes(data[3:5], "big")
+                return data[5 : 5 + name_len].decode("ascii", "replace")
+            pos += 4 + ext_len
+    except IndexError:
         return None
     return None
 
@@ -73,7 +82,7 @@ def http_host(payload: bytes) -> str | None:
 
 def analyze(path: str) -> str:
     flows: dict[tuple[str, str, int], Flow] = {}
-    dns_queries: dict[str, int] = defaultdict(int)
+    dns_queries: dict[tuple[str, str], int] = defaultdict(int)  # (servidor, nombre)
     ip_names: dict[str, set[str]] = defaultdict(set)
     plain_http: list[tuple[str, str]] = []
     start = end = None
@@ -94,9 +103,12 @@ def analyze(path: str) -> str:
             if isinstance(transport, dpkt.udp.UDP) and transport.sport == 53:
                 try:
                     msg = dpkt.dns.DNS(transport.data)
+                    asked = msg.qd[0].name if msg.qd else ""
                     for answer in msg.an:
                         if answer.type in (dpkt.dns.DNS_A, dpkt.dns.DNS_AAAA):
-                            ip_names[_ip(answer.rdata)].add(answer.name)
+                            # El nombre preguntado (p. ej. dl.flathub.org), no el final de la
+                            # cadena CNAME (p. ej. el de la CDN).
+                            ip_names[_ip(answer.rdata)].add(asked or answer.name)
                 except (dpkt.UnpackError, dpkt.NeedData):
                     pass
                 continue
@@ -126,7 +138,7 @@ def analyze(path: str) -> str:
                 if transport.dport == 53:
                     try:
                         for q in dpkt.dns.DNS(payload).qd:
-                            dns_queries[q.name] += 1
+                            dns_queries[(dst, q.name)] += 1
                     except (dpkt.UnpackError, dpkt.NeedData):
                         pass
                 flow.connections += 1 if flow.packets == 1 else 0
@@ -135,16 +147,19 @@ def analyze(path: str) -> str:
         flow.names |= ip_names.get(flow.ip, set())
 
     def when(t: float) -> str:
-        return dt.datetime.fromtimestamp(t, dt.UTC).strftime("%H:%M:%S")
+        assert start is not None
+        seconds = int(t - start)
+        return f"+{seconds // 60:02d}:{seconds % 60:02d}"
 
     out = ["# Análisis de tráfico", ""]
     if start is not None and end is not None:
         out.append(
-            f"Captura: {when(start)}–{when(end)} UTC ({(end - start) / 60:.1f} min). "
-            "Origen: la VM (red NAT 10.0.2.0/24)."
+            f"Duración de la captura: {(end - start) / 60:.1f} min. Horas relativas al inicio de "
+            "la captura (VirtualBox empieza en 0). Origen: la VM (red NAT 10.0.2.0/24; el DNS "
+            f"de la NAT de VirtualBox es {NAT_DNS})."
         )
-    out += ["", "## Consultas DNS", "", "| Nombre | Consultas |", "|---|---|"]
-    out += [f"| `{n}` | {c} |" for n, c in sorted(dns_queries.items())]
+    out += ["", "## Consultas DNS", "", "| Servidor DNS | Nombre | Consultas |", "|---|---|---|"]
+    out += [f"| {srv} | `{n}` | {c} |" for (srv, n), c in sorted(dns_queries.items())]
     out += [
         "",
         "## Destinos (excepto el DNS de la NAT)",
