@@ -220,8 +220,18 @@ jobs:
           sudo podman pull --signature-policy /tmp/policy-soia.json "${SOIA_IMAGE_REPO}@${DIGEST}"
           sudo podman tag "${SOIA_IMAGE_REPO}@${DIGEST}" "${SOIA_IMAGE_REPO}:latest"
 
+      # La base de ublue se identifica como ID=fedora-remix y bootc-image-builder no tiene
+      # repositorios del instalador para "fedora-remix-NN" (sí la definición, vía ID_LIKE=fedora).
+      # Se le dan los de Fedora con --force-repo. Ojo: los repos forzados se usan SIN
+      # comprobar GPG (solo TLS); afectan solo al entorno del instalador (Anaconda): el
+      # sistema instalado es nuestra imagen firmada. Ver docs/arquitectura.md (decisión 20).
       - name: Construir ISO con bootc-image-builder
         run: |
+          FEDORA="$(sed -n 's/^ARG BASE_TAG=//p' image/Containerfile)"
+          FEDORA_REPOS=(
+            --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/releases/${FEDORA}/Everything/x86_64/os/"
+            --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/updates/${FEDORA}/Everything/x86_64/"
+          )
           sed "s|@SOIA_IMAGE_REPO@|${SOIA_IMAGE_REPO}|g" image/disk_config/iso.toml > /tmp/iso.toml
           if grep -q '@SOIA_IMAGE_REPO@' /tmp/iso.toml; then exit 1; fi
           mkdir -p output
@@ -232,6 +242,7 @@ jobs:
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             "${BIB_IMAGE}" \
             --type anaconda-iso --rootfs btrfs --use-librepo=True \
+            "${FEDORA_REPOS[@]}" \
             "${SOIA_IMAGE_REPO}:latest"
           sudo chown -R "$(id -u):$(id -g)" output
 

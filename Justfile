@@ -71,6 +71,8 @@ build-iso: to-root
     set -euo pipefail
     mkdir -p output
     sed "s|@SOIA_IMAGE_REPO@|{{ image_repo }}|g" image/disk_config/iso.toml > output/iso.toml
+    # Repos del instalador: ver el comentario del paso "Construir ISO" en .github/workflows/build.yml.
+    fedora="$(sed -n 's/^ARG BASE_TAG=//p' image/Containerfile)"
     sudo podman run --rm -it --privileged --pull=newer \
         --security-opt label=type:unconfined_t \
         -v "$(pwd)/output/iso.toml:/config.toml:ro" \
@@ -78,6 +80,8 @@ build-iso: to-root
         -v /var/lib/containers/storage:/var/lib/containers/storage \
         {{ bib_image }} \
         --type anaconda-iso --rootfs btrfs --use-librepo=True \
+        --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/releases/${fedora}/Everything/x86_64/os/" \
+        --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/updates/${fedora}/Everything/x86_64/" \
         {{ local_image }}
     sudo chown -R "$(id -u):$(id -g)" output
 

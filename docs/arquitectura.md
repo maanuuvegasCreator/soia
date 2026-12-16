@@ -102,6 +102,7 @@ flowchart TB
 | 17 | 2026-12-16 | Comprobación de conectividad de NetworkManager desactivada (`/usr/lib/NetworkManager/conf.d/99-soia-sin-conectividad.conf`). | Petición HTTP sin cifrar a Fedora cada 5 min. Cómo reactivarla para portales cautivos: [conexiones.md](conexiones.md), sección 4. |
 | 18 | 2026-12-16 | LVFS: se mantiene la descarga de metadatos de firmware, sin envío de informes (`ReportURI` vacío). | Seguridad del firmware sin enviar datos del equipo. |
 | 19 | 2026-12-16 | Aprobados: versión propia (#6), escritorio Breeze claro con panel no flotante y fondo propio (#10), teclado (#9), `langpacks-es`, zona horaria Europe/Madrid en la ISO y licencia CC-BY-SA 4.0 del fondo. | Revisados por Manu. |
+| 20 | 2026-12-16 | La ISO se genera con `--force-repo` apuntando a los repositorios de Fedora (`dl.fedoraproject.org`, versión de `BASE_TAG`). | La base se identifica como `fedora-remix` y bootc-image-builder no tiene repositorios para esa distribución. Contrapartida: los repos forzados se usan **sin comprobación GPG** (solo TLS con el servidor principal de Fedora). Solo afectan al entorno del instalador; el sistema instalado es nuestra imagen firmada, que el CI descarga verificando la firma antes de meterla en la ISO. Se resuelve al migrar a `image-builder` (tarea del roadmap). |
 
 ## Privacidad del sistema base
 
