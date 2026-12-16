@@ -18,6 +18,17 @@ test -f /usr/lib/systemd/system/soia-flatpak-actualizar.service
 # Incluye los Flatpak de usuario (flatpak --user), ejecutados como cada usuario.
 chmod 0755 /usr/libexec/soia/soia-flatpak-actualizar
 
+# Nunca reiniciar por su cuenta: la política "stage" solo descarga y prepara; la nueva versión
+# se aplica en el siguiente arranque que haga el usuario. Se comprueba que la unidad no lleva
+# nada que reinicie o aplique.
+if grep -E 'reboot|--apply|apply-live' /usr/lib/systemd/system/rpm-ostreed-automatic.service \
+    /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/*.conf; then
+    echo "ERROR: rpm-ostreed-automatic parece reiniciar o aplicar la actualización" >&2
+    exit 1
+fi
+# bootc-fetch-apply-updates.timer descarga Y REINICIA: enmascarado (no se activa ni por error).
+systemctl mask bootc-fetch-apply-updates.timer
+
 # --- Los desactivados -----------------------------------------------------------------
 # disable (no mask) para que se puedan volver a activar con `systemctl enable`.
 # Los presets 05-soia.preset impiden que el primer arranque los vuelva a habilitar.

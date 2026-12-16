@@ -4,6 +4,8 @@
 # Un solo mecanismo de actualizaciones automáticas: rpm-ostreed-automatic (+ Flatpak).
 enable rpm-ostreed-automatic.timer
 disable flatpak-system-update.timer
+# Descarga y REINICIA el equipo: nunca (además está enmascarado).
+disable bootc-fetch-apply-updates.timer
 
 # Aplicaciones que vienen con el sistema (flatpak preinstall).
 enable soia-flatpak-preinstall.timer

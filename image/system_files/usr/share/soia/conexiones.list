@@ -15,7 +15,7 @@ red      flatpak-system-update.timer        # DESACTIVADO por S.O.I.A. (ublue)
 red      flatpak-system-update.service
 red      flatpak-user-update.timer          # DESACTIVADO por S.O.I.A. (ublue, de usuario)
 red      flatpak-user-update.service
-red      bootc-fetch-apply-updates.timer    # instalado, deshabilitado
+red      bootc-fetch-apply-updates.timer    # ENMASCARADO por S.O.I.A. (reiniciaría el equipo)
 red      rpm-ostree-countme.timer           # ENMASCARADO por S.O.I.A.
 red      fwupd-refresh.timer                # instalado, deshabilitado en escritorio
 red      fwupd.service

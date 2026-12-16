@@ -47,7 +47,7 @@ las aplicaciones Flatpak del sistema, con un solo horario y una sola regla de re
 | Timers de Flatpak de ublue | `flatpak-system-update.timer` → `flatpak-system-update.service`; `flatpak-user-update.timer` → `flatpak-user-update.service` (de usuario) | `dl.flathub.org` | — | Lo mismo que la fila anterior, por separado | **desactivado por SOIA** (`disable` + preset `05-soia.preset`) | — (se reactivan con `systemctl enable`) |
 | Discover: avisos de actualizaciones | procesos `DiscoverNotifie` (DiscoverNotifier), `plasma-discover` | `dl.flathub.org` (backend Flatpak), LVFS `cdn.fwupd.org` (backend fwupd). Al abrir Discover: `autoconfig.kde.org` (aplicaciones destacadas). | Al iniciar sesión, cada 24 h y al reanudar | **Solo avisar**: las actualizaciones desatendidas están desactivadas (`UseUnattendedUpdates=false` en `/etc/xdg/PlasmaDiscoverUpdates`) | **activo** (solo comprobación) | Para que no compruebe nada: Preferencias del sistema → Autoarranque → desactivar "Discover Notifier" |
 | Firmware (LVFS): metadatos | `fwupd-refresh.timer`; `fwupd.service`, proceso `fwupd` | `cdn.fwupd.org` | Timer: cada hora si se habilita. En la práctica lo consulta Discover (fila anterior). | Saber si hay firmware nuevo (seguridad) | timer **inactivo** (solo se habilita en Fedora Server); consultas vía Discover **activas**. Informes: **desactivados** (sección 1). | `Enabled=false` en el remoto LVFS (`/etc/fwupd/remotes.d/lvfs.conf`) |
-| Actualización automática con reinicio | `bootc-fetch-apply-updates.timer` | Registro de la imagen | Si se habilita: cada 8 h y **reinicia** el equipo | Alternativa a rpm-ostreed-automatic | **inactivo** | — (no habilitar) |
+| Actualización automática con reinicio | `bootc-fetch-apply-updates.timer` | Registro de la imagen | Si se habilitara: cada 8 h y **reinicia** el equipo | Alternativa a rpm-ostreed-automatic | **desactivado por SOIA** (enmascarado): S.O.I.A. nunca reinicia por su cuenta; la actualización se aplica en el siguiente arranque | — |
 | Contenedores con auto-update | `podman-auto-update.timer` | Registros de contenedores | Si se habilita | Actualizar contenedores etiquetados | **inactivo** | — |
 
 **Por qué este y no los otros dos.** La base traía tres mecanismos a la vez:
@@ -58,8 +58,9 @@ actualizaciones desatendidas de Discover (aplicaciones y firmware). Se elige
 - Es el mecanismo de Fedora para sistemas ostree/bootc: funciona sin sesión gráfica, como
   servicio del sistema, y es el único de los tres que actualiza **el sistema**. ublue quita
   el backend rpm-ostree de Discover, así que Discover no puede hacerlo.
-- La actualización es **atómica**: se prepara en segundo plano, se aplica al reiniciar y se
-  puede deshacer con `bootc rollback`. Verifica la firma con `policy.json` (ver [firma.md](firma.md)).
+- La actualización es **atómica**: se prepara en segundo plano (`AutomaticUpdatePolicy=stage`),
+  se aplica en el siguiente arranque que haga el usuario (**S.O.I.A. nunca reinicia por su
+  cuenta**) y se puede deshacer con `bootc rollback`. Verifica la firma con `policy.json` (ver [firma.md](firma.md)).
 - Su timer es `Persistent=true` (si el equipo estaba apagado a las 4:00, se hace al
   arrancar) y respeta las redes medidas (condición que añade ublue).
 - Discover desatendido depende de que haya una sesión abierta e inactiva; los timers de

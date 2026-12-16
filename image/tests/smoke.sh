@@ -53,6 +53,8 @@ check() {
     echo "== Actualizaciones (un solo mecanismo)"
     check "rpm-ostreed-automatic.timer habilitado" '[ "$(systemctl is-enabled rpm-ostreed-automatic.timer 2>/dev/null)" = enabled ]'
     check "rpm-ostreed: política stage" 'grep -qx "AutomaticUpdatePolicy=stage" /etc/rpm-ostreed.conf'
+    check "Nunca reinicia solo: bootc-fetch-apply-updates enmascarado" '[ "$(systemctl is-enabled bootc-fetch-apply-updates.timer 2>/dev/null)" = masked ]'
+    check "Nunca reinicia solo: rpm-ostreed-automatic sin reboot/apply" '! grep -qE "reboot|--apply|apply-live" /usr/lib/systemd/system/rpm-ostreed-automatic.service /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/*.conf'
     check "Flatpak encadenado (OnSuccess)" 'grep -qx "OnSuccess=soia-flatpak-actualizar.service" /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/50-soia-flatpak.conf'
     check "flatpak-system-update.timer deshabilitado" '[ "$(systemctl is-enabled flatpak-system-update.timer 2>/dev/null)" = disabled ]'
     check "flatpak-user-update.timer deshabilitado (usuarios)" '[ "$(systemctl --global is-enabled flatpak-user-update.timer 2>/dev/null)" = disabled ]'
