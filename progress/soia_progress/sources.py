@@ -380,7 +380,7 @@ def latest_build(
     workflow_file: str,
     job_name: str | None,
     token: str | None,
-    branch: str = "main",
+    branch: str = "produccion",
 ) -> tuple[WorkflowRun | None, str | None]:
     """Consulta la API de GitHub. Devuelve (resultado, None) o (None, motivo).
 
@@ -418,7 +418,7 @@ def latest_build(
 
 
 def latest_run_summary(
-    repo: RepoInfo, workflow_file: str, token: str | None, branch: str = "main"
+    repo: RepoInfo, workflow_file: str, token: str | None, branch: str = "produccion"
 ) -> tuple[RunSummary | None, str | None]:
     """La ejecución más reciente del workflow en `branch`, con el estado de cada job."""
     api = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")

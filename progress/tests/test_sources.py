@@ -233,3 +233,24 @@ def test_test_reports_are_read_from_docs(tmp_path: Path) -> None:
     assert reports[0].summary == "30 ✅ · 2 ❌"
     assert reports[1].title == "2026-12-10-informe-previo" and reports[1].summary == ""
     assert load_vm_reports(tmp_path / "no-existe") == []
+
+
+def test_build_status_reads_produccion_branch_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Solo produccion publica la imagen y la ISO: el estado mostrado debe ser el suyo, no el
+    # de main (integración). Ver docs/ramas.md.
+    import soia_progress.sources as sources
+
+    urls: list[str] = []
+
+    def fake_get(url: str, token: str | None) -> object:
+        urls.append(url)
+        return {"workflow_runs": []}
+
+    monkeypatch.setattr(sources, "_get_json", fake_get)
+    repo = sources.RepoInfo("https://github.com", "manu/soia")
+    run, error = sources.latest_build(repo, "build.yml", "ISO pública", None)
+    assert run is None
+    assert error is not None and "produccion" in error
+    sources.latest_run_summary(repo, "build.yml", None, "main")
+    assert "branch=produccion" in urls[0]
+    assert "branch=main" in urls[1]

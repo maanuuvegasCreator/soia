@@ -51,7 +51,7 @@ Sigue a la prueba del 16/12 ([informe](2026-12-16-informe.md)): cierra su ❌ (6
 3. **Preinstalación de aplicaciones sin red** (4.6): sin conexión, el servicio se saltaba
    ("exec-condition") y, aun dejándolo pasar, `flatpak preinstall` responde "Nothing to do";
    en ambos casos no se reintentaba hasta el siguiente arranque. Ahora falla a propósito sin
-   conexión y se reintenta cada 15 min (decisión 28, prueba de humo nueva). Comprobado en VM; la imagen con el cambio la construye el CI de este commit.
+   conexión y se reintenta cada 15 min (decisión 29, prueba de humo nueva). Comprobado en VM; la imagen con el cambio la construye el CI de este commit.
 4. **Documentación desfasada:** `CLAUDE.md` decía que la política de firmas "solo añade
    entradas" (ya no, decisión 23); `image/README.md` mencionaba el usuario de pruebas con
    contraseña; la guía de VirtualBox describía plasma-setup y la ISO antigua.
@@ -88,8 +88,9 @@ diagnóstico e interacción a Mozilla" y, en "Administrar datos", la casilla de 
 ## 5. Lo que falta para validar la Fase 1
 
 1. **Jorge: prueba en hardware real** siguiendo [hardware-real.md](hardware-real.md).
-   - ISO: el artefacto `soia-iso-<versión>` del último CI verde de `main` (o la de
-     `%USERPROFILE%\soia-iso\v3\`).
+   - ISO: el artefacto `soia-iso-<versión>` del último CI verde de **`produccion`** (llegará
+     ahí cuando estos cambios se promocionen; ver [ramas.md](../ramas.md)), o la de
+     `%USERPROFILE%\soia-iso\v3\`, que ya lleva todo salvo `inst.geoloc=0` en el menú.
    - USB: **ahora mismo no hay ninguno conectado**. Al conectarlo, para ver su número de disco
      (solo lectura): `Get-Disk | Where-Object BusType -eq USB | Format-Table Number, FriendlyName, Size`.
    - Grabarlo con **Fedora Media Writer** ("Seleccionar archivo .iso") o **Rufus** en modo
@@ -103,4 +104,5 @@ diagnóstico e interacción a Mozilla" y, en "Administrar datos", la casilla de 
    ```yaml
    validacion: {validada: true, validada_por: Manu, fecha: AAAA-MM-DD}
    ```
-   Después `just progress-check`, commit `progreso: validar la fase 1` y push a `main`.
+   Después `just progress-check`, commit `progreso: validar la fase 1` y PR a `main`; la
+   página pública se actualiza al promocionar `main` a `produccion` ([ramas.md](../ramas.md)).

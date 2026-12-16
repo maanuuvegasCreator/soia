@@ -1,7 +1,9 @@
 # Página pública de progreso
 
 Una página web que muestra, en porcentajes, cuánto llevamos hecho de S.O.I.A. Se genera
-sola en cada push a `main` y se publica en GitHub Pages.
+sola en cada push a `produccion` (la rama que publica; ver [ramas.md](ramas.md)) y se
+publica en GitHub Pages. Muestra, por tanto, lo que ya ha llegado a los usuarios: lo que
+solo está en `main` aparece después de la siguiente promoción.
 
 - **Dirección:** `https://<propietario>.github.io/<repositorio>/` (GitHub pone el
   propietario en minúsculas).
@@ -35,10 +37,10 @@ la última versión buena. Nunca se publica una página rota.
 
 | Evento | Qué hace |
 |---|---|
-| Push a `main` | Valida, prueba, genera y publica. |
-| Termina el workflow "Construir imagen" en `main` (bien o mal) | Vuelve a generar y publicar, para mostrar el resultado final de la ISO. |
-| PR hacia `main` que toque `progress/` | Solo valida y prueba (no publica). Así un PR no puede romper la página. |
-| A mano (Actions → "Página de progreso" → Run workflow) | Igual que un push. |
+| Push a `produccion` (promoción o hotfix) | Valida, prueba, genera y publica. |
+| Termina el workflow "Construir imagen" en `produccion` (bien o mal) | Vuelve a generar y publicar, para mostrar el resultado final de la ISO. |
+| PR hacia `main` o `produccion` que toque `progress/` | Solo valida y prueba (no publica). Así un PR no puede romper la página. |
+| A mano (Actions → "Página de progreso" → Run workflow) | Igual que un push (siempre genera desde `produccion`). |
 
 Es independiente del workflow de la imagen: si la ISO falla, la página se publica igual y
 muestra el fallo.
@@ -49,7 +51,8 @@ La ISO la construye el job **"ISO pública"** del workflow `build.yml` ("Constru
 El generador consulta la API de GitHub **durante el build** (con el `GITHUB_TOKEN` del
 workflow, permiso `actions: read`) y escribe el resultado en el HTML:
 
-- Se usa la ejecución más reciente de `main` en la que se intentó construir la ISO.
+- Se usa la ejecución más reciente de `produccion` (variable `BUILD_BRANCH`) en la que se
+  intentó construir la ISO.
   Las ejecuciones que no la construyen a propósito (la reconstrucción diaria programada)
   se saltan.
 - Si la imagen falló y por eso la ISO no llegó a construirse, se muestra como **Fallido**:
@@ -69,7 +72,7 @@ Está pensada para leerse cada día:
 | **Novedades** | Un diario agrupado por día ("Hoy", "Ayer"…): tareas terminadas ese día y cada cambio con su **explicación completa** (el cuerpo del commit), su área (Imagen, CI, Documentación…) y su enlace. Gráfico de actividad de 30 días. | `git log` (hasta 300 commits) y las fechas de `roadmap.yml`. |
 | **Trabajo en curso** | Todas las tareas `en_curso` con su `nota` (qué falta) y lo pendiente de la fase actual. | `roadmap.yml`. |
 | **Hoja de ruta** | Tabla de fases (estado, progreso, tareas, peso, validación) y el detalle desplegable de cada fase con sus tareas, fecha y commit. | `roadmap.yml` + historial. |
-| **Calidad y CI** | Resultado del último build de la ISO y de cada job del último build en `main`, con su duración. | API de GitHub, en el build. |
+| **Calidad y CI** | Resultado del último build de la ISO y de cada job del último build en `produccion`, con su duración. | API de GitHub, en el build. |
 | **Metodología** | Cómo se calcula, privacidad y equipo. | Texto fijo + `roadmap.yml`. |
 
 Por eso conviene escribir **commits con cuerpo**: la primera línea es el título del cambio y
@@ -96,8 +99,8 @@ Lo que sí es público, a propósito: el progreso, los títulos y explicaciones 
 
 En el repositorio, además, están activos el escaneo de secretos con bloqueo en el push, las
 alertas de Dependabot, el canal privado para reportar vulnerabilidades, la aprobación
-obligatoria de workflows de colaboradores externos y una regla que impide reescribir o
-borrar `main`. Los commits usan el correo *noreply* de GitHub.
+obligatoria de workflows de colaboradores externos y las reglas de ramas de
+[ramas.md](ramas.md) (nadie escribe directamente en `produccion`). Los commits usan el correo *noreply* de GitHub.
 
 ## Cálculo
 
@@ -174,7 +177,8 @@ Una fase se valida **a mano**, después de probarla, por una de las personas con
    ```yaml
    validacion: {validada: true, validada_por: Manu, fecha: 2027-01-15}
    ```
-4. `just progress-check`, commit (`progreso: validar la fase 1`) y push a `main`.
+4. `just progress-check`, commit (`progreso: validar la fase 1`), PR a `main` y promoción a
+   `produccion` (la página se actualiza con la promoción).
 
 El validador rechaza cualquier nombre que no sea de una persona con `puede_validar: true`
 y exige la fecha. Si después se añaden tareas a una fase validada, deja de estar al 100 % y
@@ -228,7 +232,7 @@ el sitio es estático y se puede alojar en cualquier otro sitio sin cambios.
 
 1. Repositorio en GitHub → **Settings → Pages → Build and deployment → Source:
    "GitHub Actions"**.
-2. Push a `main` (o Actions → "Página de progreso" → Run workflow).
+2. Push a `produccion` (o Actions → "Página de progreso" → Run workflow).
 3. La dirección aparece en el resumen del workflow y en Settings → Pages.
 
 El repositorio debe ser público (GitHub Pages en repos privados requiere un plan de pago).
@@ -239,5 +243,5 @@ El repositorio debe ser público (GitHub Pages en repos privados requiere un pla
 |---|---|
 | El workflow falla en "Validar roadmap.yml" | El mensaje dice qué línea y por qué. Corrígelo y vuelve a hacer push. |
 | Falla en "Desplegar" con un error de Pages | Pages no está configurado con Source "GitHub Actions" (ver arriba). |
-| El bloque de la ISO dice "Sin datos" | Aún no se ha ejecutado la ISO en `main`, o se renombró el workflow/job (ver arriba). |
+| El bloque de la ISO dice "Sin datos" | Aún no se ha ejecutado la ISO en `produccion`, o se renombró el workflow/job (ver arriba). |
 | Una tarea hecha no tiene enlace al commit | No está en una sola línea, o aún no se ha hecho commit del cambio a `hecho`. |

@@ -1,0 +1,31 @@
+---
+# Reconstrucción diaria de la imagen publicada, para recoger los parches de seguridad de la
+# base aunque nadie haga push. Lanza "Construir imagen" (build.yml) sobre la rama
+# `produccion`, que es la que publica, sin ISO ni discos (`artefactos=false`).
+#
+# No se hace con un `schedule` dentro de build.yml porque los `schedule` se ejecutan siempre
+# en la rama por defecto (main), y main no publica. El GITHUB_TOKEN sí puede lanzar un
+# workflow_dispatch (es la excepción documentada de GitHub).
+# Guía: docs/ramas.md
+name: Reconstrucción diaria
+
+on:
+  schedule:
+    - cron: "05 10 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  lanzar:
+    name: Lanzar la reconstrucción en produccion
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write # lanzar build.yml con workflow_dispatch
+    steps:
+      - name: Lanzar build.yml en produccion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run build.yml --repo "${GITHUB_REPOSITORY}" --ref produccion -f artefactos=false
+          echo "Lanzada la reconstrucción de produccion. Ver Actions → Construir imagen."

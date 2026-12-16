@@ -90,11 +90,11 @@ def cmd_build(args: argparse.Namespace) -> int:
         elif repo is None:
             build = BuildStatus(args.build_label, None, "No se conoce el repositorio de GitHub.")
         else:
-            run, error = latest_build(repo, args.workflow, args.job, token)
+            run, error = latest_build(repo, args.workflow, args.job, token, args.branch)
             build = BuildStatus(args.build_label, run, error)
             if error:
                 print(f"AVISO: estado del build: {error}", file=sys.stderr)
-            ci, ci_error = latest_run_summary(repo, args.workflow, token)
+            ci, ci_error = latest_run_summary(repo, args.workflow, token, args.branch)
         if build is not None and build.run is None and ci_error is None and ci is None:
             ci_error = build.error
 
@@ -160,6 +160,11 @@ def main(argv: list[str] | None = None) -> int:
         "--job",
         default=os.environ.get("BUILD_JOB", ""),
         help="nombre del job dentro del workflow (p. ej. «ISO pública»); vacío = workflow entero",
+    )
+    build.add_argument(
+        "--branch",
+        default=os.environ.get("BUILD_BRANCH", "produccion"),
+        help="rama cuyos builds se muestran (por defecto, produccion: la que publica)",
     )
     build.add_argument(
         "--build-label",

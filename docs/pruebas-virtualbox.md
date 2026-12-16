@@ -7,7 +7,7 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 ## 0. Preparación
 
 1. **Descargar la ISO.** En GitHub, pestaña *Actions*, workflow "Construir imagen", última
-   ejecución en verde de `main`, sección *Artifacts*: `soia-iso-<versión>`. Es un `.zip`
+   ejecución en verde de `produccion`, sección *Artifacts*: `soia-iso-<versión>`. Es un `.zip`
    con la ISO y `SHA256SUMS`.
 2. **Comprobar la suma de control** antes de usarla:
    - Linux: `sha256sum -c SHA256SUMS`
@@ -124,7 +124,7 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 - [ ] **6.2** `sudo bootc status --format=json | jq .spec.image.signature` → `"containerPolicy"`.
 - [ ] **6.3** `jq '.transports.docker' /etc/containers/policy.json` incluye nuestra imagen
   con `sigstoreSigned`.
-- [ ] **6.4** **Actualización:** cuando haya una imagen más nueva en `main` (o pedid a
+- [ ] **6.4** **Actualización:** cuando haya una imagen más nueva en `produccion` (o pedid a
   alguien que lance el workflow a mano), ejecutad `sudo bootc upgrade`. Debe descargar,
   verificar y decir que la nueva versión se aplicará al reiniciar. Reiniciad y comprobad con
   `bootc status` y `cat /etc/os-release` (cambia `IMAGE_VERSION`).
