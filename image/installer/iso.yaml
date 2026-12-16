@@ -1,9 +1,12 @@
 # Menú de arranque de la ISO (image-builder, generic-iso). La etiqueta del volumen debe
 # coincidir con inst.stage2=hd:LABEL=… (máx. 32 caracteres, sin espacios).
+# enforcing=0: SELinux en permissive SOLO en el entorno del instalador, como hace lorax en la
+# ISO oficial de Fedora (la raíz squashfs no conserva las etiquetas). El sistema instalado
+# no se ve afectado.
 label: "SOIA-45-Instalar"
 grub2:
   timeout: 5
   entries:
     - name: "Instalar SOIA"
-      linux: "/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=SOIA-45-Instalar console=tty0 inst.graphical rhgb quiet"
+      linux: "/images/pxeboot/vmlinuz inst.stage2=hd:LABEL=SOIA-45-Instalar console=tty0 inst.graphical enforcing=0 rhgb quiet"
       initrd: "/images/pxeboot/initrd.img"

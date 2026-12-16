@@ -57,6 +57,9 @@ COPY generar_logo.py /tmp/generar_logo.py
 RUN python3 /tmp/generar_logo.py /usr/share/anaconda/pixmaps/sidebar-logo.png && rm /tmp/generar_logo.py
 
 # --- Lo que normalmente hace lorax para que Anaconda funcione (mínimo) ------------------
+# SELinux en permissive en el entorno del instalador (lorax hace lo mismo en la ISO de Fedora;
+# sin ello, systemd no arranca: «Failed to allocate manager object: Permission denied»).
+RUN sed -i 's/^SELINUX=enforcing/SELINUX=permissive/' /etc/selinux/config && grep -qx 'SELINUX=permissive' /etc/selinux/config
 RUN echo "install:x:0:0:root:/root:/usr/libexec/anaconda/run-anaconda" >> /etc/passwd && \
     echo "install::14438:0:99999:7:::" >> /etc/shadow && \
     passwd -d root
