@@ -12,7 +12,6 @@ Dependencia solo de pruebas: dpkt (BSD-3-Clause), `pip install dpkt`.
 
 from __future__ import annotations
 
-import datetime as dt
 import ipaddress
 import socket
 import sys
@@ -72,7 +71,7 @@ def tls_sni(payload: bytes) -> str | None:
 
 
 def http_host(payload: bytes) -> str | None:
-    if not payload[:8].split(b" ")[0] in (b"GET", b"POST", b"HEAD", b"PUT"):
+    if payload[:8].split(b" ")[0] not in (b"GET", b"POST", b"HEAD", b"PUT"):
         return None
     for line in payload.split(b"\r\n")[1:]:
         if line.lower().startswith(b"host:"):
