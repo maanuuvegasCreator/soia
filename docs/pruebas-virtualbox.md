@@ -27,8 +27,9 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 ## 1. Arranque e instalación
 
 - [ ] **1.1** La ISO arranca y aparece el menú del instalador.
-- [ ] **1.2** El instalador (Anaconda) aparece **en español** sin pasar por la pantalla de
-  elección de idioma.
+- [ ] **1.2** El instalador (Anaconda) aparece **en español**, con el logotipo y el nombre
+  "SOIA". La primera pantalla (bienvenida) ya trae "Español (España)" elegido: basta con
+  "Continuar". Es la que permite instalar en otro idioma (2.5).
 - [ ] **1.3** En el resumen, **Idioma** = Español (España), **Teclado** = Español y
   **Fecha y hora** = Europe/Madrid.
 - [ ] **1.4** Los tres se pueden **cambiar**: entrad en cada sección, elegid otro valor y
@@ -36,11 +37,11 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 - [ ] **1.5** El instalador **no deja empezar** hasta crear un usuario. Cread uno propio con
   contraseña y marcad "Hacer administrador". **No existe** ningún usuario predefinido (ni `soia` ni otro).
 - [ ] **1.6** Hay que elegir el disco a mano. El instalador no borra nada por su cuenta.
-- [ ] **1.7** La instalación termina sin errores. Si falla en el paso final
-  (`bootc switch`), anotad el mensaje.
+- [ ] **1.7** La instalación termina sin errores. Si falla, anotad el mensaje (y la captura).
 - [ ] **1.8** Tras reiniciar (quitad la ISO), el gestor de arranque muestra "SOIA".
-- [ ] **1.9** Si aparece un asistente de primer arranque (plasma-setup), no vuelve a pedir
-  crear usuario. Anotad qué pantallas muestra.
+- [ ] **1.9** El primer arranque va directo a la pantalla de inicio de sesión: **no** aparece
+  ningún asistente que repita idioma, teclado o zona horaria (plasma-setup está desactivado).
+  Al entrar sale el "Centro de bienvenida" de KDE, que solo informa.
 
 ## 2. Idioma y teclado en el sistema instalado
 
@@ -147,9 +148,8 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 - **Pantalla de inicio de sesión:** Fedora 45 KDE usa **Plasma Login Manager**
   (`plasmalogin.service`), no SDDM. Su fondo se configura en
   `/usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf`.
-- **Asistente de primer arranque (plasma-setup):** no pide usuario si ya se creó en el
-  instalador, pero vuelve a preguntar idioma, teclado, nombre de equipo y zona horaria (vienen
-  ya bien elegidos).
+- **Asistente de primer arranque (plasma-setup):** no pedía usuario, pero repetía idioma,
+  teclado, nombre de equipo y zona horaria. Desde el 17/12/2026 está desactivado (decisión 26).
 - **Sacar la ISO:** hay que pulsar "Reiniciar sistema" y sacarla **cuando la VM ya ha
   reiniciado** (o pedir a VirtualBox que la expulse al arrancar). Si se saca antes, el
   instalador, que se ejecuta desde ella, se queda colgado.

@@ -9,10 +9,10 @@ y el sistema instalado **solo acepta actualizaciones firmadas con nuestra clave*
 |---|---|---|
 | Clave privada | Secreto `SIGNING_SECRET` del repositorio en GitHub (y copia de seguridad fuera de línea) | CI firma con ella cada imagen publicada desde `main`. |
 | Clave pública | `cosign.pub` en la raíz del repo → en la imagen: `/etc/pki/containers/soia.pub` | Verifica las firmas. |
-| Política | `/etc/containers/policy.json` (entrada añadida por `image/build_files/build.sh`) | Para `ghcr.io/<propietario>/soia` exige `sigstoreSigned` con nuestra clave. La política de ublue ya trae `"default": [{"type": "reject"}]`; no la sustituimos, añadimos nuestra entrada. |
+| Política | `/etc/containers/policy.json` (registros remotos reescritos por `image/build_files/20-firma.sh`) | `default: reject`; para `ghcr.io/<propietario>/soia` exige `sigstoreSigned` con nuestra clave. Detalle en "Qué se acepta y qué no" (decisión 23). |
 | Adjuntos sigstore | `/etc/containers/registries.d/soia.yaml` | `use-sigstore-attachments: true` para que se descarguen las firmas junto con la imagen. |
 | Instalación | `/usr/lib/bootc/install/20-soia.toml` | `enforce-container-sigpolicy = true`: los sistemas instalados con `bootc install` quedan marcados para verificar siempre. |
-| ISO | `%post` del kickstart (`image/disk_config/iso.toml`) | `bootc switch --enforce-container-sigpolicy` hacia la imagen de GHCR. |
+| ISO | Kickstart parcial (`image/installer/interactive-defaults.ks`) | Instala la imagen que va dentro de la ISO y deja el sistema apuntando a `ghcr.io/<propietario>/soia` (`bootc --target-imgref`); desde ahí, cada actualización pasa por la política anterior. |
 
 `bootc` aplica `policy.json` en cada descarga, así que con la política anterior un
 `bootc upgrade` hacia una imagen `soia` sin firmar o firmada con otra clave **falla**.

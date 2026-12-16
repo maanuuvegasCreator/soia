@@ -44,7 +44,7 @@ fases:
     tareas:
       - {id: f1-cosign, titulo: "Firma obligatoria de la imagen con cosign", estado: hecho, fecha: 2026-12-16}
       - {id: f1-countme, titulo: "countme de Fedora desactivado", estado: hecho, fecha: 2026-12-16}
-      - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: hecho, fecha: 2026-12-16, nota: "Confirmado con 30 min de captura de tráfico: nada sin documentar, nada en claro. Quedan TODO menores. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: hecho, fecha: 2026-12-16, nota: "Confirmado con 30 min de captura de tráfico: nada sin documentar, nada en claro. Sin TODO desde el 17/12. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: hecho, fecha: 2026-12-16, nota: "Ejecutado en VM: todo documentado, código de salida 0. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: hecho, fecha: 2026-12-16, nota: "Fondo en escritorio, bloqueo e inicio de sesión (este último corregido y comprobado tras actualizar). Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-idioma-teclado, titulo: "es_ES y teclado español por defecto", estado: hecho, fecha: 2026-12-16, nota: "Comprobado en VM: instalador en español con Europa/Madrid, teclado cambiable, ñ € @ en el instalador, la consola y Konsole."}
@@ -58,14 +58,16 @@ fases:
       - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: hecho, fecha: 2026-12-16}
       - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: hecho, fecha: 2026-12-16, nota: "Usada en la prueba del 16/12 y actualizada. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-pruebas-automaticas-vm, titulo: "Pruebas automáticas en VM (disco de pruebas con SSH y captura de tráfico)", estado: hecho, fecha: 2026-12-16, nota: "Disco de pruebas con SSH, pruebas por consola y captura de tráfico ejecutadas. Informe docs/pruebas/2026-12-16-informe.md."}
-      - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: en_curso, nota: "Superada salvo un punto: una imagen ajena sin firma se acepta con sudo bootc switch (decisión pendiente). Quedan puntos que necesitan ratón. Informe docs/pruebas/2026-12-16-informe.md."}
-      - {id: f1-politica-firmas, titulo: "Política de firmas estricta: solo nuestra imagen firmada y lo imprescindible para toolbox", estado: en_curso, nota: "Implementada (decisión 23) con prueba de humo; falta comprobarla en VM."}
-      - {id: f1-sin-contrasenas, titulo: "Ninguna contraseña en el repo (disco de pruebas solo con clave SSH)", estado: en_curso, nota: "Regla en CLAUDE.md y comprobación en CI; falta probar el disco de pruebas nuevo."}
-      - {id: f1-sin-asistente-repetido, titulo: "Primer arranque sin preguntas repetidas (plasma-setup desactivado)", estado: en_curso, nota: "Enmascarado en la imagen; falta comprobarlo en una instalación desde la ISO."}
-      - {id: f1-marca-instalador, titulo: "Logotipo y nombre SOIA en el instalador", estado: en_curso, nota: "En el contenedor instalador nuevo; falta verlo en la ISO."}
-      - {id: f1-informe-hardware, titulo: "Comando soia-informe-hardware y guía de prueba en hardware real", estado: en_curso, nota: "Escrito y en la prueba de humo; falta probarlo en VM."}
+      - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: hecho, fecha: 2026-12-17, nota: "Cerrados el fallo 6.7 y los puntos con ratón; dos instalaciones completas desde la ISO nueva. Informe docs/pruebas/2026-12-17-cierre-fase1.md."}
+      - {id: f1-politica-firmas, titulo: "Política de firmas estricta: solo nuestra imagen firmada y lo imprescindible para toolbox", estado: hecho, fecha: 2026-12-17, nota: "Comprobado en VM: imágenes ajenas rechazadas, nuestra actualización aceptada con firma. Informe docs/pruebas/2026-12-17-cierre-fase1.md."}
+      - {id: f1-sin-contrasenas, titulo: "Ninguna contraseña en el repo (disco de pruebas solo con clave SSH)", estado: hecho, fecha: 2026-12-17, nota: "Regla en CLAUDE.md, comprobación en CI y disco de pruebas probado solo con clave SSH."}
+      - {id: f1-sin-asistente-repetido, titulo: "Primer arranque sin preguntas repetidas (plasma-setup desactivado)", estado: hecho, fecha: 2026-12-17, nota: "Comprobado instalando desde la ISO: el primer arranque va directo al inicio de sesión."}
+      - {id: f1-marca-instalador, titulo: "Logotipo y nombre SOIA en el instalador", estado: hecho, fecha: 2026-12-17, nota: "Logotipo provisional; comprobado en la ISO nueva."}
+      - {id: f1-informe-hardware, titulo: "Comando soia-informe-hardware y guía de prueba en hardware real", estado: hecho, fecha: 2026-12-17, nota: "Probado en VM: sin números de serie, MAC ni nombres. Guía docs/pruebas/hardware-real.md."}
       - {id: f1-prueba-hardware-real, titulo: "Prueba superada en hardware real (Jorge)", estado: pendiente, nota: "Guía: docs/pruebas/hardware-real.md."}
-      - {id: f1-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: en_curso, nota: "Job con image-builder y contenedor instalador (GPG comprobado por dnf); falta construirla y probarla en VM."}
+      - {id: f1-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: hecho, fecha: 2026-12-17, nota: "ISO de image-builder instalada dos veces en VM; retirados la ISO antigua y --force-repo (sin GPG)."}
+      - {id: f1-iso-sin-geolocalizacion, titulo: "Instalador sin geolocalización (inst.geoloc=0)", estado: hecho, fecha: 2026-12-17, nota: "Anaconda consultaba geoip.fedoraproject.org; comprobado sin conexiones con captura de tráfico."}
+      - {id: f1-preinstalacion-sin-red, titulo: "Las aplicaciones se instalan aunque el primer arranque sea sin red", estado: hecho, fecha: 2026-12-17, nota: "Sin red el servicio falla a propósito y reintenta cada 15 min; comprobado en VM (prueba 4.6)."}
 
   - id: f2
     nombre: "IA local"
