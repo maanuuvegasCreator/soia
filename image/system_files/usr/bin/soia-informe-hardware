@@ -24,7 +24,7 @@ cmd() { command -v "$1" >/dev/null 2>&1; }
 SUDO=""
 if [[ "${EUID}" -eq 0 ]]; then
     SUDO=""
-elif cmd sudo && sudo -v 2>/dev/null; then
+elif cmd sudo && { sudo -n true 2>/dev/null || sudo -v; }; then
     SUDO="sudo"
 fi
 privilegiado() { [[ -n "${SUDO}" || "${EUID}" -eq 0 ]]; }
@@ -65,10 +65,11 @@ privilegiado() { [[ -n "${SUDO}" || "${EUID}" -eq 0 ]]; }
     titulo "Discos"
     lsblk -d -o NAME,SIZE,ROTA,TRAN,TYPE,MODEL 2>/dev/null | grep -v -E '\b(loop|zram)'
     echo "(ROTA=1: disco mecánico; ROTA=0: SSD/NVMe)"
-    if privilegiado && cmd smartctl; then
+    SMARTCTL="$(command -v smartctl || echo /usr/sbin/smartctl)"
+    if privilegiado && [[ -x "${SMARTCTL}" ]]; then
         for dev in $(lsblk -dn -o NAME,TYPE | awk '$2=="disk" && $1 !~ /^(zram|loop)/ {print $1}'); do
             echo "--- /dev/${dev}"
-            ${SUDO} smartctl -H -A "/dev/${dev}" 2>&1 | grep -v -i -E 'serial|wwn|eui|nguid|copyright|^smartctl' | sed '/^$/d' | head -40
+            ${SUDO} "${SMARTCTL}" -H -A "/dev/${dev}" 2>&1 | grep -v -i -E 'serial|wwn|eui|nguid|copyright|^smartctl' | sed '/^$/d' | head -40
         done
     else
         echo "SMART: no disponible (hace falta smartctl y permisos de administrador)."
@@ -106,7 +107,7 @@ privilegiado() { [[ -n "${SUDO}" || "${EUID}" -eq 0 ]]; }
     echo "Estados admitidos (/sys/power/state): $(cat /sys/power/state 2>/dev/null)"
     echo "Modo de suspensión (/sys/power/mem_sleep): $(cat /sys/power/mem_sleep 2>/dev/null)"
     echo "Últimas suspensiones y reanudaciones (este arranque):"
-    journalctl -b --no-pager -o cat 2>/dev/null | grep -E 'PM: suspend (entry|exit)|PM: hibernation' | tail -10 || true
+    journalctl -b --no-pager -o cat 2>/dev/null | grep -E 'PM: suspend (entry|exit)|PM: hibernation (entry|exit)' | tail -10 || true
 
     titulo "Errores de este arranque (journalctl -b -p err)"
     journalctl -b -p err --no-pager -o cat 2>/dev/null | sort | uniq -c | sort -rn | head -40
@@ -123,14 +124,27 @@ privilegiado() { [[ -n "${SUDO}" || "${EUID}" -eq 0 ]]; }
 
 # --- Limpieza de datos personales ----------------------------------------------------------
 # Direcciones MAC, números de serie, UUID de disco, nombre de usuario y nombre del equipo.
-usuario="$(id -un)"
-equipo="$(hostname 2>/dev/null || cat /etc/hostname)"
+# El nombre de usuario y el del equipo solo se sustituyen si no son nombres del sistema
+# (p. ej. el nombre de equipo por defecto, "soia", aparece en rutas y órdenes como
+# soia-privacy-check), y nunca dentro de rutas u órdenes (junto a «/», «-» o «_»).
+anonimizar() {
+    local valor="$1" marca="$2" re
+    case "${valor}" in
+        "" | soia | root | localhost | fedora | linux | user | usuario) return 0 ;;
+    esac
+    # Nombres de usuario y de equipo válidos solo llevan letras, cifras, «.», «_» y «-».
+    [[ "${valor}" =~ ^[A-Za-z0-9._-]+$ ]] || return 0
+    re="${valor//./\\.}"
+    sed -i -E \
+        -e "s#/home/${re}(/|\\b)#/home/${marca}\\1#g" \
+        -e "s#(^|[^[:alnum:]_/.-])${re}([^[:alnum:]_/-]|\$)#\\1${marca}\\2#g" "${TMP}"
+}
+anonimizar "$(id -un)" "[usuario]"
+anonimizar "$(hostname 2>/dev/null || cat /etc/hostname)" "[equipo]"
 sed -E \
     -e 's/([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}/[MAC]/g' \
     -e '/[Ss]erial|[Nn]úmero de serie|product_serial|board_serial|chassis_serial/d' \
     -e 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[UUID]/g' \
-    -e "s/\\b${usuario}\\b/[usuario]/g" \
-    -e "s/\\b${equipo}\\b/[equipo]/g" \
     "${TMP}" >"${SALIDA}"
 chmod 0600 "${SALIDA}"
 echo "Informe guardado en ${SALIDA}"
