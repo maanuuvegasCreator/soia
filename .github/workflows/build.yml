@@ -1,6 +1,8 @@
 ---
-# Construye la imagen de S.O.I.A. en cada push.
-# Desde main: la publica en GHCR, la FIRMA (obligatorio) y genera la ISO pública como artefacto.
+# Construye la imagen de S.O.I.A. en cada push (cualquier rama) y en cada PR a main o produccion.
+# Solo desde la rama `produccion`: la publica en GHCR, la FIRMA (obligatorio) y genera la ISO
+# pública como artefacto. `main` es integración: construye y prueba, nunca publica.
+# Flujo de ramas: docs/ramas.md. La reconstrucción diaria la lanza reconstruccion-diaria.yml.
 # Basado en .github/workflows/build.yml y build-disk.yml de ublue-os/image-template.
 name: Construir imagen
 
@@ -9,9 +11,13 @@ on:
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: "05 10 * * *" # reconstrucción diaria para recoger parches de seguridad de la base
+      - produccion
   workflow_dispatch:
+    inputs:
+      artefactos:
+        description: "Generar también la ISO y los discos (solo en produccion)"
+        type: boolean
+        default: true
 
 env:
   IMAGE_NAME: soia
@@ -81,14 +87,14 @@ jobs:
       digest: ${{ steps.push.outputs.digest }}
       version: ${{ steps.vars.outputs.version }}
     steps:
-      # En main la firma es obligatoria: si falta el secreto, fallar ANTES de construir.
+      # En produccion la firma es obligatoria: si falta el secreto, fallar ANTES de construir.
       - name: Comprobar secreto de firma
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/produccion'
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
         run: |
           if [ -z "${COSIGN_PRIVATE_KEY}" ]; then
-            echo "::error::Falta el secreto SIGNING_SECRET. En main no se publica nada sin firmar. Ver docs/firma.md."
+            echo "::error::Falta el secreto SIGNING_SECRET. En produccion no se publica nada sin firmar. Ver docs/firma.md."
             exit 1
           fi
 
@@ -147,9 +153,9 @@ jobs:
             echo "::warning title=Imagen base antigua::${base} tiene ${dias} días. ¿Ha dejado ublue de reconstruirla? Revisar el plan B en docs/arquitectura.md."
           fi
 
-      # A partir de aquí, solo en main (nunca desde PRs ni otras ramas).
+      # A partir de aquí, solo en produccion (nunca desde PRs ni otras ramas, tampoco main).
       - name: Login en GHCR
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/produccion'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
@@ -158,7 +164,7 @@ jobs:
 
       - name: Publicar en GHCR
         id: push
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/produccion'
         run: |
           for tag in latest "${SOIA_VERSION}" "${BUILD_DATE}-${SHORT_SHA}"; do
             podman push --digestfile=/tmp/digestfile \
@@ -189,7 +195,7 @@ jobs:
   iso-bib:
     name: ISO anterior (bootc-image-builder)
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/produccion' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.artefactos))
     # ubuntu-24.04 (kernel 6.17) y no 26.04: con el kernel 7.0 de los runners ubuntu-26.04,
     # osbuild falla al montar dentro de su sandbox ("mount: /run/osbuild/tree/dev: permission
     # denied"). Incidencia abierta: https://github.com/osbuild/osbuild/issues/2579
@@ -265,7 +271,7 @@ jobs:
   vmdk:
     name: Imagen de pruebas (VMDK)
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/produccion' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.artefactos))
     # ubuntu-24.04 por el mismo fallo de osbuild con el kernel 7.0 que el job de la ISO.
     runs-on: ubuntu-24.04
     permissions:
@@ -324,7 +330,7 @@ jobs:
   iso:
     name: ISO pública
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/produccion' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.artefactos))
     # ubuntu-24.04: image-builder usa osbuild, con el mismo fallo de montaje en el kernel 7.0
     # de ubuntu-26.04 (osbuild/osbuild#2579, sigue abierta el 17/12/2026).
     runs-on: ubuntu-24.04
