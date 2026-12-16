@@ -30,10 +30,11 @@ fases:
       - {id: f0-claude-md, titulo: "CLAUDE.md con principios y convenciones", estado: hecho, fecha: 2026-12-16}
       - {id: f0-containerfile, titulo: "Containerfile mínimo (Kinoite renombrado a SOIA)", estado: hecho, fecha: 2026-12-16}
       - {id: f0-ci-ghcr, titulo: "CI que construye la imagen y la publica en GHCR", estado: hecho, fecha: 2026-12-16}
-      - {id: f0-iso-artefacto, titulo: "ISO de instalación como artefacto del CI", estado: en_curso, nota: "El primer intento falló (la base se identifica como fedora-remix); corregido con --force-repo, pendiente de que pase el CI."}
+      - {id: f0-iso-artefacto, titulo: "ISO de instalación como artefacto del CI", estado: hecho, fecha: 2026-12-16}
       - {id: f0-guia-virtualbox, titulo: "Guía para probar en VirtualBox", estado: en_curso, nota: "Borrador en docs/pruebas-virtualbox.md; se cierra al seguirla en una prueba real."}
       - {id: f0-readme-licencia, titulo: "README y licencia Apache-2.0", estado: hecho, fecha: 2026-12-16}
       - {id: f0-pagina-progreso, titulo: "Página pública de progreso", estado: hecho, fecha: 2026-12-16}
+      - {id: f0-seguridad-repo, titulo: "Seguridad del repositorio y de la página (secretos, reglas de main, workflows externos)", estado: hecho, fecha: 2026-12-16}
 
   - id: f1
     nombre: "ISO base SOIA"
@@ -54,7 +55,7 @@ fases:
       - {id: f1-sin-conectividad, titulo: "Comprobación de conectividad de NetworkManager desactivada", estado: hecho, fecha: 2026-12-16}
       - {id: f1-lvfs-sin-informes, titulo: "LVFS: metadatos de firmware sí, informes no", estado: hecho, fecha: 2026-12-16}
       - {id: f1-aviso-base-antigua, titulo: "Aviso en CI si la imagen base tiene más de 7 días y plan B documentado", estado: hecho, fecha: 2026-12-16}
-      - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: en_curso, nota: "iso.toml sin usuarios y el CI lo comprueba; falta que el CI se ejecute."}
+      - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: hecho, fecha: 2026-12-16}
       - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: en_curso, nota: "Borrador en docs/pruebas-virtualbox.md."}
       - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: pendiente}
 

@@ -59,6 +59,46 @@ workflow, permiso `actions: read`) y escribe el resultado en el HTML:
 Si se renombra el workflow o el job, hay que actualizar `pages.yml` (`workflow_run` y las
 variables `BUILD_WORKFLOW` / `BUILD_JOB`). Si no, la página mostrará "Sin datos".
 
+## Qué muestra la página
+
+Está pensada para leerse cada día:
+
+| Sección | Contenido | De dónde sale |
+|---|---|---|
+| **Resumen** | Progreso total, variación en los últimos 7 días, fase actual, tareas hechas/en curso/pendientes, cambios de la semana, último build de la ISO y un gráfico con la **evolución del progreso**. | `roadmap.yml` y **cada versión anterior** de `roadmap.yml` en el historial de git (no hace falta guardar nada aparte). |
+| **Novedades** | Un diario agrupado por día ("Hoy", "Ayer"…): tareas terminadas ese día y cada cambio con su **explicación completa** (el cuerpo del commit), su área (Imagen, CI, Documentación…) y su enlace. Gráfico de actividad de 30 días. | `git log` (hasta 300 commits) y las fechas de `roadmap.yml`. |
+| **Trabajo en curso** | Todas las tareas `en_curso` con su `nota` (qué falta) y lo pendiente de la fase actual. | `roadmap.yml`. |
+| **Hoja de ruta** | Tabla de fases (estado, progreso, tareas, peso, validación) y el detalle desplegable de cada fase con sus tareas, fecha y commit. | `roadmap.yml` + historial. |
+| **Calidad y CI** | Resultado del último build de la ISO y de cada job del último build en `main`, con su duración. | API de GitHub, en el build. |
+| **Metodología** | Cómo se calcula, privacidad y equipo. | Texto fijo + `roadmap.yml`. |
+
+Por eso conviene escribir **commits con cuerpo**: la primera línea es el título del cambio y
+el resto aparece en "Novedades" como explicación (los párrafos y las listas con `- ` se
+respetan).
+
+Los gráficos son SVG generados en el build (una sola serie, color validado para modo claro
+y oscuro), con tooltip nativo en cada punto o barra y una tabla con los mismos datos.
+
+## Seguridad: qué se publica y qué no
+
+La página es pública, así que el generador aplica tres protecciones (`soia_progress/safety.py`):
+
+1. **Sin correos.** Quita de los commits los trailers (`Co-Authored-By:`, `Signed-off-by:`…)
+   y sustituye cualquier dirección de correo que quede por `[correo]`.
+2. **Sin secretos.** Antes de escribir la página busca cosas con forma de token de GitHub,
+   clave privada (incluida la de cosign), claves de AWS o de API, y el propio `GITHUB_TOKEN`
+   del build. Si encuentra algo, **no escribe la página y el CI falla**: nunca se publica.
+3. **Sin datos del visitante.** Sin JavaScript, sin recursos externos, sin cookies (ver
+   "Privacidad de la página").
+
+Lo que sí es público, a propósito: el progreso, los títulos y explicaciones de los commits
+(el repositorio ya es público), los nombres de pila y roles del equipo y los enlaces a GitHub.
+
+En el repositorio, además, están activos el escaneo de secretos con bloqueo en el push, las
+alertas de Dependabot, el canal privado para reportar vulnerabilidades, la aprobación
+obligatoria de workflows de colaboradores externos y una regla que impide reescribir o
+borrar `main`. Los commits usan el correo *noreply* de GitHub.
+
 ## Cálculo
 
 - **Tarea:** `hecho` = 100 %, `en_curso` = 50 %, `pendiente` = 0 %.

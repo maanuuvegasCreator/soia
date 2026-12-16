@@ -28,6 +28,40 @@ class Commit:
     sha: str
     date: dt.datetime
     subject: str
+    body: str = ""
+
+
+@dataclass(frozen=True)
+class RoadmapSnapshot:
+    """Una versión de roadmap.yml tal como quedó en un commit."""
+
+    sha: str
+    date: dt.datetime
+    text: str
+
+
+@dataclass(frozen=True)
+class Job:
+    name: str
+    status: str
+    conclusion: str | None
+    url: str
+    started: dt.datetime | None
+    completed: dt.datetime | None
+
+
+@dataclass(frozen=True)
+class RunSummary:
+    """La última ejecución de un workflow en main, con sus jobs."""
+
+    workflow_name: str
+    status: str
+    conclusion: str | None
+    url: str
+    date: dt.datetime
+    sha: str
+    event: str
+    jobs: tuple[Job, ...]
 
 
 @dataclass(frozen=True)
@@ -94,19 +128,50 @@ def detect_repo(repo_dir: Path, explicit: str | None = None) -> RepoInfo | None:
 # --- Historial ----------------------------------------------------------------------
 
 
+def parse_log(out: str) -> list[Commit]:
+    """Interpreta la salida de `git log --format=%H%x1f%cI%x1f%s%x1f%b%x1e`."""
+    commits: list[Commit] = []
+    for record in out.split("\x1e"):
+        parts = record.strip("\n").split("\x1f")
+        if len(parts) != 4:
+            continue
+        sha, date, subject, body = parts
+        commits.append(
+            Commit(
+                sha=sha.strip(),
+                date=dt.datetime.fromisoformat(date),
+                subject=subject,
+                body=body.strip(),
+            )
+        )
+    return commits
+
+
 def recent_commits(repo_dir: Path, limit: int = 20) -> list[Commit]:
-    """Últimos commits de HEAD (en CI, main). Vacío si no hay git o no hay commits."""
-    out = _git(repo_dir, "log", f"-{limit}", "--format=%H%x1f%cI%x1f%s")
+    """Últimos commits de HEAD (en CI, main), con su cuerpo. Vacío si no hay historial."""
+    out = _git(repo_dir, "log", f"-{limit}", "--format=%H%x1f%cI%x1f%s%x1f%b%x1e")
+    return parse_log(out) if out else []
+
+
+def roadmap_snapshots(repo_dir: Path, roadmap_path: Path) -> list[RoadmapSnapshot]:
+    """Cada versión de roadmap.yml en el historial, de la más antigua a la más nueva."""
+    try:
+        relative = roadmap_path.resolve().relative_to(repo_dir.resolve()).as_posix()
+    except ValueError:
+        return []
+    out = _git(repo_dir, "log", "--format=%H%x1f%cI", "--", relative)
     if not out:
         return []
-    commits: list[Commit] = []
+    snapshots: list[RoadmapSnapshot] = []
     for line in out.splitlines():
         parts = line.split("\x1f")
-        if len(parts) != 3:
+        if len(parts) != 2:
             continue
-        sha, date, subject = parts
-        commits.append(Commit(sha=sha, date=dt.datetime.fromisoformat(date), subject=subject))
-    return commits
+        sha, date = parts
+        text = _git(repo_dir, "show", f"{sha}:{relative}")
+        if text is not None:
+            snapshots.append(RoadmapSnapshot(sha, dt.datetime.fromisoformat(date), text))
+    return list(reversed(snapshots))
 
 
 def parse_completion_log(log_text: str) -> dict[str, str]:
@@ -232,6 +297,32 @@ def pick_job(
     return None
 
 
+def _optional_time(value: object) -> dt.datetime | None:
+    return _parse_time(value) if isinstance(value, str) and value else None
+
+
+def parse_jobs(payload: object) -> tuple[Job, ...]:
+    """Jobs de GET .../actions/runs/{id}/jobs."""
+    jobs = payload.get("jobs") if isinstance(payload, dict) else None
+    if not isinstance(jobs, list):
+        return ()
+    result: list[Job] = []
+    for job in jobs:
+        if not isinstance(job, dict) or not job.get("name"):
+            continue
+        result.append(
+            Job(
+                name=str(job["name"]),
+                status=str(job.get("status") or ""),
+                conclusion=str(job["conclusion"]) if job.get("conclusion") else None,
+                url=str(job.get("html_url") or ""),
+                started=_optional_time(job.get("started_at")),
+                completed=_optional_time(job.get("completed_at")),
+            )
+        )
+    return tuple(result)
+
+
 def _get_json(url: str, token: str | None) -> object:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "soia-progress"}
     if token:
@@ -281,3 +372,42 @@ def latest_build(
     if result is None:
         return None, missing
     return result, None
+
+
+def latest_run_summary(
+    repo: RepoInfo, workflow_file: str, token: str | None, branch: str = "main"
+) -> tuple[RunSummary | None, str | None]:
+    """La ejecución más reciente del workflow en `branch`, con el estado de cada job."""
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+    query = urllib.parse.urlencode({"branch": branch, "per_page": MAX_RUNS})
+    workflow = urllib.parse.quote(workflow_file, safe="")
+    try:
+        payload = _get_json(
+            f"{api}/repos/{repo.slug}/actions/workflows/{workflow}/runs?{query}", token
+        )
+        runs = candidate_runs(payload)
+        if not runs:
+            return None, f"Todavía no hay ninguna ejecución en {branch}."
+        run = runs[0]
+        jobs_url = run.get("jobs_url")
+        jobs: tuple[Job, ...] = ()
+        if isinstance(jobs_url, str) and jobs_url.startswith(api + "/"):
+            jobs = parse_jobs(_get_json(f"{jobs_url}?per_page=100", token))
+        base = _as_run(run, str(run.get("name") or ""))
+    except urllib.error.HTTPError as exc:
+        return None, f"GitHub respondió con el error {exc.code}."
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError, ValueError) as exc:
+        return None, f"No se pudo consultar GitHub ({exc.__class__.__name__})."
+    return (
+        RunSummary(
+            workflow_name=base.workflow_name,
+            status=base.status,
+            conclusion=base.conclusion,
+            url=base.url,
+            date=base.date,
+            sha=base.sha,
+            event=str(run.get("event") or ""),
+            jobs=jobs,
+        ),
+        None,
+    )

@@ -41,6 +41,9 @@ concurrency:
 jobs:
   build:
     name: Validar, probar y generar
+    # Tras un build lanzado por un pull request (p. ej. desde un fork) no se regenera nada:
+    # solo cuentan los builds de main. Nunca se ejecuta código del PR (el checkout es main).
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
       contents: read # leer el repo y su historial (git log)

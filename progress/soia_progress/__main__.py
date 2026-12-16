@@ -15,6 +15,7 @@ import shutil
 import sys
 from pathlib import Path
 
+from .history import progress_history
 from .model import (
     Roadmap,
     RoadmapError,
@@ -24,12 +25,22 @@ from .model import (
     warnings_for,
 )
 from .render import BuildStatus, PageData, render_page
-from .sources import completion_commits, detect_repo, latest_build, recent_commits
+from .safety import find_secrets
+from .sources import (
+    RunSummary,
+    completion_commits,
+    detect_repo,
+    latest_build,
+    latest_run_summary,
+    recent_commits,
+    roadmap_snapshots,
+)
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 PROGRESS_DIR = PACKAGE_DIR.parent
 DEFAULT_ROADMAP = PROGRESS_DIR / "roadmap.yml"
 STATIC_FILES = ("style.css", "favicon.svg")
+COMMITS_LIMIT = 300  # suficiente para 30 días de actividad
 
 
 def _load(path: Path) -> Roadmap | None:
@@ -68,17 +79,23 @@ def cmd_build(args: argparse.Namespace) -> int:
     repo_dir: Path = args.repo_dir
     repo = detect_repo(repo_dir, args.repo)
 
+    token = os.environ.get("GITHUB_TOKEN")
     build: BuildStatus | None = None
+    ci: RunSummary | None = None
+    ci_error: str | None = None
     if args.workflow:
         if args.offline:
             build = BuildStatus(args.build_label, None, "No consultado (generado sin red).")
         elif repo is None:
             build = BuildStatus(args.build_label, None, "No se conoce el repositorio de GitHub.")
         else:
-            run, error = latest_build(repo, args.workflow, args.job, os.environ.get("GITHUB_TOKEN"))
+            run, error = latest_build(repo, args.workflow, args.job, token)
             build = BuildStatus(args.build_label, run, error)
             if error:
                 print(f"AVISO: estado del build: {error}", file=sys.stderr)
+            ci, ci_error = latest_run_summary(repo, args.workflow, token)
+        if build is not None and build.run is None and ci_error is None and ci is None:
+            ci_error = build.error
 
     try:
         roadmap_rel = path.resolve().relative_to(repo_dir.resolve()).as_posix()
@@ -89,15 +106,29 @@ def cmd_build(args: argparse.Namespace) -> int:
         roadmap=roadmap,
         generated_at=dt.datetime.now(dt.UTC),
         repo=repo,
-        commits=recent_commits(repo_dir, 20),
+        commits=recent_commits(repo_dir, COMMITS_LIMIT),
         completion=completion_commits(repo_dir, path),
         build=build,
+        ci=ci,
+        ci_error=ci_error,
+        history=progress_history(roadmap_snapshots(repo_dir, path)),
         roadmap_path=roadmap_rel,
     )
+    html = render_page(data)
+
+    # Nunca publicar algo con forma de secreto (ni el GITHUB_TOKEN del propio build).
+    secrets = find_secrets(html, [token] if token else [])
+    if secrets:
+        print(
+            "ERROR: la página generada contiene algo que parece un secreto "
+            f"({', '.join(sorted(set(secrets)))}). No se publica.",
+            file=sys.stderr,
+        )
+        return 1
 
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(render_page(data), encoding="utf-8", newline="\n")
+    (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
     for name in STATIC_FILES:
         shutil.copyfile(PACKAGE_DIR / "static" / name, out / name)
     print(f"OK: sitio generado en {out} ({display_percent(project_percent(roadmap))} %).")

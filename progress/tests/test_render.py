@@ -102,8 +102,8 @@ def test_page_content() -> None:
     assert 'href="https://github.com/manu/soia/commit/' + "b" * 40 + '"' in html
     # El texto visible va en hora de Madrid (CET en diciembre); el atributo datetime, en UTC.
     assert ">16 de diciembre de 2026, 17:30 (hora de Madrid)</time>" in html
-    assert "Manu (responsable) y Jorge" in html
-    assert "<details>" in html  # tareas desplegables, usables con teclado
+    assert "<strong>Manu</strong>" in html and "<strong>Jorge</strong>" in html
+    assert '<details class="phase card"' in html  # fases desplegables, usables con teclado
 
 
 def test_build_status_success_and_failure() -> None:
@@ -138,3 +138,106 @@ def test_cli_check_fails_on_invalid_roadmap(tmp_path: Path) -> None:
     assert main(["--roadmap", str(bad), "check"]) == 1
     assert main(["--roadmap", str(bad), "build", "--offline", "--out", str(tmp_path / "s")]) == 1
     assert not (tmp_path / "s").exists()  # nunca se genera una página a partir de datos rotos
+
+
+# --- Rediseño: novedades, gráficos, CI y seguridad ---------------------------------
+
+from soia_progress.history import HistoryPoint  # noqa: E402
+from soia_progress.render import daily_counts, render_body, split_area  # noqa: E402
+from soia_progress.sources import Job, RunSummary  # noqa: E402
+
+
+def rich_page() -> str:
+    roadmap = parse_roadmap(
+        make_yaml(phase("f0", 40, ["t1:hecho", "t2:en_curso"]) + phase("f1", 60, ["t3:pendiente"]))
+    )
+    body = (
+        "Explicación del cambio con un correo persona@example.com dentro.\n\n"
+        "- primer punto\n- segundo punto\n\n"
+        "Co-Authored-By: Alguien <alguien@example.com>"
+    )
+    commits = [
+        Commit("c" * 40, NOW, "imagen: desactivar countme", body),
+        Commit("d" * 40, NOW - dt.timedelta(days=1), "ci: algo de ayer", ""),
+        Commit("e" * 40, NOW - dt.timedelta(days=3), "sin prefijo", ""),
+    ]
+    ci = RunSummary(
+        "Construir imagen", "completed", "failure", "https://x/run", NOW, "abcdef1234", "push",
+        (
+            Job("Lint", "completed", "success", "https://x/j1", NOW, NOW + dt.timedelta(seconds=6)),
+            Job("ISO pública", "completed", "failure", "https://x/j2", NOW, NOW),
+        ),
+    )  # fmt: skip
+    history = [
+        HistoryPoint(NOW - dt.timedelta(days=10), "a" * 40, 5.0),
+        HistoryPoint(NOW - dt.timedelta(days=2), "b" * 40, 30.0),
+    ]
+    data = PageData(
+        roadmap=roadmap, generated_at=NOW, repo=REPO, commits=commits, history=history, ci=ci
+    )
+    return render_page(data)
+
+
+def test_no_email_addresses_are_published() -> None:
+    html = rich_page()
+    assert "@example.com" not in html
+    assert "Co-Authored-By" not in html
+    assert "[correo]" in html
+
+
+def test_news_are_grouped_by_day_with_full_explanation() -> None:
+    html = rich_page()
+    assert "Hoy · miércoles, 16 de diciembre de 2026" in html
+    assert "Ayer · martes, 15 de diciembre de 2026" in html
+    assert "<li>primer punto</li><li>segundo punto</li>" in html
+    assert '<span class="area">Imagen</span>' in html
+    assert '<span class="area">Otros</span>' in html
+    assert "Tareas terminadas" in html  # t1 está hecha el 16/12
+
+
+def test_summary_shows_weekly_delta_and_charts() -> None:
+    html = rich_page()
+    # Hace 7 días el progreso era 5 %; ahora 30 % → +25 puntos.
+    assert "+25,0 puntos en 7 días" in html
+    assert 'aria-labelledby="evo-t evo-d"' in html
+    assert 'aria-labelledby="act-t act-d"' in html
+    assert html.count("Ver los datos como tabla") == 2
+
+
+def test_ci_jobs_are_listed_with_status_and_duration() -> None:
+    html = rich_page()
+    assert 'href="https://x/j2">ISO pública</a>' in html
+    assert "Fallido" in html and "6 s" in html
+
+
+def test_split_area_and_body_rendering() -> None:
+    assert split_area("docs: algo") == ("Documentación", "algo")
+    assert split_area("desconocido: algo") == ("Otros", "desconocido: algo")
+    assert render_body("Uno\ndos.\n\n- a\n  sigue\n- b") == (
+        "<p>Uno dos.</p><ul><li>a sigue</li><li>b</li></ul>"
+    )
+
+
+def test_daily_counts_window() -> None:
+    commits = [
+        Commit("a", NOW, "x"),
+        Commit("b", NOW, "y"),
+        Commit("c", NOW - dt.timedelta(days=40), "z"),
+    ]
+    series = daily_counts(commits, dt.date(2026, 12, 16), 30)
+    assert len(series) == 30
+    assert series[-1] == (dt.date(2026, 12, 16), 2)
+    assert sum(n for _, n in series) == 2
+
+
+def test_cli_refuses_to_publish_secrets(tmp_path: Path, monkeypatch: object) -> None:
+    import soia_progress.__main__ as cli
+
+    def fake_render(_: PageData) -> str:
+        return "<html>ghp_" + "A" * 36 + "</html>"
+
+    mp = monkeypatch  # pytest.MonkeyPatch
+    mp.setattr(cli, "render_page", fake_render)  # type: ignore[attr-defined]
+    out = tmp_path / "site"
+    assert main(["build", "--offline", "--out", str(out), "--repo-dir", str(tmp_path)]) == 1
+    assert not out.exists()
