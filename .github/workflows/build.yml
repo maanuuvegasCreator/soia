@@ -348,6 +348,19 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/descargar-imagen-firmada.sh "${SOIA_IMAGE_REPO}" "${{ needs.build.outputs.digest }}" "${{ github.actor }}"
 
+      # La imagen ya se ha descargado VERIFICANDO su firma (paso anterior). Para meterla en la
+      # ISO hay que copiarla de almacén, y skopeo se niega a recomprimir capas de una imagen
+      # con firmas adjuntas ("Would invalidate signatures"). Se guarda una copia sin las
+      # firmas adjuntas; el sistema instalado vuelve a exigir nuestra firma al actualizar.
+      - name: Preparar la imagen para meterla en la ISO
+        run: |
+          sudo skopeo copy --remove-signatures \
+            "containers-storage:${SOIA_IMAGE_REPO}:latest" dir:/var/tmp/soia-payload
+          sudo podman rmi -f "${SOIA_IMAGE_REPO}:latest"
+          sudo skopeo copy dir:/var/tmp/soia-payload "containers-storage:${SOIA_IMAGE_REPO}:latest"
+          sudo rm -rf /var/tmp/soia-payload
+          sudo podman images
+
       - name: Construir el contenedor instalador
         run: |
           sudo podman build --pull=newer \
