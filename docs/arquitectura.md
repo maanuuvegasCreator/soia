@@ -103,6 +103,7 @@ flowchart TB
 | 18 | 2026-12-16 | LVFS: se mantiene la descarga de metadatos de firmware, sin envío de informes (`ReportURI` vacío). | Seguridad del firmware sin enviar datos del equipo. |
 | 19 | 2026-12-16 | Aprobados: versión propia (#6), escritorio Breeze claro con panel no flotante y fondo propio (#10), teclado (#9), `langpacks-es`, zona horaria Europe/Madrid en la ISO y licencia CC-BY-SA 4.0 del fondo. | Revisados por Manu. |
 | 20 | 2026-12-16 | La ISO se genera con `--force-repo` apuntando a los repositorios de Fedora (`dl.fedoraproject.org`, versión de `BASE_TAG`). | La base se identifica como `fedora-remix` y bootc-image-builder no tiene repositorios para esa distribución. Contrapartida: los repos forzados se usan **sin comprobación GPG** (solo TLS con el servidor principal de Fedora). Solo afectan al entorno del instalador; el sistema instalado es nuestra imagen firmada, que el CI descarga verificando la firma antes de meterla en la ISO. Se resuelve al migrar a `image-builder` (tarea del roadmap). |
+| 21 | 2026-12-16 | El job de la ISO se ejecuta en `ubuntu-24.04`; el resto del CI, en `ubuntu-26.04`. | Con el kernel 7.0 de `ubuntu-26.04`, osbuild no puede montar dentro de su sandbox (incidencia abierta [osbuild#2579](https://github.com/osbuild/osbuild/issues/2579)). Volver a 26.04 cuando se resuelva. |
 
 ## Privacidad del sistema base
 

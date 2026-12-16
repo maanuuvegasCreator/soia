@@ -185,7 +185,11 @@ jobs:
     name: ISO pública
     needs: build
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    runs-on: ubuntu-26.04
+    # ubuntu-24.04 (kernel 6.17) y no 26.04: con el kernel 7.0 de los runners ubuntu-26.04,
+    # osbuild falla al montar dentro de su sandbox ("mount: /run/osbuild/tree/dev: permission
+    # denied"). Incidencia abierta: https://github.com/osbuild/osbuild/issues/2579
+    # Volver a ubuntu-26.04 cuando se cierre (decisión 21 de docs/arquitectura.md).
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read
