@@ -10,7 +10,10 @@ usar y administrar el sistema sin que tus datos salgan nunca de él.
 
 > **Estado: fase 1 (imagen base endurecida).** Fedora 45 KDE con firma obligatoria, sin
 > contador de Fedora, en español, con valores de escritorio pensados para quien viene de
-> Windows e ISO de instalación. Todavía no hay IA. Ver el [roadmap](docs/roadmap.md).
+> Windows e ISO de instalación. Todavía no hay IA.
+>
+> **Progreso:** <https://maanuuvegascreator.github.io/soia/> (se genera desde
+> [progress/roadmap.yml](progress/roadmap.yml)).
 >
 > Documentación: [conexiones de red](docs/conexiones.md) · [firma](docs/firma.md) ·
 > [aplicaciones](docs/apps.md) · [pruebas en VirtualBox](docs/pruebas-virtualbox.md)

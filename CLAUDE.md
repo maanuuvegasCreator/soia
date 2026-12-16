@@ -10,7 +10,8 @@ distribuido como **imagen bootc** al estilo Universal Blue. Integra una **IA loc
 La IA no ejecuta comandos libres: actúa a través de un **catálogo cerrado de herramientas**,
 cada una con permisos declarados y un mecanismo de deshacer.
 
-Estado actual y siguientes pasos: [docs/roadmap.md](docs/roadmap.md).
+Estado actual y siguientes pasos: [progress/roadmap.yml](progress/roadmap.yml) (fuente única de verdad;
+página pública: <https://maanuuvegascreator.github.io/soia/>).
 Diseño: [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Principios no negociables
@@ -44,7 +45,7 @@ para y pregunta.
 | `core/` | Agente SOIA (Python). Vacío en la fase 0. |
 | `tools/` | Herramientas del agente (catálogo cerrado). Vacío en la fase 0. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
-| `docs/` | Arquitectura y decisiones, roadmap, firma, conexiones de red, apps, pruebas en VirtualBox. |
+| `docs/` | Arquitectura y decisiones, firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `cosign.pub` | Clave pública de firma (obligatoria para construir; ver `docs/firma.md`). |
 | `VERSION` | Versión de S.O.I.A. (va a os-release y a la etiqueta OCI). |
 | `.github/workflows/` | CI: construye y prueba en cada push; desde `main` publica en GHCR, firma (obligatorio) y genera la ISO como artefacto. |
@@ -86,7 +87,8 @@ Cómo funciona: [docs/pagina-progreso.md](docs/pagina-progreso.md).
 - Contexto de construcción: la **raíz** del repo (`podman build -f image/Containerfile .`).
   Es obligatorio `--build-arg SOIA_IMAGE_REPO=ghcr.io/<propietario>/soia` (`just build` lo deduce).
 - Toda personalización pasa por `image/build_files/build.sh`, que ejecuta en orden
-  `NN-*.sh` (10 identidad, 20 firma, 30 privacidad, 40 idioma, 50 escritorio, 60 apps).
+  `NN-*.sh` (10 identidad, 20 firma, 30 privacidad, 35 actualizaciones, 40 idioma, 50 escritorio,
+  60 apps).
   Un área nueva = un script nuevo. El `Containerfile` se mantiene mínimo.
 - Bash con `set -euxo pipefail`; todo script pasa `shellcheck` (lo comprueba CI).
 - Los archivos que deben actualizarse con la imagen van bajo `/usr`. `/etc` es solo valor por
