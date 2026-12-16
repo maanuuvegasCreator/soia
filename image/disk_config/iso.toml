@@ -10,7 +10,7 @@
 #   siendo editable. Ver docs/pruebas-virtualbox.md.)
 # - @SOIA_IMAGE_REPO@ lo sustituye CI (o `just build-iso`) por ghcr.io/<propietario>/soia.
 #
-# NO usar image/disk_config/vm.toml para la ISO: lleva el usuario de pruebas soia/soia.
+# NO usar image/disk_config/vm.toml para la ISO: lleva el usuario de pruebas, su clave SSH y sshd.
 
 [customizations.installer.kickstart]
 contents = """

@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# soia-informe-hardware — informe técnico del equipo para las pruebas en hardware real.
+#
+# Genera ~/informe-hardware-soia.txt con: modelo del equipo, procesador (núcleos y
+# AVX/AVX2/AVX-512), RAM, gráfica y VRAM, drivers en uso, discos (tipo y salud SMART), wifi,
+# sonido, batería, suspensión, errores del arranque y la salida de soia-privacy-check.
+#
+# NO incluye datos personales: ni números de serie, ni direcciones MAC, ni el nombre de
+# usuario, ni el nombre del equipo. Al final se limpia el texto por si algo se cuela.
+# No envía nada a ningún sitio: el archivo se queda en tu carpeta personal.
+#
+# Uso: soia-informe-hardware        (pedirá la contraseña de administrador para SMART,
+#                                    batería y soia-privacy-check; si no la das, se omiten)
+set -uo pipefail
+
+SALIDA="${HOME}/informe-hardware-soia.txt"
+TMP="$(mktemp)"
+trap 'rm -f "${TMP}"' EXIT
+
+titulo() { printf '\n===== %s =====\n' "$1"; }
+cmd() { command -v "$1" >/dev/null 2>&1; }
+
+# sudo solo si se puede (sin bloquear si no hay contraseña o se cancela).
+SUDO=""
+if [[ "${EUID}" -eq 0 ]]; then
+    SUDO=""
+elif cmd sudo && sudo -v 2>/dev/null; then
+    SUDO="sudo"
+fi
+privilegiado() { [[ -n "${SUDO}" || "${EUID}" -eq 0 ]]; }
+
+{
+    echo "Informe de hardware de S.O.I.A."
+    echo "Fecha: $(date -u '+%Y-%m-%d %H:%M UTC')"
+    grep -E '^(PRETTY_NAME|IMAGE_VERSION)=' /etc/os-release
+    echo "Núcleo: $(uname -r)"
+
+    titulo "Equipo"
+    for campo in sys_vendor product_name product_version board_vendor board_name bios_version chassis_type; do
+        printf '%-16s %s\n' "${campo}:" "$(cat "/sys/class/dmi/id/${campo}" 2>/dev/null || echo '?')"
+    done
+
+    titulo "Procesador"
+    lscpu | grep -E '^(Model name|Nombre del modelo|Architecture|Arquitectura|CPU\(s\)|Thread|Hilo|Core|Núcleo|Socket|Zócalo|CPU max MHz|CPU MHz máx|Virtualization|Virtualización)' || lscpu | head -20
+    flags="$(grep -m1 -oE '^flags\s*:.*' /proc/cpuinfo)"
+    for f in avx avx2 avx512f avx512bw avx512vl avx_vnni fma f16c; do
+        if grep -qw "${f}" <<<"${flags}"; then echo "  ${f}: sí"; else echo "  ${f}: no"; fi
+    done
+
+    titulo "Memoria"
+    free -h
+
+    titulo "Gráfica y VRAM"
+    lspci -nnk 2>/dev/null | grep -A3 -E 'VGA|3D controller|Display controller'
+    for d in /sys/class/drm/card[0-9]/device; do
+        [[ -r "${d}/mem_info_vram_total" ]] && echo "VRAM ($(basename "$(dirname "${d}")")): $(($(cat "${d}/mem_info_vram_total") / 1048576)) MiB"
+    done
+    cmd nvidia-smi && nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+    if cmd glxinfo; then glxinfo -B 2>/dev/null | grep -E 'renderer|Video memory|OpenGL version'; fi
+    echo "Sesión gráfica: ${XDG_SESSION_TYPE:-desconocida}"
+
+    titulo "Drivers en uso (PCI)"
+    lspci -k 2>/dev/null | grep -E '^[0-9a-f]|Kernel driver in use' | paste - - 2>/dev/null | grep 'driver in use' | sed 's/\s\+Kernel driver in use:/ →/'
+
+    titulo "Discos"
+    lsblk -d -o NAME,SIZE,ROTA,TRAN,TYPE,MODEL 2>/dev/null | grep -v -E '\b(loop|zram)'
+    echo "(ROTA=1: disco mecánico; ROTA=0: SSD/NVMe)"
+    if privilegiado && cmd smartctl; then
+        for dev in $(lsblk -dn -o NAME,TYPE | awk '$2=="disk" && $1 !~ /^(zram|loop)/ {print $1}'); do
+            echo "--- /dev/${dev}"
+            ${SUDO} smartctl -H -A "/dev/${dev}" 2>&1 | grep -v -i -E 'serial|wwn|eui|nguid|copyright|^smartctl' | sed '/^$/d' | head -40
+        done
+    else
+        echo "SMART: no disponible (hace falta smartctl y permisos de administrador)."
+    fi
+
+    titulo "Red y wifi"
+    nmcli -t -f DEVICE,TYPE,STATE,CONNECTION device 2>/dev/null | sed 's/:[^:]*$/:(conexión)/'
+    lspci -nn 2>/dev/null | grep -i -E 'network|wireless|wi-fi'
+    lsusb 2>/dev/null | grep -i -E 'wireless|wi-?fi|802\.11|wlan|bluetooth'
+    rfkill list 2>/dev/null
+
+    titulo "Sonido"
+    if cmd pactl; then
+        pactl info 2>/dev/null | grep -E 'Server Name|Nombre del servidor|Default Sink|Destino por defecto'
+        pactl list short sinks 2>/dev/null
+    fi
+    aplay -l 2>/dev/null | grep -E '^card|^tarjeta'
+
+    titulo "Batería"
+    bat=0
+    for b in /sys/class/power_supply/*; do
+        [[ "$(cat "${b}/type" 2>/dev/null)" == "Battery" ]] || continue
+        bat=1
+        echo "--- $(basename "${b}")"
+        for f in status capacity cycle_count energy_full energy_full_design charge_full charge_full_design technology; do
+            [[ -r "${b}/${f}" ]] && printf '%-20s %s\n' "${f}:" "$(cat "${b}/${f}")"
+        done
+    done
+    [[ "${bat}" -eq 0 ]] && echo "Sin batería (equipo de sobremesa o VM)."
+    for b in /sys/class/backlight/*; do
+        [[ -r "${b}/brightness" ]] && echo "Brillo $(basename "${b}"): $(cat "${b}/brightness")/$(cat "${b}/max_brightness")"
+    done
+
+    titulo "Suspensión"
+    echo "Estados admitidos (/sys/power/state): $(cat /sys/power/state 2>/dev/null)"
+    echo "Modo de suspensión (/sys/power/mem_sleep): $(cat /sys/power/mem_sleep 2>/dev/null)"
+    echo "Últimas suspensiones y reanudaciones (este arranque):"
+    journalctl -b --no-pager -o cat 2>/dev/null | grep -E 'PM: suspend (entry|exit)|PM: hibernation' | tail -10 || true
+
+    titulo "Errores de este arranque (journalctl -b -p err)"
+    journalctl -b -p err --no-pager -o cat 2>/dev/null | sort | uniq -c | sort -rn | head -40
+    echo "Unidades fallidas:"
+    systemctl --failed --no-legend --no-pager 2>/dev/null || true
+
+    titulo "soia-privacy-check"
+    if privilegiado; then
+        ${SUDO} soia-privacy-check --sin-color 2>&1
+    else
+        soia-privacy-check --sin-color 2>&1
+    fi
+} >"${TMP}" 2>&1
+
+# --- Limpieza de datos personales ----------------------------------------------------------
+# Direcciones MAC, números de serie, UUID de disco, nombre de usuario y nombre del equipo.
+usuario="$(id -un)"
+equipo="$(hostname 2>/dev/null || cat /etc/hostname)"
+sed -E \
+    -e 's/([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}/[MAC]/g' \
+    -e '/[Ss]erial|[Nn]úmero de serie|product_serial|board_serial|chassis_serial/d' \
+    -e 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[UUID]/g' \
+    -e "s/\\b${usuario}\\b/[usuario]/g" \
+    -e "s/\\b${equipo}\\b/[equipo]/g" \
+    "${TMP}" >"${SALIDA}"
+chmod 0600 "${SALIDA}"
+echo "Informe guardado en ${SALIDA}"
+echo "Revísalo antes de compartirlo. No se ha enviado nada a ningún sitio."

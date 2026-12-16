@@ -1,7 +1,8 @@
 """Comprueba que la ISO PÚBLICA no lleva nada de la imagen de pruebas.
 
 Falla si image/disk_config/iso.toml define usuarios, grupos, claves SSH o activa sshd (por
-blueprint, argumentos de kernel o kickstart). Se ejecuta en CI (job Lint) y en `just check`.
+blueprint, argumentos de kernel o kickstart), o si algún .toml de image/disk_config contiene
+una contraseña (regla del proyecto: nunca contraseñas en el repo). Se ejecuta en CI (job Lint) y en `just check`.
 Uso: python3 image/tests/check_iso_publica.py   (desde la raíz del repo)
 """
 
@@ -13,6 +14,7 @@ import tomllib
 from pathlib import Path
 
 ISO = Path("image/disk_config/iso.toml")
+KICKSTART = Path("image/installer/interactive-defaults.ks")  # ISO de image-builder
 
 
 def problems(config: dict[str, object]) -> list[str]:
@@ -32,6 +34,11 @@ def problems(config: dict[str, object]) -> list[str]:
     installer = custom.get("installer", {})
     kickstart = installer.get("kickstart", {}) if isinstance(installer, dict) else {}
     contents = str(kickstart.get("contents", "")) if isinstance(kickstart, dict) else ""
+    return found + kickstart_problems(contents)
+
+
+def kickstart_problems(contents: str) -> list[str]:
+    found: list[str] = []
     patterns = {
         r"^\s*user\s": "el kickstart crea usuarios",
         r"^\s*rootpw\s": "el kickstart fija la contraseña de root",
@@ -45,13 +52,27 @@ def problems(config: dict[str, object]) -> list[str]:
     return found
 
 
+def passwords_in(folder: Path) -> list[str]:
+    """Regla del proyecto: ninguna contraseña en el repo, ni siquiera de prueba."""
+    found = []
+    for toml_file in sorted(folder.glob("*.toml")):
+        text = toml_file.read_text(encoding="utf-8")
+        if re.search(r"^\s*(password|rootpw)\s*=", text, re.MULTILINE) or re.search(
+            r"^\s*(rootpw|user\s.*--password)", text, re.MULTILINE
+        ):
+            found.append(f"{toml_file}: contiene una contraseña")
+    return found
+
+
 def main() -> int:
     config = tomllib.loads(ISO.read_text(encoding="utf-8"))
-    errors = problems(config)
+    errors = problems(config) + passwords_in(ISO.parent)
+    if KICKSTART.exists():
+        errors += [f"{KICKSTART}: {e}" for e in kickstart_problems(KICKSTART.read_text(encoding="utf-8"))]
     for error in errors:
         print(f"FALLO {ISO}: {error} (la ISO pública no puede llevar nada de pruebas)")
     if not errors:
-        print(f"OK    {ISO}: sin usuarios, claves SSH ni sshd")
+        print(f"OK    {ISO}: sin usuarios, claves SSH ni sshd; ningún .toml con contraseñas")
     return 1 if errors else 0
 
 

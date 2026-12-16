@@ -17,3 +17,11 @@ test -f /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-va
 # Pantalla de inicio de sesión: Fedora 45 KDE usa Plasma Login Manager (no SDDM).
 test -f /usr/lib/systemd/system/plasmalogin.service
 test -f /usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf
+
+# Asistente de primer arranque (plasma-setup): desactivado. Lo lanza plasma-setup.service en
+# cada arranque mientras no exista /etc/plasma-setup-done, y repite lo que el instalador ya
+# ha preguntado (idioma, teclado, nombre del equipo y zona horaria); la cuenta ya existe.
+# Toda instalación de S.O.I.A. pasa por el instalador (que obliga a crear el usuario), así
+# que no aporta nada. Para volver a activarlo: `sudo systemctl unmask plasma-setup.service`.
+test -f /usr/lib/systemd/system/plasma-setup.service
+systemctl mask plasma-setup.service

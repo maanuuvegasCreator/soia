@@ -34,7 +34,7 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 - [ ] **1.4** Los tres se pueden **cambiar**: entrad en cada sección, elegid otro valor y
   luego volved a dejar el original. *(Punto crítico: confirma un TODO, sobre todo el teclado.)*
 - [ ] **1.5** El instalador **no deja empezar** hasta crear un usuario. Cread uno propio con
-  contraseña y marcad "Hacer administrador". **No existe** ningún usuario `soia/soia`.
+  contraseña y marcad "Hacer administrador". **No existe** ningún usuario predefinido (ni `soia` ni otro).
 - [ ] **1.6** Hay que elegir el disco a mano. El instalador no borra nada por su cuenta.
 - [ ] **1.7** La instalación termina sin errores. Si falla en el paso final
   (`bootc switch`), anotad el mensaje.

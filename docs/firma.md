@@ -82,24 +82,50 @@ Nunca la subas al repositorio: `.gitignore` ignora `cosign.key` y `*.key`, pero 
 - **Sin `SIGNING_SECRET` en `main`**: el CI falla antes de construir. Nunca se publica
   una imagen sin firmar. En ramas y PR no se publica nada, así que no hace falta.
 
-## Qué protege y qué no (comprobado en VM el 16/12/2026)
+## Qué se acepta y qué no (política estricta desde el 17/12/2026)
 
-- **Protegido:** todo lo que venga de `ghcr.io/<propietario>/soia` tiene que estar firmado con
-  nuestra clave. Las actualizaciones (automáticas o con `bootc upgrade`) solo siguen esa
-  imagen, así que **solo pueden instalar imágenes firmadas por nosotros**.
-- **No protegido:** la política de ublue, que conservamos, tiene además una regla
-  `"docker": {"": [{"type": "insecureAcceptAnything"}]}`. Para cualquier otra imagen de un
-  registro, esa regla gana a `default: reject`. Por eso un administrador puede hacer
-  `sudo bootc switch` a otra imagen **sin firma** y se acepta (en la prueba,
-  `quay.io/fedora/fedora-bootc:45`). Hace falta `sudo`; ningún proceso automático lo hace.
-- `enforce-container-sigpolicy` solo comprueba que `default` no sea permisivo; no ve esa regla.
-- Un `bootc switch` hecho **sin** `--enforce-container-sigpolicy` deja el indicador de firma
-  del despliegue en `null`. Hay que usar siempre esa opción (como en CLAUDE.md).
+`20-firma.sh` reescribe los registros remotos (`transports.docker`) de `policy.json`:
 
-**Decisión pendiente** (informe `docs/pruebas/2026-12-16-informe.md`): cambiar `""` a `reject`
-cerraría el hueco, pero bloquearía `podman pull`, `toolbox` y `distrobox` de cualquier imagen
-sin regla propia (por ejemplo, `registry.fedoraproject.org/fedora-toolbox`). Las opciones están
-en el informe.
+| Registro | Regla | Por qué |
+|---|---|---|
+| `ghcr.io/<propietario>/soia` | `sigstoreSigned` con nuestra clave | Nuestro sistema |
+| `quay.io/toolbx-images` | `sigstoreSigned` (la clave que ya trae la base) | Imágenes de toolbox de otras distribuciones |
+| `registry.fedoraproject.org/fedora-toolbox` | `insecureAcceptAnything` | Imagen por defecto de `toolbox` y `distrobox` en Fedora. Fedora **no publica firmas sigstore** de esta imagen (comprobado con `cosign tree` el 17/12/2026), así que no se puede exigir. La excepción es solo para ese repositorio. |
+| `""` (cualquier otro) | **`reject`** | Sustituye a la regla `insecureAcceptAnything` que traía ublue y que anulaba `default: reject` (fallo 6.7 de la prueba del 16/12/2026). |
+| `default` | **`reject`** | |
+
+Consecuencias:
+
+- `sudo bootc switch` a una imagen que no sea la nuestra **se rechaza** (por ejemplo
+  `quay.io/fedora/fedora-bootc` o las de ublue).
+- Las actualizaciones (automáticas o `bootc upgrade`) solo pueden traer imágenes firmadas por
+  nosotros.
+- `podman pull` de otros registros (Docker Hub, etc.) se rechaza para **todo el sistema**,
+  salvo que el usuario lo habilite para sí mismo (siguiente apartado).
+- Los transportes locales (`containers-storage:`, `oci:`, `dir:`…) no cambian: son archivos
+  que ya están en el equipo y usarlos con bootc requiere `sudo`.
+- Usad siempre `bootc switch --enforce-container-sigpolicy`: sin esa opción, el indicador de
+  firma del despliegue queda en `null` (visto en la prueba del 16/12/2026).
+- El agente de IA **nunca** tendrá herramientas para cambiar esto (`CLAUDE.md`, decisión 24).
+
+### Habilitar otros registros solo para tu usuario (desarrolladores)
+
+Los programas que se ejecutan **como tu usuario** (podman sin root, toolbox, distrobox) leen
+primero `~/.config/containers/policy.json` si existe (`containers-policy.json(5)`: «the
+policy is read from `$XDG_CONFIG_HOME/containers/policy.json` … if it exists; otherwise from
+`/etc/containers/policy.json`»). bootc, rpm-ostree y las actualizaciones se ejecutan como
+root y nunca leen tu archivo, así que esto **no afecta a la seguridad del sistema**.
+
+```bash
+mkdir -p ~/.config/containers
+# Copia la política del sistema y añade solo lo que necesitas (aquí, Docker Hub):
+jq '.transports.docker["docker.io"] = [{"type": "insecureAcceptAnything"}]' \
+    /etc/containers/policy.json > ~/.config/containers/policy.json
+podman pull docker.io/library/alpine     # ahora funciona para tu usuario
+```
+
+Para deshacerlo: `rm ~/.config/containers/policy.json`. Mejor aún, si el registro publica
+firmas, usa `sigstoreSigned` con su clave en vez de `insecureAcceptAnything`.
 
 ## Pendiente
 

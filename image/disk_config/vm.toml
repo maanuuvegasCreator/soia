@@ -3,7 +3,9 @@
 # comprueba con image/tests/check_iso_publica.py).
 #
 # Solo para máquinas de pruebas:
-# - Usuario "soia" / contraseña "soia", en wheel (puede usar sudo).
+# - Usuario "soia", en wheel, SIN contraseña (regla del proyecto: nunca contraseñas en el repo,
+#   ni siquiera de prueba). Se entra solo con la clave SSH de pruebas y tiene sudo sin
+#   contraseña gracias a /etc/sudoers.d/soia-pruebas, que SOLO lleva este disco.
 # - Clave SSH PÚBLICA de pruebas (la privada está solo en el equipo de quien prueba, en
 #   %USERPROFILE%\soia-claves\ssh-pruebas, y nunca se sube).
 # - sshd activado con el argumento de kernel systemd.wants=sshd.service: la imagen del
@@ -16,9 +18,14 @@ minsize = "30 GiB"
 
 [[customizations.user]]
 name = "soia"
-password = "soia"
 key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBVY7lIz1ffAaGUbGYBokDJVDHKmySAuiDTxABlD5n7w soia-pruebas-vm"
 groups = ["wheel"]
 
 [customizations.kernel]
 append = "systemd.wants=sshd.service"
+
+# sudo sin contraseña SOLO en el disco de pruebas (la imagen y la ISO pública no lo llevan).
+[[customizations.files]]
+path = "/etc/sudoers.d/soia-pruebas"
+mode = "0440"
+data = "soia ALL=(ALL) NOPASSWD: ALL\n"

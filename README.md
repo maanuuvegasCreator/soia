@@ -47,7 +47,7 @@ just test         # prueba de humo de la imagen
 just shell        # explora la imagen como contenedor
 
 just build-vm     # genera output/qcow2/disk.qcow2 (pide sudo)
-just run-vm       # la arranca en QEMU (usuario de pruebas: soia / soia)
+just run-vm       # la arranca en QEMU (usuario de pruebas soia, con la clave SSH de pruebas)
 just build-iso    # ISO pública (pide crear usuario al instalar)
 ```
 

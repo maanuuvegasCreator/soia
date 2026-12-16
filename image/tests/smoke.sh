@@ -37,7 +37,9 @@ check() {
     check "policy.json: sigstoreSigned para nuestra imagen" '
         repo=$(cat /usr/share/soia/image-repo)
         jq -e --arg r "$repo" ".transports.docker[\$r][0] | .type == \"sigstoreSigned\" and .keyPath == \"/etc/pki/containers/soia.pub\" and .signedIdentity.type == \"matchRepository\"" /etc/containers/policy.json'
-    check "policy.json: ublue sigue intacto" 'jq -e ".transports.docker[\"ghcr.io/ublue-os\"]" /etc/containers/policy.json'
+    check "policy.json: registros remotos sin regla → reject (no hay \"\" permisivo)" '[ "$(jq -r ".transports.docker[\"\"][0].type" /etc/containers/policy.json)" = reject ]'
+    check "policy.json: solo nuestra imagen, toolbx-images (firmada) y fedora-toolbox" 'jq -e --arg r "$(cat /usr/share/soia/image-repo)" "(.transports.docker | keys | sort) == ([\"\", \$r, \"quay.io/toolbx-images\", \"registry.fedoraproject.org/fedora-toolbox\"] | sort)" /etc/containers/policy.json'
+    check "policy.json: la única regla sin firma es fedora-toolbox" '[ "$(jq -r ".transports.docker | to_entries[] | select(any(.value[]; .type == \"insecureAcceptAnything\")) | .key" /etc/containers/policy.json)" = registry.fedoraproject.org/fedora-toolbox ]'
     check "registries.d: adjuntos sigstore" 'grep -qF "$(cat /usr/share/soia/image-repo):" /etc/containers/registries.d/soia.yaml && grep -q "use-sigstore-attachments: true" /etc/containers/registries.d/soia.yaml'
     check "bootc install: enforce-container-sigpolicy" 'grep -qx "enforce-container-sigpolicy = true" /usr/lib/bootc/install/20-soia.toml'
 
@@ -76,6 +78,7 @@ check() {
     check "Fondo SOIA (paquete Plasma)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.png'
     check "Script de Plasma (panel/fondo)" 'test -s /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js'
     check "Plasma presente" 'command -v plasmashell'
+    check "Asistente de primer arranque (plasma-setup) desactivado" '[ "$(systemctl is-enabled plasma-setup.service 2>/dev/null)" = masked ]'
     check "Inicio de sesión (Plasma Login Manager) con fondo SOIA" 'test -f /usr/lib/systemd/system/plasmalogin.service && grep -qx "Image=file:///usr/share/wallpapers/SOIA/" /usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf'
 
     echo "== Aplicaciones"
@@ -90,6 +93,10 @@ check() {
     echo "== SSH (solo en la imagen de pruebas)"
     check "sshd NO habilitado en la imagen (la ISO pública no lo trae)" '[ "$(systemctl is-enabled sshd.service 2>/dev/null)" != enabled ]'
     check "Sin usuarios predefinidos con UID >= 1000" '! awk -F: "\$3 >= 1000 && \$3 < 60000" /etc/passwd /usr/lib/passwd 2>/dev/null | grep -q .'
+
+    echo "== Informe de hardware"
+    check "soia-informe-hardware se ejecuta y no deja MACs ni el usuario" 'test -x /usr/bin/soia-informe-hardware && HOME=/tmp/h && mkdir -p /tmp/h && soia-informe-hardware >/dev/null 2>&1 && test -s /tmp/h/informe-hardware-soia.txt && ! grep -qE "([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}" /tmp/h/informe-hardware-soia.txt && grep -q "Procesador" /tmp/h/informe-hardware-soia.txt'
+    check "smartctl disponible" 'command -v smartctl'
 
     echo "== Base"
     check "bootc presente" 'command -v bootc'

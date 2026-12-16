@@ -36,7 +36,7 @@ test:
 
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
-    shellcheck image/build_files/*.sh image/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/libexec/soia/* .github/scripts/*.sh
+    shellcheck image/build_files/*.sh image/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/libexec/soia/* .github/scripts/*.sh
     bash image/tests/check-conexiones.sh
     python3 image/tests/check_iso_publica.py
 
@@ -53,7 +53,7 @@ to-root:
         sudo podman image scp "${UID}@localhost::{{ local_image }}" "root@localhost::{{ local_image }}"
     fi
 
-# Generar un qcow2 de PRUEBAS en output/qcow2/disk.qcow2 (usuario soia/soia; pide sudo)
+# Generar un qcow2 de PRUEBAS en output/qcow2/disk.qcow2 (usuario soia con la clave SSH de pruebas; pide sudo)
 build-vm: to-root
     mkdir -p output
     sudo podman run --rm -it --privileged --pull=newer \

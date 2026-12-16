@@ -42,6 +42,7 @@ para y pregunta.
 | Ruta | Contenido |
 |---|---|
 | `image/` | `Containerfile`, scripts de construcción (`build_files/NN-*.sh`), archivos del sistema (`system_files/`), pruebas (`tests/`), configuración de disco (`disk_config/`: `vm.toml` pruebas, `iso.toml` ISO pública) y arte (`art/`). |
+| `image/installer/` | Contenedor instalador de la ISO pública (Anaconda + kickstart parcial + marca SOIA), que `image-builder` convierte en ISO (`generic-iso`). |
 | `core/` | Agente SOIA (Python). Vacío en la fase 0. |
 | `tools/` | Herramientas del agente (catálogo cerrado). Vacío en la fase 0. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
@@ -68,6 +69,21 @@ Cómo funciona: [docs/pagina-progreso.md](docs/pagina-progreso.md).
   `{id: fN-algo, titulo: "...", estado: pendiente}`, con id único.
 - Comprueba con `just progress-check` antes de hacer commit (el CI lo exige; si falla, la
   página no se publica).
+
+## Seguridad: reglas que no se negocian
+
+- **Contraseñas:** nunca se escribe una contraseña, **ni siquiera de prueba**, en archivos del
+  repo, informes, capturas ni mensajes de commit. Las de las VMs de pruebas se guardan solo en
+  `%USERPROFILE%\soia-claves\vms.txt` (fuera del repo). El CI falla si un `.toml` de
+  `image/disk_config/` lleva contraseña.
+- **El agente de IA nunca tendrá herramientas para cambiar el origen del sistema ni la
+  confianza en las firmas:** nada de `bootc switch`/`rebase` (ni `rpm-ostree rebase`), ni de
+  editar `/etc/containers/policy.json`, `registries.d` o las claves de `/etc/pki/containers`.
+  Las actualizaciones son las automáticas del sistema y el `bootc rollback` que pida el
+  usuario (ver `docs/arquitectura.md`, decisión 24).
+- **Política de firmas:** `default: reject`; de registros remotos solo se acepta nuestra imagen
+  firmada y lo imprescindible para toolbox/distrobox (`docs/firma.md`). La prueba de humo lo
+  comprueba.
 
 ## Convenciones
 
@@ -136,8 +152,9 @@ just build-vm   # bootc-image-builder → output/qcow2/disk.qcow2 (pide sudo)
 just run-vm     # QEMU con KVM; -snapshot descarta los cambios al apagar
 ```
 
-Usuario de pruebas: `soia` / contraseña `soia` (definido en `image/disk_config/vm.toml`,
-**solo para VMs de pruebas**).
+Usuario de pruebas: `soia`, **sin contraseña**: se entra con la clave SSH de pruebas
+(`%USERPROFILE%\soia-claves\ssh-pruebas`) y tiene `sudo` sin contraseña solo en ese disco
+(definido en `image/disk_config/vm.toml`, **solo para VMs de pruebas**).
 
 Con **GNOME Boxes**: `+` → "Crear una máquina virtual desde un archivo" → elegir
 `output/qcow2/disk.qcow2` → sistema operativo "Fedora" → 4 CPU / 6 GB RAM como mínimo.

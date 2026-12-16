@@ -145,7 +145,7 @@ Estas solo se conectan cuando el usuario las usa. Se listan para que
 
 `fstrim.timer`, `logrotate.timer`, `raid-check.timer`, `systemd-tmpfiles-clean.timer`,
 `plocate-updatedb.timer`, `grub-boot-success.timer` (de usuario), `bootloader-update.service`,
-`plasma-setup.service` (asistente de primer arranque) y `dnf-makecache.timer`, que está
+`plasma-setup.service` (asistente de primer arranque; **enmascarado** por S.O.I.A. desde el 17/12/2026) y `dnf-makecache.timer`, que está
 habilitado pero no se ejecuta en sistemas ostree porque tiene
 `ConditionPathExists=!/run/ostree-booted`.
 
