@@ -43,8 +43,8 @@ para y pregunta.
 |---|---|
 | `image/` | `Containerfile`, scripts de construcción (`build_files/NN-*.sh`), archivos del sistema (`system_files/`), pruebas (`tests/`), configuración de disco (`disk_config/`: `vm.toml` pruebas, `iso.toml` ISO pública) y arte (`art/`). |
 | `image/installer/` | Contenedor instalador de la ISO pública (Anaconda + kickstart parcial + marca SOIA), que `image-builder` convierte en ISO (`generic-iso`). |
-| `core/` | Agente SOIA (Python). Vacío en la fase 0. |
-| `tools/` | Herramientas del agente (catálogo cerrado). Vacío en la fase 0. |
+| `core/` | Agente SOIA (Python). Vacío hasta la fase 3. |
+| `tools/` | Herramientas del agente (catálogo cerrado). Vacío hasta la fase 3. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |

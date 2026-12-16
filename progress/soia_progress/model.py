@@ -126,7 +126,16 @@ def phase_status(phase: Phase) -> PhaseStatus:
 
 
 def current_phase(roadmap: Roadmap) -> Phase | None:
-    """La primera fase que no está completada (None si lo están todas)."""
+    """La fase en la que se trabaja ahora.
+
+    Es la primera con tareas sin terminar. Una fase al 100 % que espera su prueba
+    («Pendiente de prueba») no es la actual si hay otra detrás con trabajo: así la página
+    muestra lo que de verdad falta. Si todas están al 100 %, la actual es la primera que
+    espera su prueba; None si todas están completadas (validadas).
+    """
+    for phase in roadmap.phases:
+        if phase_percent(phase) < 100.0:
+            return phase
     for phase in roadmap.phases:
         if phase_status(phase) is not PhaseStatus.COMPLETED:
             return phase

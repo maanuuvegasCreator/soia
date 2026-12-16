@@ -119,7 +119,10 @@ obligatoria de workflows de colaboradores externos y las reglas de ramas de
 | Pendiente de prueba | 100 % pero ninguna persona la ha validado todavía. |
 | Completada | 100 % **y** validada por Manu o Jorge. |
 
-La **fase actual** (la destacada) es la primera que no está "Completada".
+La **fase actual** (la destacada) es la primera con tareas sin terminar. Una fase al 100 %
+que espera su prueba ("Pendiente de prueba") no tapa a la siguiente: sigue apareciendo así en
+la hoja de ruta hasta que Manu o Jorge la validen. Si todas están al 100 %, la actual es la
+primera que espera su prueba.
 
 ## Formato de `roadmap.yml`
 
