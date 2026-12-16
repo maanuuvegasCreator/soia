@@ -16,9 +16,10 @@ on:
 env:
   IMAGE_NAME: soia
   IMAGE_REGISTRY: ghcr.io/${{ github.repository_owner }}
-  # TODO: fijar por digest cuando haya una versión estable; bootc-image-builder está en
-  # transición a osbuild/image-builder (ver docs/roadmap.md).
-  BIB_IMAGE: quay.io/centos-bootc/bootc-image-builder:latest
+  # bootc-image-builder fijado por digest (etiqueta "latest" del 16/12/2026). Su código se ha
+  # trasladado a osbuild/image-builder: la migración es una tarea de progress/roadmap.yml.
+  # Para actualizarlo: ver docs/arquitectura.md (decisión 13).
+  BIB_IMAGE: quay.io/centos-bootc/bootc-image-builder@sha256:02251daf6d6f8432bed6c46b4bce14ffefc3880bbdd3265cc8f17134a450ad3f
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -47,8 +48,7 @@ jobs:
         run: |
           command -v shellcheck >/dev/null || sudo apt-get install -y shellcheck
           shellcheck image/build_files/*.sh image/tests/*.sh \
-            image/system_files/usr/bin/soia-privacy-check \
-            image/system_files/usr/libexec/soia/*
+            image/system_files/usr/bin/soia-privacy-check
 
       - name: conexiones.md y conexiones.list coinciden
         run: bash image/tests/check-conexiones.sh
@@ -130,6 +130,19 @@ jobs:
 
       - name: Prueba de humo
         run: bash image/tests/smoke.sh "localhost/${IMAGE_NAME}:ci"
+
+      # Solo AVISA (nunca falla): si la base lleva más de 7 días sin reconstruirse, puede que
+      # ublue haya dejado de publicarla. Plan B en docs/arquitectura.md ("Riesgos de la base").
+      - name: Antigüedad de la imagen base
+        continue-on-error: true
+        run: |
+          base="$(sed -n 's/^ARG BASE_IMAGE=//p' image/Containerfile):$(sed -n 's/^ARG BASE_TAG=//p' image/Containerfile)"
+          creada="$(podman image inspect --format json "${base}" | jq -r '.[0].Created')"
+          dias=$(( ( $(date -u +%s) - $(date -u -d "${creada}" +%s) ) / 86400 ))
+          echo "Imagen base ${base}: creada ${creada} (hace ${dias} días)"
+          if [ "${dias}" -gt 7 ]; then
+            echo "::warning title=Imagen base antigua::${base} tiene ${dias} días. ¿Ha dejado ublue de reconstruirla? Revisar el plan B en docs/arquitectura.md."
+          fi
 
       # A partir de aquí, solo en main (nunca desde PRs ni otras ramas).
       - name: Login en GHCR

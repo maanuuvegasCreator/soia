@@ -8,7 +8,8 @@
 
 # Imagen base: Kinoite de Universal Blue (desde el 14/12/2026 construida sobre
 # quay.io/fedora-remix-atomic-desktops-preview/kde). Versión mayor de Fedora FIJADA:
-# el salto a la siguiente se hace a mano, tras probarlo (ver docs/roadmap.md).
+# el salto a la siguiente se hace a mano, tras probarlo (docs/pruebas-virtualbox.md).
+# Si ublue deja de publicarla: plan B en docs/arquitectura.md ("Riesgos de la base").
 ARG BASE_IMAGE=ghcr.io/ublue-os/kinoite-main
 ARG BASE_TAG=45
 

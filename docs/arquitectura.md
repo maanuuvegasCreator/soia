@@ -1,7 +1,7 @@
 # Arquitectura de S.O.I.A.
 
 > Documento vivo. Lo marcado como **propuesta** no está implementado ni decidido;
-> se cierra en la fase indicada del [roadmap](roadmap.md).
+> se cierra en la fase indicada de [progress/roadmap.yml](../progress/roadmap.yml).
 
 ## Visión general
 
@@ -94,21 +94,23 @@ flowchart TB
 | 9 | 2026-12-16 | Teclado por defecto en `/etc/vconsole.conf` y `/etc/X11/xorg.conf.d/00-keyboard.conf`, **no** en `/etc/xdg/kxkbrc`. | kxkbrc taparía lo que el usuario elija en el instalador. KWin usa el valor del sistema (locale1) si kxkbrc no lo define. |
 | 10 | 2026-12-16 | Panel no flotante y fondo propio mediante un script de actualización de Plasma, no con un look-and-feel propio. | No existe una clave en `/etc/xdg` para el fondo por defecto. Fedora usa el mismo mecanismo. |
 | 11 | 2026-12-16 | Página pública de progreso estática (GitHub Pages), generada en CI desde `progress/roadmap.yml`: HTML + CSS sin JavaScript, con una Content-Security-Policy que impide cargar nada externo. El estado del CI y el historial se obtienen en el build, nunca desde el navegador. Ver [pagina-progreso.md](pagina-progreso.md). | Coste cero y coherente con la privacidad verificable: la CSP la impone el navegador y una prueba lo comprueba. |
+| 12 | 2026-12-16 | Se mantiene la base de ublue sobre Fedora Remix (preview) con `BASE_TAG=45`. CI **avisa** (sin fallar) si la imagen base tiene más de 7 días. Plan B documentado en "Riesgos de la base". | Decidido por Manu. ublue reconstruye a diario; el aviso detecta a tiempo si deja de hacerlo. |
+| 13 | 2026-12-16 | bootc-image-builder se mantiene de momento, **fijado por digest** (`BIB_IMAGE` en `build.yml` y `Justfile`, mismo valor). Migrar a su sustituto es una tarea del roadmap. | Su código se ha trasladado a [osbuild/image-builder](https://github.com/osbuild/image-builder) (CLI `image-builder`, contenedor `ghcr.io/osbuild/image-builder-cli`). Para actualizar el digest: `curl -s 'https://quay.io/api/v1/repository/centos-bootc/bootc-image-builder/tag/?specificTag=latest'` y probar la ISO. |
+| 14 | 2026-12-16 | Aplicaciones con la preinstalación declarativa de Flatpak (`/usr/share/flatpak/preinstall.d/`), no con un oneshot de primer arranque. Firefox, LibreOffice y VLC. | Respeta que el usuario desinstale una aplicación y permite cambiar la lista en versiones futuras. Ver [apps.md](apps.md). |
+| 15 | 2026-12-16 | Firefox sin telemetría ni estudios mediante políticas de empresa, entregadas al Flatpak como extensión `org.mozilla.firefox.systemconfig` "no mantenida" (enlace de `tmpfiles.d` a `/usr/share/soia`). | Es la ruta que Firefox lee dentro de Flatpak (comprobado en el código). Al estar en `/usr`, se actualiza con la imagen. |
+| 16 | 2026-12-16 | Un solo mecanismo de actualizaciones automáticas: `rpm-ostreed-automatic` + `soia-flatpak-actualizar.service` encadenado con `OnSuccess=`. Desactivados los timers de Flatpak de ublue y las actualizaciones desatendidas de Discover. | El más fiable de los tres (ver [conexiones.md](conexiones.md), sección 2). Un horario y una regla de red medida. |
+| 17 | 2026-12-16 | Comprobación de conectividad de NetworkManager desactivada (`/usr/lib/NetworkManager/conf.d/99-soia-sin-conectividad.conf`). | Petición HTTP sin cifrar a Fedora cada 5 min. Cómo reactivarla para portales cautivos: [conexiones.md](conexiones.md), sección 4. |
+| 18 | 2026-12-16 | LVFS: se mantiene la descarga de metadatos de firmware, sin envío de informes (`ReportURI` vacío). | Seguridad del firmware sin enviar datos del equipo. |
+| 19 | 2026-12-16 | Aprobados: versión propia (#6), escritorio Breeze claro con panel no flotante y fondo propio (#10), teclado (#9), `langpacks-es`, zona horaria Europe/Madrid en la ISO y licencia CC-BY-SA 4.0 del fondo. | Revisados por Manu. |
 
 ## Privacidad del sistema base
 
 El inventario completo y verificado está en [conexiones.md](conexiones.md), y
-`soia-privacy-check` lo compara con lo que se ve en el sistema. En la fase 1 solo se
-**desactiva** countme. Las actualizaciones (sistema, Flatpak y Discover) y Flathub se
-mantienen y se documentan.
-
-Decisiones abiertas, que hay que tomar con datos de las pruebas en VM:
-
-- Comprobación de conectividad de NetworkManager: HTTP sin cifrar a `fedoraproject.org`
-  cada 5 minutos. ¿Desactivarla o apuntarla a un servidor propio?
-- Tres mecanismos de actualización a la vez: `rpm-ostreed-automatic`, los timers de Flatpak
-  de ublue y las actualizaciones desatendidas de Discover. ¿Unificarlos?
-- Consultas a LVFS desde Discover.
+`soia-privacy-check` lo compara con lo que se ve en el sistema. S.O.I.A. **desactiva**
+countme, la comprobación de conectividad de NetworkManager, los mecanismos de
+actualización duplicados y los informes a LVFS (decisiones 16 a 18). Las actualizaciones
+(un solo mecanismo), Flathub y la descarga de metadatos de firmware se mantienen y se
+documentan.
 
 ## Riesgos de la base
 
@@ -118,3 +120,28 @@ Decisiones abiertas, que hay que tomar con datos de las pruebas en VM:
   las claves de producción de Fedora. Mientras ublue reconstruya a diario no nos afecta,
   pero hay que vigilar ese proyecto. La alternativa es derivar de la base oficial de Fedora
   y replicar nosotros lo que aporta ublue.
+
+### Plan B: base oficial de Fedora
+
+Si ublue deja de reconstruir `kinoite-main` (CI avisa cuando la base tiene más de 7 días)
+o el proyecto "preview" deja de ser fiable:
+
+1. Cambiar en `image/Containerfile` a la base oficial de Fedora:
+   `BASE_IMAGE=quay.io/fedora-ostree-desktops/kinoite` y `BASE_TAG=45`.
+2. Añadir lo que hoy aporta ublue y usamos:
+   - **Códecs**: RPM Fusion (`rpmfusion-free`/`nonfree`) o negativo17 (`fedora-multimedia`)
+     para `ffmpeg` y los códecs de GStreamer, habilitando el repo durante la construcción y
+     **deshabilitándolo al final** (convención del repo).
+   - **Política de firmas**: la base de Fedora no trae `default: reject` en
+     `/etc/containers/policy.json`. `20-firma.sh` falla a propósito si la política no es
+     `reject`, así que habría que crear la política completa (solo nuestra clave y las de
+     Fedora).
+   - **Flathub**: alta del remoto (archivo en `/etc/flatpak/remotes.d/` y servicio de primer
+     arranque), que hoy hace `flatpak-add-fedora-repos.service` en su versión de ublue.
+   - **Actualizaciones**: `/etc/rpm-ostreed.conf` con `AutomaticUpdatePolicy=stage`, la
+     condición de red medida y el horario de las 4:00 que hoy añade
+     `ublue-os-update-services` a `rpm-ostreed-automatic`.
+   - Revisar con `soia-privacy-check` y `docs/conexiones.md` todo lo que cambie.
+3. Pasar la prueba de humo y la lista de [pruebas-virtualbox.md](pruebas-virtualbox.md)
+   antes de publicar. Los equipos instalados pasan a la nueva base con una actualización
+   normal, porque la imagen y la clave de firma siguen siendo las nuestras.

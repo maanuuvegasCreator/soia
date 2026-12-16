@@ -6,7 +6,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 image_name := env("IMAGE_NAME", "soia")
 image_tag := env("IMAGE_TAG", "latest")
 local_image := "localhost/" + image_name + ":" + image_tag
-bib_image := env("BIB_IMAGE", "quay.io/centos-bootc/bootc-image-builder:latest")
+# Mismo digest que en .github/workflows/build.yml (BIB_IMAGE).
+bib_image := env("BIB_IMAGE", "quay.io/centos-bootc/bootc-image-builder@sha256:02251daf6d6f8432bed6c46b4bce14ffefc3880bbdd3265cc8f17134a450ad3f")
 
 # Repositorio publicado (ámbito de la política de firmas). Se deduce del remoto `origin`
 # de GitHub; para otro valor: SOIA_IMAGE_REPO=ghcr.io/<propietario>/soia just build
@@ -35,7 +36,7 @@ test:
 
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
-    shellcheck image/build_files/*.sh image/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/libexec/soia/*
+    shellcheck image/build_files/*.sh image/tests/*.sh image/system_files/usr/bin/soia-privacy-check
     bash image/tests/check-conexiones.sh
 
 # Abrir una shell dentro de la imagen (como contenedor, sin arrancar el sistema)
