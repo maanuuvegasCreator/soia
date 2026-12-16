@@ -1,0 +1,11 @@
+[Unit]
+Description=SOIA: instalar las aplicaciones que vienen con el sistema, poco después de arrancar
+
+[Timer]
+# Un timer en vez de WantedBy=multi-user.target: la descarga (cientos de MB) no debe
+# retrasar que el sistema se considere arrancado. 3 min: tras dar de alta Flathub
+# (flatpak-add-fedora-repos.service, solo en el primer arranque).
+OnBootSec=3min
+
+[Install]
+WantedBy=timers.target

@@ -1,4 +1,0 @@
-# Aplicaciones Flatpak (Flathub) que se instalan una sola vez en el primer arranque.
-# Una por línea. IDs verificados en flathub.org (ver docs/apps.md).
-org.libreoffice.LibreOffice
-org.videolan.VLC

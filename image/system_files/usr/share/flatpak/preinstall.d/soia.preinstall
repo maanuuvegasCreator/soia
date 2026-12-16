@@ -1,0 +1,17 @@
+# S.O.I.A.: aplicaciones que vienen con el sistema (formato: flatpak-preinstall(1), Flatpak ≥ 1.18).
+#
+# Las instala `flatpak preinstall` desde Flathub: poco después de cada arranque
+# (soia-flatpak-preinstall.timer) y tras cada actualización automática (soia-flatpak-actualizar.service).
+# - Si el usuario desinstala una, NO se vuelve a instalar.
+# - Si una versión futura de S.O.I.A. añade una aplicación aquí, se instala en los equipos ya instalados.
+# - Si se quita de aquí, `flatpak preinstall` la desinstala de los equipos (sincroniza la lista).
+# IDs y ramas comprobados en flathub.org. Documentación: docs/apps.md.
+
+[Flatpak Preinstall org.mozilla.firefox]
+Branch=stable
+
+[Flatpak Preinstall org.libreoffice.LibreOffice]
+Branch=stable
+
+[Flatpak Preinstall org.videolan.VLC]
+Branch=stable

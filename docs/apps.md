@@ -20,43 +20,90 @@ base de datos de paquetes de la imagen de ublue (16/12/2026):
 **No trae:** navegador (ni Firefox), LibreOffice, la aplicación VLC (solo sus bibliotecas),
 visor de PDF (Okular), visor de imágenes (Gwenview) ni calculadora (KCalc).
 
-## Qué instala S.O.I.A. en el primer arranque
+## Qué instala S.O.I.A.
 
-| Aplicación | ID en Flathub | Licencia |
-|---|---|---|
-| LibreOffice | `org.libreoffice.LibreOffice` | MPL-2.0 |
-| VLC | `org.videolan.VLC` | GPL-2.0+ |
+| Aplicación | ID en Flathub | Rama | Licencia |
+|---|---|---|---|
+| Firefox | `org.mozilla.firefox` | stable | MPL-2.0 |
+| LibreOffice | `org.libreoffice.LibreOffice` | stable | MPL-2.0 |
+| VLC | `org.videolan.VLC` | stable | GPL-2.0+ |
 
 Los IDs están verificados en la API de flathub.org (16/12/2026).
 
-**Cómo funciona:**
+### Cómo funciona: preinstalación de Flatpak
 
-- `soia-flatpak-primer-arranque.timer` lanza el servicio 5 minutos después del arranque.
-- El servicio `soia-flatpak-primer-arranque.service` es de tipo oneshot y ejecuta
-  `/usr/libexec/soia/soia-flatpak-primer-arranque`.
-- Instala las aplicaciones de `/usr/share/soia/flatpak-primer-arranque.list` como Flatpak
-  del sistema.
-- Si falla, por ejemplo por falta de internet, systemd lo reintenta cada 15 minutos.
-- Cuando termina bien deja la marca `/var/lib/soia/flatpak-primer-arranque.hecho` y ya no
-  vuelve a ejecutarse. Si el usuario desinstala una aplicación después, no se reinstala.
+S.O.I.A. usa la **preinstalación declarativa de Flatpak** (Flatpak ≥ 1.18; la prueba de humo
+comprueba que la base la trae), documentada en `flatpak-preinstall(1)`:
+
+- La lista está en `/usr/share/flatpak/preinstall.d/soia.preinstall`
+  (`image/system_files/...` en el repo), con un grupo `[Flatpak Preinstall <ID>]` y
+  `Branch=stable` por aplicación.
+- `flatpak preinstall` instala lo que falte. Según su documentación, el sistema operativo
+  es quien debe ejecutarlo; Flatpak no trae un servicio para ello. Lo ejecutan:
+  - `soia-flatpak-preinstall.timer` → `soia-flatpak-preinstall.service`: 3 min después de
+    cada arranque, solo en redes no medidas. Si falla, por ejemplo por falta de internet,
+    lo reintenta cada 15 min.
+  - La actualización automática diaria (`soia-flatpak-actualizar.service`, ver
+    [conexiones.md](conexiones.md), sección 2).
+- **Si el usuario desinstala una aplicación, no se vuelve a instalar.**
+- Si una versión futura añade una aplicación a la lista, se instala también en los equipos
+  ya instalados. Si se quita de la lista, `flatpak preinstall` la desinstala (sincroniza).
+
+Esto sustituye al servicio de "primer arranque" anterior (un oneshot con una marca en
+`/var`), que no permitía añadir aplicaciones en versiones futuras.
 
 **Registro:**
 
 ```bash
-journalctl -u soia-flatpak-primer-arranque.service
-cat /var/log/soia/flatpak-primer-arranque.log
+journalctl -u soia-flatpak-preinstall.service
+flatpak list --app --system
 ```
 
-**Para añadir una aplicación:** añade su ID a la lista, comprueba el ID en flathub.org y
-documenta aquí para qué sirve. Los equipos ya instalados no la recibirán, porque la marca
-ya existe. Si hace falta, se hará con otro mecanismo.
+**Para añadir una aplicación:** añade un grupo a `soia.preinstall`, comprueba el ID y la
+rama en flathub.org, documenta aquí para qué sirve y, si se conecta a la red por su
+cuenta, añádela a [conexiones.md](conexiones.md) y a `conexiones.list`.
 
-> **Alternativa a valorar:** Flatpak 1.18 (el de Fedora 44 y 45) admite preinstalación
-> declarativa con archivos en `/usr/share/flatpak/preinstall.d/*.preinstall` y la orden
-> `flatpak preinstall`. Ni Flatpak ni Fedora incluyen un servicio que la ejecute, así que
-> seguiría haciendo falta un servicio propio. A cambio, respeta que el usuario desinstale
-> una aplicación y permite añadir aplicaciones en futuras versiones. Se ha seguido el
-> diseño pedido (un oneshot que se ejecuta una sola vez); queda pendiente de decidir.
+### Firefox sin telemetría
+
+La configuración va en **políticas de empresa** (las mismas que usan empresas y
+administraciones), en `/usr/share/soia/firefox-systemconfig/policies/policies.json`:
+
+| Política | Efecto |
+|---|---|
+| `DisableTelemetry` | Sin telemetría ni informe de salud. |
+| `DisableFirefoxStudies` | Sin estudios ni experimentos de Mozilla (Shield/Normandy). |
+| `FirefoxHome` (`SponsoredTopSites`, `SponsoredPocket`, `SponsoredStories` en `false`) | Sin contenido patrocinado en la página de nueva pestaña. El usuario puede cambiarlo (`Locked: false`). |
+| `FirefoxSuggest` (`SponsoredSuggestions`, `ImproveSuggest` en `false`) | Sin sugerencias patrocinadas ni envío de lo que se escribe en la barra para "mejorar" las sugerencias. |
+| `UserMessaging` (`ExtensionRecommendations`, `FeatureRecommendations`, `MoreFromMozilla` en `false`) | Sin recomendaciones ni promociones de Mozilla. |
+
+Todas las claves están comprobadas en el esquema oficial de políticas de Firefox. **No
+existe** una política para desactivar el informe de fallos. El envío automático en segundo
+plano ya viene desactivado de fábrica; si Firefox se cierra por un fallo, el usuario decide
+en un diálogo si lo envía.
+
+**Cómo llegan las políticas al Flatpak** (comprobado en el código fuente de Firefox y de
+Flatpak):
+
+1. Firefox, dentro de Flatpak, busca las políticas en `/app/etc/firefox/policies/policies.json`
+   (`xpcom/io/SpecialSystemDirectory.cpp`).
+2. El Flatpak de Firefox declara la extensión `org.mozilla.firefox.systemconfig`, que se
+   monta justo en `/app/etc/firefox`.
+3. Flatpak acepta como extensión "no mantenida" un directorio o un enlace simbólico en
+   `/var/lib/flatpak/extension/<nombre>/<arquitectura>/<rama>` (`common/flatpak-dir.c`).
+4. `/usr/lib/tmpfiles.d/soia-firefox.conf` crea en cada arranque ese enlace hacia
+   `/usr/share/soia/firefox-systemconfig`. Al estar en `/usr`, las políticas se actualizan
+   con la imagen.
+
+La prueba de humo ejecuta `systemd-tmpfiles` sobre la imagen y comprueba que las políticas
+se ven a través del enlace. **TODO (VM):** abrir `about:policies` en Firefox y comprobar que
+aparecen como activas.
+
+### LibreOffice
+
+No hay nada que desactivar. Comprobado en su código fuente: la versión de Flathub
+(`distro-configs/LibreOfficeFlatpak.conf` y el manifiesto de Flathub) se compila sin
+comprobación de actualizaciones en línea y sin informes de fallos (breakpad). Ambas
+opciones están desactivadas por defecto y esa configuración no las activa.
 
 ## Recomendaciones (no instaladas todavía)
 
@@ -65,7 +112,6 @@ flathub.org:
 
 | Aplicación | ID en Flathub | Por qué |
 |---|---|---|
-| **Firefox** | `org.mozilla.firefox` | **Prioritaria**: la base ya no trae ningún navegador. Antes de añadirla hay que revisar y desactivar su telemetría con políticas (ver el TODO en [conexiones.md](conexiones.md)). |
 | Okular | `org.kde.okular` | Visor de PDF. Sin él, los PDF se abren en el navegador o en LibreOffice Draw. |
 | Gwenview | `org.kde.gwenview` | Visor de imágenes. |
 | KCalc | `org.kde.kcalc` | Calculadora. |
