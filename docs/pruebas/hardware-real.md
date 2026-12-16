@@ -16,7 +16,7 @@ valide la Fase 1. Tiempo estimado: 1 hora.
 ## 1. Descargar y comprobar la ISO
 
 1. En GitHub: pestaña **Actions** → workflow **"Construir imagen"** → última ejecución en
-   verde de `main` → sección **Artifacts** → `soia-iso-<versión>`. Es un `.zip` con la ISO y
+   verde de `produccion` → sección **Artifacts** → `soia-iso-<versión>`. Es un `.zip` con la ISO y
    `SHA256SUMS`. Descomprímelo.
 2. Comprueba la suma de control:
    - Linux: `sha256sum -c SHA256SUMS`

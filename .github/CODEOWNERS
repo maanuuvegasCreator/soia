@@ -1,0 +1,4 @@
+# Responsables del repositorio: GitHub les pide revisión automáticamente en cada PR.
+# La aprobación obligatoria (1, en los PR a produccion) la fija la regla "Proteger
+# produccion", no este archivo. Ver docs/ramas.md.
+* @maanuuvegasCreator @JorgeAlonso39

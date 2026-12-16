@@ -36,7 +36,8 @@ Más detalle en [docs/arquitectura.md](docs/arquitectura.md).
 Necesitas Linux con `podman` y [`just`](https://github.com/casey/just) (en Fedora:
 `sudo dnf install podman just qemu-kvm shellcheck`).
 
-La ISO de cada versión de `main` se descarga desde GitHub Actions (artefacto `soia-iso-…`).
+La ISO de cada versión publicada (rama `produccion`) se descarga desde GitHub Actions
+(artefacto `soia-iso-…`).
 
 ```bash
 git clone <url-del-repo> soia && cd soia
@@ -78,6 +79,13 @@ core/      agente SOIA (Python) — pendiente
 tools/     herramientas del agente — pendiente
 docs/      arquitectura y roadmap
 ```
+
+## Contribuir
+
+Cada persona del equipo trabaja en su rama y los cambios llegan a `main` por pull request;
+solo la rama `produccion` publica lo que reciben los usuarios. Cómo trabajamos:
+[CONTRIBUTING.md](CONTRIBUTING.md) y [docs/ramas.md](docs/ramas.md). Si te acabas de unir
+al equipo, empieza por la guía de incorporación: [ONBOARDING.md](ONBOARDING.md).
 
 ## Licencia
 
