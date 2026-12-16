@@ -7,8 +7,8 @@
 | `system_files/` | Árbol de archivos que se copia tal cual sobre `/`. |
 | `tests/smoke.sh` | Prueba de humo sobre la imagen construida (CI y local). |
 | `tests/check-conexiones.sh` | Comprueba que `docs/conexiones.md` y `conexiones.list` coinciden. |
-| `disk_config/vm.toml` | bootc-image-builder: qcow2 de **pruebas** (usuario `soia`/`soia`). |
-| `disk_config/iso.toml` | bootc-image-builder: **ISO pública** (instalador interactivo, sin usuarios predefinidos). |
+| `disk_config/vm.toml` | bootc-image-builder: qcow2/VMDK de **pruebas** (usuario `soia` sin contraseña, solo con la clave SSH de pruebas). |
+| `installer/` | Contenedor instalador de la **ISO pública** (osbuild/image-builder, `generic-iso`): Anaconda, kickstart parcial, menú y marca SOIA. |
 | `art/` | Generador del fondo de pantalla y su licencia (CC-BY-SA-4.0). |
 
 Construir y probar: ver la sección "Probar en local" del [README principal](../README.md)

@@ -1,5 +1,5 @@
 # Configuración de bootc-image-builder para la imagen de disco de PRUEBAS (qcow2/vmdk para VM).
-# NO es la configuración de la ISO pública (esa es iso.toml, sin usuarios ni sshd; el CI lo
+# NO es la ISO pública (esa sale de image/installer/, sin usuarios ni sshd; el CI lo
 # comprueba con image/tests/check_iso_publica.py).
 #
 # Solo para máquinas de pruebas:
