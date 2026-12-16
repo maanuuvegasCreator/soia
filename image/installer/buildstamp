@@ -1,0 +1,10 @@
+[Main]
+Product=SOIA
+Version=45
+BugURL=https://github.com/maanuuvegasCreator/soia/issues
+IsFinal=True
+UUID=soia.x86_64
+Variant=
+
+[Compose]
+Lorax=image-builder
