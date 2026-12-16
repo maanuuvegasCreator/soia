@@ -58,6 +58,7 @@ fases:
       - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: hecho, fecha: 2026-12-16}
       - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: en_curso, nota: "Borrador en docs/pruebas-virtualbox.md."}
       - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: pendiente}
+      - {id: f1-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: pendiente, nota: "Hoy fijado por digest; ver la decisión 13 de docs/arquitectura.md."}
 
   - id: f2
     nombre: "IA local"
@@ -134,4 +135,3 @@ fases:
       - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: pendiente}
       - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente}
       - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: pendiente}
-      - {id: f7-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: pendiente, nota: "Hoy fijado por digest; ver la decisión 13 de docs/arquitectura.md."}
