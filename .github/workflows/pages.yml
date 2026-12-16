@@ -6,16 +6,19 @@
 # Es independiente del workflow de la imagen/ISO: si ese falla, esta página se publica
 # igual y muestra el fallo. Además se vuelve a generar cuando ese workflow termina, para
 # que el estado mostrado sea el final y no "en ejecución".
+# Se publica desde la rama `produccion` (la que publica la imagen); en PRs a main o a
+# produccion solo valida y prueba. Flujo de ramas: docs/ramas.md.
 # Guía: docs/pagina-progreso.md
 name: Página de progreso
 
 on:
   push:
     branches:
-      - main
+      - produccion
   pull_request:
     branches:
       - main
+      - produccion
     paths:
       - "progress/**"
       - ".github/workflows/pages.yml"
@@ -27,7 +30,7 @@ on:
     types:
       - completed
     branches:
-      - main
+      - produccion
   workflow_dispatch:
 
 # Sin permisos por defecto; cada trabajo pide solo los suyos.
@@ -42,7 +45,8 @@ jobs:
   build:
     name: Validar, probar y generar
     # Tras un build lanzado por un pull request (p. ej. desde un fork) no se regenera nada:
-    # solo cuentan los builds de main. Nunca se ejecuta código del PR (el checkout es main).
+    # solo cuentan los builds de produccion. Nunca se ejecuta código del PR (el checkout es
+    # produccion).
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
@@ -52,6 +56,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Fuera de los PR se genera SIEMPRE desde produccion (también tras workflow_run, que
+          # por defecto sacaría la rama por defecto, main).
+          ref: ${{ github.event_name != 'pull_request' && 'produccion' || '' }}
           fetch-depth: 0 # historial completo: cambios recientes y commit de cada tarea
           persist-credentials: false
 
@@ -84,6 +91,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BUILD_WORKFLOW: build.yml
+          BUILD_BRANCH: produccion # rama cuyos builds se muestran (la que publica)
           BUILD_JOB: ISO pública # nombre del job (name:) en build.yml
           BUILD_LABEL: Último build de la ISO
         run: python -m soia_progress build --out ../site

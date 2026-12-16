@@ -46,10 +46,11 @@ para y pregunta.
 | `core/` | Agente SOIA (Python). Vacío en la fase 0. |
 | `tools/` | Herramientas del agente (catálogo cerrado). Vacío en la fase 0. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
-| `docs/` | Arquitectura y decisiones, firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
+| `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
+| `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |
 | `cosign.pub` | Clave pública de firma (obligatoria para construir; ver `docs/firma.md`). |
 | `VERSION` | Versión de S.O.I.A. (va a os-release y a la etiqueta OCI). |
-| `.github/workflows/` | CI: construye y prueba en cada push; desde `main` publica en GHCR, firma (obligatorio) y genera la ISO como artefacto. |
+| `.github/workflows/` | CI: construye y prueba en cada push; solo desde `produccion` publica en GHCR, firma (obligatorio), genera la ISO como artefacto y publica la página. `ramas.yml` controla el origen de los PR a `produccion`; `reconstruccion-diaria.yml` reconstruye `produccion` cada día. |
 | `Justfile` | Recetas de desarrollo (`just check`, `just build`, `just test`, `just build-vm`, `just build-iso`, `just run-vm`). |
 
 ## Progreso
@@ -69,6 +70,20 @@ Cómo funciona: [docs/pagina-progreso.md](docs/pagina-progreso.md).
   `{id: fN-algo, titulo: "...", estado: pendiente}`, con id único.
 - Comprueba con `just progress-check` antes de hacer commit (el CI lo exige; si falla, la
   página no se publica).
+
+## Ramas
+
+Flujo completo, con comandos: [docs/ramas.md](docs/ramas.md).
+
+- Cada persona tiene su rama: `manu`, `jorge`, `ramirazo`, `donovan`, `alejandro`.
+  **Trabaja en la rama de quien te pide la tarea** y llega a `main` por pull request
+  (fusión con *merge commit*, no *squash*).
+- `main` es **integración**: el CI construye y prueba, pero **no publica**.
+- `produccion` es **lo que reciben los usuarios**: es la única rama que publica la imagen
+  firmada en GHCR, la ISO y la página de progreso. Solo se llega por PR desde `main` (o desde
+  `hotfix/<tema>`), con CI en verde y **1 aprobación de Manu o Jorge**.
+- Una IA solo abre un PR a `produccion` si Manu o Jorge se lo piden, y **nunca** lo aprueba,
+  lo fusiona ni usa la excepción de administrador de las reglas.
 
 ## Seguridad: reglas que no se negocian
 

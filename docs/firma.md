@@ -7,7 +7,7 @@ y el sistema instalado **solo acepta actualizaciones firmadas con nuestra clave*
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| Clave privada | Secreto `SIGNING_SECRET` del repositorio en GitHub (y copia de seguridad fuera de línea) | CI firma con ella cada imagen publicada desde `main`. |
+| Clave privada | Secreto `SIGNING_SECRET` del repositorio en GitHub (y copia de seguridad fuera de línea) | CI firma con ella cada imagen publicada desde `produccion` (ver `docs/ramas.md`). |
 | Clave pública | `cosign.pub` en la raíz del repo → en la imagen: `/etc/pki/containers/soia.pub` | Verifica las firmas. |
 | Política | `/etc/containers/policy.json` (entrada añadida por `image/build_files/build.sh`) | Para `ghcr.io/<propietario>/soia` exige `sigstoreSigned` con nuestra clave. La política de ublue ya trae `"default": [{"type": "reject"}]`; no la sustituimos, añadimos nuestra entrada. |
 | Adjuntos sigstore | `/etc/containers/registries.d/soia.yaml` | `use-sigstore-attachments: true` para que se descarguen las firmas junto con la imagen. |
@@ -79,8 +79,9 @@ Nunca la subas al repositorio: `.gitignore` ignora `cosign.key` y `*.key`, pero 
   porque la imagen tiene que llevar la clave para verificar sus propias actualizaciones.
   Para pruebas locales puedes generar un par desechable con el comando de arriba
   en un directorio aparte y copiar solo su `cosign.pub` (no lo publiques).
-- **Sin `SIGNING_SECRET` en `main`**: el CI falla antes de construir. Nunca se publica
-  una imagen sin firmar. En ramas y PR no se publica nada, así que no hace falta.
+- **Sin `SIGNING_SECRET` en `produccion`**: el CI falla antes de construir. Nunca se publica
+  una imagen sin firmar. En `main`, en las ramas personales y en los PR no se publica nada,
+  así que no hace falta.
 
 ## Qué se acepta y qué no (política estricta desde el 17/12/2026)
 

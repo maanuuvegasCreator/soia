@@ -1,0 +1,44 @@
+---
+# Comprueba de dónde viene un pull request a `produccion`. Solo se admite:
+#   - `main`            → promoción normal (lo ya integrado y probado);
+#   - `hotfix/<algo>`   → arreglo urgente (después se lleva también a main).
+# Cualquier otra rama (las personales incluidas) debe abrir su PR contra main.
+#
+# El job es una comprobación OBLIGATORIA de la regla "Proteger produccion" del repositorio:
+# si se renombra (`name:`), hay que cambiarlo también en esa regla o los PR quedarán
+# bloqueados. Guía: docs/ramas.md
+name: Ramas
+
+on:
+  pull_request:
+    branches:
+      - produccion
+    # `edited`: vuelve a comprobarse si alguien cambia la rama de destino del PR.
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  origen:
+    name: Origen del PR a produccion
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Comprobar la rama de origen
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "${HEAD_REPO}" != "${REPO}" ]; then
+            echo "::error::A produccion solo llegan PR desde ramas de este repositorio, no desde forks. Ver docs/ramas.md."
+            exit 1
+          fi
+          case "${HEAD_REF}" in
+            main | hotfix/*)
+              echo "Origen admitido: ${HEAD_REF}"
+              ;;
+            *)
+              echo "::error::A produccion solo se llega desde main (promoción) o desde hotfix/<algo>. Este PR viene de '${HEAD_REF}': ábrelo contra main. Ver docs/ramas.md."
+              exit 1
+              ;;
+          esac
