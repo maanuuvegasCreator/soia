@@ -29,11 +29,11 @@ fases:
       - {id: f0-estructura, titulo: "Estructura del repositorio", estado: hecho, fecha: 2026-12-16}
       - {id: f0-claude-md, titulo: "CLAUDE.md con principios y convenciones", estado: hecho, fecha: 2026-12-16}
       - {id: f0-containerfile, titulo: "Containerfile mínimo (Kinoite renombrado a SOIA)", estado: hecho, fecha: 2026-12-16}
-      - {id: f0-ci-ghcr, titulo: "CI que construye la imagen y la publica en GHCR", estado: en_curso, nota: "Workflow escrito; todavía no se ha ejecutado nunca en GitHub."}
-      - {id: f0-iso-artefacto, titulo: "ISO de instalación como artefacto del CI", estado: en_curso, nota: "Job «ISO pública» escrito en build.yml; aún no se ha ejecutado."}
+      - {id: f0-ci-ghcr, titulo: "CI que construye la imagen y la publica en GHCR", estado: hecho, fecha: 2026-12-16}
+      - {id: f0-iso-artefacto, titulo: "ISO de instalación como artefacto del CI", estado: en_curso, nota: "El primer intento falló (la base se identifica como fedora-remix); corregido con --force-repo, pendiente de que pase el CI."}
       - {id: f0-guia-virtualbox, titulo: "Guía para probar en VirtualBox", estado: en_curso, nota: "Borrador en docs/pruebas-virtualbox.md; se cierra al seguirla en una prueba real."}
       - {id: f0-readme-licencia, titulo: "README y licencia Apache-2.0", estado: hecho, fecha: 2026-12-16}
-      - {id: f0-pagina-progreso, titulo: "Página pública de progreso", estado: en_curso, nota: "Generador, pruebas y workflow listos; falta el primer despliegue en GitHub Pages."}
+      - {id: f0-pagina-progreso, titulo: "Página pública de progreso", estado: hecho, fecha: 2026-12-16}
 
   - id: f1
     nombre: "ISO base SOIA"
@@ -41,19 +41,19 @@ fases:
     peso: 10
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f1-cosign, titulo: "Firma obligatoria de la imagen con cosign", estado: en_curso, nota: "Clave pública en el repo; falta el primer build firmado en CI."}
-      - {id: f1-countme, titulo: "countme de Fedora desactivado", estado: en_curso, nota: "Desactivado en la construcción; falta construir la imagen y comprobarlo."}
+      - {id: f1-cosign, titulo: "Firma obligatoria de la imagen con cosign", estado: hecho, fecha: 2026-12-16}
+      - {id: f1-countme, titulo: "countme de Fedora desactivado", estado: hecho, fecha: 2026-12-16}
       - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: en_curso, nota: "Redactado; falta confirmarlo con soia-privacy-check en una VM."}
-      - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: en_curso, nota: "Script y lista de conexiones listos; falta probarlo en una VM."}
+      - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: en_curso, nota: "Script, lista y prueba de humo listos; falta ejecutarlo en una VM."}
       - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: en_curso, nota: "Nombre, fondo y pantalla de bloqueo configurados; falta verlo en una VM."}
       - {id: f1-idioma-teclado, titulo: "es_ES y teclado español por defecto", estado: en_curso, nota: "Configurado en la imagen y en la ISO; falta probarlo en VirtualBox."}
       - {id: f1-kde-estilo-windows, titulo: "Escritorio KDE con disposición estilo Windows", estado: en_curso, nota: "Valores por defecto de Plasma escritos; falta probarlo en una VM."}
-      - {id: f1-apps-preinstall, titulo: "Firefox, LibreOffice y VLC con la preinstalación de Flatpak (preinstall.d)", estado: en_curso, nota: "Implementado; falta que pase el CI y probar la instalación en una VM."}
-      - {id: f1-firefox-sin-telemetria, titulo: "Firefox sin telemetría ni estudios (políticas de empresa)", estado: en_curso, nota: "Implementado; falta comprobar about:policies en una VM."}
-      - {id: f1-actualizaciones-unicas, titulo: "Un solo mecanismo de actualizaciones automáticas (sistema y Flatpak)", estado: en_curso, nota: "Implementado; falta que pase el CI y probarlo en una VM."}
-      - {id: f1-sin-conectividad, titulo: "Comprobación de conectividad de NetworkManager desactivada", estado: en_curso, nota: "Implementado; falta que pase el CI."}
-      - {id: f1-lvfs-sin-informes, titulo: "LVFS: metadatos de firmware sí, informes no", estado: en_curso, nota: "Implementado; falta que pase el CI."}
-      - {id: f1-aviso-base-antigua, titulo: "Aviso en CI si la imagen base tiene más de 7 días y plan B documentado", estado: en_curso, nota: "Implementado; falta que se ejecute en CI."}
+      - {id: f1-apps-preinstall, titulo: "Firefox, LibreOffice y VLC con la preinstalación de Flatpak (preinstall.d)", estado: en_curso, nota: "Comprobado en la imagen (CI); falta ver la instalación en una VM."}
+      - {id: f1-firefox-sin-telemetria, titulo: "Firefox sin telemetría ni estudios (políticas de empresa)", estado: en_curso, nota: "Políticas y enlace comprobados en la imagen (CI); falta about:policies en una VM."}
+      - {id: f1-actualizaciones-unicas, titulo: "Un solo mecanismo de actualizaciones automáticas (sistema y Flatpak)", estado: en_curso, nota: "Configuración comprobada en la imagen (CI); falta ver la cadena funcionando en una VM."}
+      - {id: f1-sin-conectividad, titulo: "Comprobación de conectividad de NetworkManager desactivada", estado: hecho, fecha: 2026-12-16}
+      - {id: f1-lvfs-sin-informes, titulo: "LVFS: metadatos de firmware sí, informes no", estado: hecho, fecha: 2026-12-16}
+      - {id: f1-aviso-base-antigua, titulo: "Aviso en CI si la imagen base tiene más de 7 días y plan B documentado", estado: hecho, fecha: 2026-12-16}
       - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: en_curso, nota: "iso.toml sin usuarios y el CI lo comprueba; falta que el CI se ejecute."}
       - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: en_curso, nota: "Borrador en docs/pruebas-virtualbox.md."}
       - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: pendiente}
