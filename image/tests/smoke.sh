@@ -76,6 +76,7 @@ check() {
     check "Fondo SOIA (paquete Plasma)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.png'
     check "Script de Plasma (panel/fondo)" 'test -s /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js'
     check "Plasma presente" 'command -v plasmashell'
+    check "Inicio de sesión (Plasma Login Manager) con fondo SOIA" 'test -f /usr/lib/systemd/system/plasmalogin.service && grep -qx "Image=file:///usr/share/wallpapers/SOIA/" /usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf'
 
     echo "== Aplicaciones"
     check "Flatpak entiende preinstall (≥ 1.18)" 'flatpak preinstall --help >/dev/null'

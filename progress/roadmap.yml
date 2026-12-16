@@ -46,7 +46,7 @@ fases:
       - {id: f1-countme, titulo: "countme de Fedora desactivado", estado: hecho, fecha: 2026-12-16}
       - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: en_curso, nota: "Redactado; falta confirmarlo con soia-privacy-check en una VM."}
       - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: en_curso, nota: "Script, lista y prueba de humo listos; falta ejecutarlo en una VM."}
-      - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: en_curso, nota: "Nombre, fondo y pantalla de bloqueo configurados; falta verlo en una VM."}
+      - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: en_curso, nota: "Escritorio y bloqueo comprobados en VM; corregido el fondo de la pantalla de inicio de sesión (Plasma Login Manager), falta verlo en VM."}
       - {id: f1-idioma-teclado, titulo: "es_ES y teclado español por defecto", estado: en_curso, nota: "Configurado en la imagen y en la ISO; falta probarlo en VirtualBox."}
       - {id: f1-kde-estilo-windows, titulo: "Escritorio KDE con disposición estilo Windows", estado: en_curso, nota: "Valores por defecto de Plasma escritos; falta probarlo en una VM."}
       - {id: f1-apps-preinstall, titulo: "Firefox, LibreOffice y VLC con la preinstalación de Flatpak (preinstall.d)", estado: en_curso, nota: "Comprobado en la imagen (CI); falta ver la instalación en una VM."}

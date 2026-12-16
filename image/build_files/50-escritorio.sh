@@ -14,3 +14,6 @@ set -euxo pipefail
 test -d /usr/share/plasma/look-and-feel/org.kde.breeze.desktop
 test -f /usr/share/wallpapers/SOIA/metadata.json
 test -f /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js
+# Pantalla de inicio de sesión: Fedora 45 KDE usa Plasma Login Manager (no SDDM).
+test -f /usr/lib/systemd/system/plasmalogin.service
+test -f /usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf
