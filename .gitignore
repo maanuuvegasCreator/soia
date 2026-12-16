@@ -1,0 +1,43 @@
+# Artefactos de construcción
+output/
+# Página de progreso generada (se publica desde CI, no se versiona)
+site/
+_build*/
+*.qcow2
+*.raw
+*.iso
+*.vdi
+*.vhdx
+*.vmdk
+bootiso/
+iso/
+SHA256SUMS
+
+# Claves de firma: cosign.pub SÍ se versiona, la privada NUNCA
+cosign.key
+*.key
+*.pem
+*.p12
+
+# Secretos y variables locales
+.env
+.env.*
+*.secret
+
+# Modelos (no van al repo)
+*.gguf
+models/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

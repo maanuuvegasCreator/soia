@@ -1,0 +1,6 @@
+# Todo en LF: los scripts se ejecutan dentro de contenedores Linux.
+# Imprescindible al trabajar desde Windows (un build.sh con CRLF rompe la construcción).
+* text=auto eol=lf
+*.qcow2 binary
+*.iso binary
+*.gguf binary

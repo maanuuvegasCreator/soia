@@ -1,0 +1,169 @@
+# CLAUDE.md — guía para trabajar en S.O.I.A.
+
+Responde y documenta **en español** salvo que se pida otra cosa.
+
+## Visión
+
+S.O.I.A. es un sistema operativo libre para escritorio basado en **Fedora Atomic KDE** (Kinoite),
+distribuido como **imagen bootc** al estilo Universal Blue. Integra una **IA local**
+(llama.cpp + modelos Qwen) que ayuda a usar y administrar el equipo **sin enviar nunca datos fuera**.
+La IA no ejecuta comandos libres: actúa a través de un **catálogo cerrado de herramientas**,
+cada una con permisos declarados y un mecanismo de deshacer.
+
+Estado actual y siguientes pasos: [docs/roadmap.md](docs/roadmap.md).
+Diseño: [docs/arquitectura.md](docs/arquitectura.md).
+
+## Principios no negociables
+
+Si un cambio choca con uno de estos principios, el cambio no entra. Si una tarea lo exige,
+para y pregunta.
+
+1. **Privacidad verificable.** No basta con prometer: cada afirmación de privacidad debe poder
+   comprobarse (aislamiento impuesto por el sistema, no por el código de la app; pruebas
+   automáticas que lo verifican; documentación de qué sale del equipo y por qué).
+   Nada de telemetría, analíticas ni "informes de errores" automáticos.
+2. **IA sin red.** Los procesos del modelo (llama.cpp) y del agente se ejecutan **sin acceso a red**,
+   impuesto por systemd (`PrivateNetwork=yes`, `IPAddressDeny=any`) o equivalente. Los modelos se
+   instalan como cualquier otro paquete/artefacto verificado, nunca los descarga el agente.
+3. **El LLM decide, las herramientas ejecutan.** El modelo solo produce una llamada estructurada
+   a una herramienta del catálogo. Nunca se ejecuta texto generado por el modelo como shell,
+   Python ni SQL. Los argumentos se validan contra un esquema antes de ejecutar.
+4. **Todo cambio es reversible.** Toda herramienta que modifique el sistema declara cómo se
+   deshace y guarda lo necesario para hacerlo *antes* de actuar. Si algo no se puede deshacer,
+   no es una herramienta del catálogo (o requiere confirmación explícita y lo dice).
+5. **IA desactivable.** El usuario puede apagar la IA por completo (servicios parados, sin
+   consumo de recursos) y el sistema sigue siendo un Fedora KDE plenamente funcional.
+6. **Español por defecto.** Interfaz, mensajes, documentación y prompts del sistema en español;
+   el resto de idiomas se añade por traducción (gettext), no al revés.
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
+|---|---|
+| `image/` | `Containerfile`, scripts de construcción (`build_files/NN-*.sh`), archivos del sistema (`system_files/`), pruebas (`tests/`), configuración de disco (`disk_config/`: `vm.toml` pruebas, `iso.toml` ISO pública) y arte (`art/`). |
+| `core/` | Agente SOIA (Python). Vacío en la fase 0. |
+| `tools/` | Herramientas del agente (catálogo cerrado). Vacío en la fase 0. |
+| `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
+| `docs/` | Arquitectura y decisiones, roadmap, firma, conexiones de red, apps, pruebas en VirtualBox. |
+| `cosign.pub` | Clave pública de firma (obligatoria para construir; ver `docs/firma.md`). |
+| `VERSION` | Versión de S.O.I.A. (va a os-release y a la etiqueta OCI). |
+| `.github/workflows/` | CI: construye y prueba en cada push; desde `main` publica en GHCR, firma (obligatorio) y genera la ISO como artefacto. |
+| `Justfile` | Recetas de desarrollo (`just check`, `just build`, `just test`, `just build-vm`, `just build-iso`, `just run-vm`). |
+
+## Progreso
+
+La página pública de progreso (GitHub Pages) se genera desde `progress/roadmap.yml`.
+Cómo funciona: [docs/pagina-progreso.md](docs/pagina-progreso.md).
+
+- **Al terminar CUALQUIER tarea, actualiza `progress/roadmap.yml` en el mismo commit**:
+  `estado` (`pendiente` | `en_curso` | `hecho`) y, si queda `hecho`, `fecha` (AAAA-MM-DD).
+  El commit lo detecta el generador (el que pasó la tarea a `hecho`); si quieres fijarlo,
+  añade `commit: <sha>` o `pr: <número>`.
+- `hecho` es hecho **y comprobado** (construye y pasa sus pruebas). Escrito pero sin probar
+  es `en_curso`, con una `nota` que diga qué falta.
+- **Nunca marques una fase como validada** (`validacion`). Eso solo lo hacen Manu o Jorge,
+  a mano, después de probarla. Ninguna IA ni script lo cambia.
+- Si aparece una tarea nueva, añádela a la fase que corresponda: una línea por tarea,
+  `{id: fN-algo, titulo: "...", estado: pendiente}`, con id único.
+- Comprueba con `just progress-check` antes de hacer commit (el CI lo exige; si falla, la
+  página no se publica).
+
+## Convenciones
+
+### Generales
+- Identificadores de código (variables, funciones, clases, nombres de archivo de código) en **inglés**.
+  Comentarios, docstrings, documentación, mensajes al usuario y mensajes de commit en **español**.
+- Codificación UTF-8 y finales de línea LF (lo imponen `.gitattributes` y `.editorconfig`).
+- Commits pequeños, en imperativo y en español: `imagen: renombrar el sistema a SOIA`.
+  Prefijo con el área: `imagen`, `core`, `tools`, `ci`, `docs`.
+- Ninguna dependencia nueva sin justificar en el PR (licencia libre compatible con Apache-2.0,
+  mantenida, sin telemetría).
+
+### Imagen (`image/`)
+- Base: `ghcr.io/ublue-os/kinoite-main:45` (`BASE_TAG` **fijado** a la versión mayor de Fedora;
+  el salto se hace a mano tras pasar `docs/pruebas-virtualbox.md`). Desde el 14/12/2026 ublue
+  la construye sobre Fedora Remix (preview).
+- Contexto de construcción: la **raíz** del repo (`podman build -f image/Containerfile .`).
+  Es obligatorio `--build-arg SOIA_IMAGE_REPO=ghcr.io/<propietario>/soia` (`just build` lo deduce).
+- Toda personalización pasa por `image/build_files/build.sh`, que ejecuta en orden
+  `NN-*.sh` (10 identidad, 20 firma, 30 privacidad, 40 idioma, 50 escritorio, 60 apps).
+  Un área nueva = un script nuevo. El `Containerfile` se mantiene mínimo.
+- Bash con `set -euxo pipefail`; todo script pasa `shellcheck` (lo comprueba CI).
+- Los archivos que deben actualizarse con la imagen van bajo `/usr`. `/etc` es solo valor por
+  defecto y `/var` no se toca tras la instalación.
+- **No tocar `ID`, `ID_LIKE` ni `VERSION_ID`** en `os-release` (ahora `fedora-remix` / `fedora` / 45):
+  dnf, bootc, flatpak y los repos dependen de ellos. La versión propia va en `VERSION`,
+  `PRETTY_NAME`, `IMAGE_ID` e `IMAGE_VERSION`.
+- **Firma**: no sustituir `/etc/containers/policy.json` de la base; solo añadir entradas (ver `docs/firma.md`).
+- **Conexiones**: cualquier cambio que añada algo que se conecte a la red debe añadirlo a
+  `docs/conexiones.md` **y** a `image/system_files/usr/share/soia/conexiones.list`
+  (CI comprueba que coinciden).
+- Valores por defecto del usuario (KDE, etc.) en `/etc/xdg`; nunca algo que pise lo que el
+  usuario elija en el instalador (por eso el teclado no va en `kxkbrc`).
+- Si se habilita un repo COPR/externo durante la construcción, se deshabilita al final del script.
+- La imagen debe pasar `bootc container lint` (última línea del `Containerfile`).
+
+### Python (`core/`, `tools/`)
+- Python de la imagen base (no instalar intérpretes adicionales). Tipado estricto (type hints en todo).
+- Formato y lint con `ruff`; tipos con `mypy --strict`; pruebas con `pytest`.
+- `core/` no importa librerías de red (`requests`, `httpx`, `urllib.request`, `socket` para salir
+  fuera…). La comunicación con llama.cpp es por socket Unix local. Habrá una prueba que lo verifique.
+- Cada herramienta: manifiesto declarativo (nombre, descripción, esquema de argumentos, permisos,
+  si es reversible y cómo) + implementación + pruebas, incluida la prueba de su rollback.
+
+## Construir y probar
+
+Requisitos en el equipo de desarrollo (recomendado: un Linux, idealmente Fedora):
+`podman`, `just`, `qemu-system-x86_64` (o GNOME Boxes), `shellcheck`.
+
+```bash
+just check      # shellcheck + coherencia de conexiones.md (sin construir)
+just build      # construye localhost/soia:latest (necesita cosign.pub)
+just test       # prueba de humo: identidad, firma, privacidad, idioma, escritorio, apps
+just shell      # shell dentro de la imagen (como contenedor)
+just build-iso  # ISO pública en output/bootiso/install.iso
+```
+
+### Probar en VM (QEMU / GNOME Boxes)
+
+**Opción A — qcow2 generado desde la imagen local** (prueba exactamente lo que has construido):
+
+```bash
+just build
+just build-vm   # bootc-image-builder → output/qcow2/disk.qcow2 (pide sudo)
+just run-vm     # QEMU con KVM; -snapshot descarta los cambios al apagar
+```
+
+Usuario de pruebas: `soia` / contraseña `soia` (definido en `image/disk_config/vm.toml`,
+**solo para VMs de pruebas**).
+
+Con **GNOME Boxes**: `+` → "Crear una máquina virtual desde un archivo" → elegir
+`output/qcow2/disk.qcow2` → sistema operativo "Fedora" → 4 CPU / 6 GB RAM como mínimo.
+Boxes modifica el qcow2: copia el archivo antes si quieres conservar uno limpio.
+
+**Opción C — ISO pública en VirtualBox**: lista de comprobación completa en
+[docs/pruebas-virtualbox.md](docs/pruebas-virtualbox.md).
+
+**Opción B — rebase desde un Fedora Kinoite instalado** (prueba el flujo de actualización real):
+
+1. Instala Fedora Kinoite oficial en una VM (Boxes o virt-manager).
+2. Dentro de la VM:
+   ```bash
+   sudo bootc switch --enforce-container-sigpolicy ghcr.io/<propietario>/soia:latest
+   systemctl reboot
+   ```
+3. Comprueba: `cat /etc/os-release`, `bootc status`.
+4. Prueba la reversibilidad: `sudo bootc rollback && systemctl reboot`.
+
+La imagen de GHCR debe ser pública (o hacer `podman login ghcr.io` dentro de la VM).
+
+**Desde Windows**: `podman build` funciona con Podman Desktop / `podman machine`; para
+`just build-vm` la máquina tiene que ser rootful (`podman machine set --rootful`). Para
+arrancar la VM, convierte el disco (`qemu-img convert -O vhdx disk.qcow2 disk.vhdx`) y usa
+Hyper-V Gen 2 con arranque seguro desactivado, o mejor prueba desde un Linux.
+
+### Antes de dar una tarea por terminada
+- `just check` y `just build && just test` pasan.
+- `progress/roadmap.yml` refleja la tarea (sección Progreso) y `just progress-check` pasa.
+- Si tocas algo con impacto en privacidad o reversibilidad, explica en el PR cómo se verifica.
+- Si añades una decisión de diseño, regístrala en `docs/arquitectura.md` (sección Decisiones).
