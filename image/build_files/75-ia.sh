@@ -28,7 +28,16 @@ fi
 install -d -m 0755 /usr/lib/tmpfiles.d
 printf 'd /var/lib/soia/modelos 0755 root root -\n' > /usr/lib/tmpfiles.d/soia-ia.conf
 
-systemctl enable soia-ia-llama.service
+# Carga bajo demanda (f2-carga-bajo-demanda, decisión 39): con el sistema solo se abre el
+# socket; el motor arranca con la primera petición y se para tras 10 minutos sin uso.
+# El puente es systemd-socket-proxyd copiado a /usr/libexec/soia por lo mismo que el motor:
+# desde su ruta original, con NoNewPrivileges se queda en init_t y SELinux le impide
+# conectar con el socket del motor (sin aviso: es un «dontaudit»; comprobado en VM).
+install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia-proxyd
+
+chmod 0755 /usr/libexec/soia/soia-modelos
+command -v skopeo jq curl
+systemctl enable soia-ia-llama.socket soia-modelos.timer
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
 

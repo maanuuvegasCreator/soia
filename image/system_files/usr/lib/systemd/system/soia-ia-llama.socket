@@ -1,0 +1,18 @@
+[Unit]
+Description=SOIA: socket del motor de IA local (carga el modelo solo cuando se usa)
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Sin modelo no se escucha: el agente responde que la IA aún no está lista.
+ConditionPathExists=/var/lib/soia/modelos/actual.gguf
+PartOf=soia-ia.target
+
+[Socket]
+# Solo un socket Unix, nunca TCP (principio 2). Lo usa el agente de cada usuario local.
+ListenStream=/run/soia-ia/llama.sock
+SocketMode=0666
+DirectoryMode=0755
+# Con la IA apagada no queda un socket huérfano: el agente ve directamente que no hay motor.
+RemoveOnStop=yes
+Service=soia-ia-proxy.service
+
+[Install]
+WantedBy=soia-ia.target
