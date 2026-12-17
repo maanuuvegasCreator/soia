@@ -21,6 +21,13 @@ ARG LLAMA_SHA256=37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f89
 COPY image/llama/compilar.sh /compilar.sh
 RUN LLAMA_VERSION="${LLAMA_VERSION}" LLAMA_SHA256="${LLAMA_SHA256}" bash /compilar.sh
 
+# Etapa "asistente": compila la app de chat (apps/asistente, f2-app-chat) sobre la MISMA
+# imagen base, para que coincidan las versiones de Qt y KDE Frameworks. A la imagen final
+# solo llega lo instalado (/out/usr).
+FROM ${BASE_IMAGE}:${BASE_TAG} AS asistente
+COPY apps/asistente /src
+RUN bash /src/compilar.sh /src
+
 # Etapa "ctx": se monta durante la construcción, no se copia a la imagen final.
 FROM scratch AS ctx
 COPY image/build_files /
@@ -30,6 +37,7 @@ COPY cosign.pub /keys/cosign.pub
 COPY docs/conexiones.md /docs/conexiones.md
 COPY VERSION /VERSION
 COPY --from=llama /out/usr/lib/soia/llama /llama
+COPY --from=asistente /out/usr /asistente
 # Agente (core/) y su catálogo cerrado de herramientas (tools/).
 COPY core/soia_core /core/soia_core
 COPY tools /tools

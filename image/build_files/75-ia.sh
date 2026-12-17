@@ -35,7 +35,7 @@ printf 'd /var/lib/soia/modelos 0755 root root -\n' > /usr/lib/tmpfiles.d/soia-i
 # conectar con el socket del motor (sin aviso: es un «dontaudit»; comprobado en VM).
 install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia-proxyd
 
-chmod 0755 /usr/libexec/soia/soia-modelos
+chmod 0755 /usr/libexec/soia/soia-modelos /usr/bin/soia-ia
 command -v skopeo jq curl
 systemctl enable soia-ia-llama.socket soia-modelos.timer
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.

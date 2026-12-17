@@ -5,6 +5,8 @@ Wants=network-online.target
 After=network-online.target
 # Reintentos ilimitados (cada 15 min) mientras no haya conexión, como la preinstalación.
 StartLimitIntervalSec=0
+# Apagada con «soia-ia apagar» (principio 5): no arranca hasta volver a encenderla.
+ConditionPathExists=!/etc/soia/ia-desactivada
 
 [Service]
 Type=oneshot

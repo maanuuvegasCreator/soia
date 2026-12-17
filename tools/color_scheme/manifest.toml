@@ -1,0 +1,11 @@
+nombre = "color_scheme"
+descripcion = "Pone los colores del escritorio en modo claro u oscuro. Úsala cuando la persona pida el modo oscuro, el modo claro o cambiar los colores."
+permiso = "usuario"
+reversible = true
+deshacer = "Se vuelve a poner el esquema de colores que había antes."
+
+[argumentos.modo]
+tipo = "texto"
+descripcion = "Modo de colores que se quiere."
+obligatorio = true
+opciones = ["claro", "oscuro"]

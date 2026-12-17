@@ -1,0 +1,64 @@
+// Cliente del agente de SOIA: envía un mensaje y recibe la respuesta por el socket Unix
+// del agente ($XDG_RUNTIME_DIR/soia/agente.sock). Protocolo: una línea JSON de ida
+// ({"peticion": "..."}, {"confirmar": id}, {"deshacer": id}, {"historial": true}…) y una de
+// vuelta (respuesta, acciones, pendiente, error, y hecho/deshecho/historial). Ver
+// core/soia_core/daemon.py.
+// Solo socket Unix (QLocalSocket): la interfaz no tiene red.
+#pragma once
+
+#include <QByteArray>
+#include <QJsonValue>
+#include <QLocalSocket>
+#include <QObject>
+#include <QString>
+#include <QTimer>
+#include <QVariantMap>
+#include <QtQml/qqmlregistration.h>
+
+class AgentClient : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(QString socketPath READ socketPath CONSTANT)
+
+public:
+    explicit AgentClient(QObject *parent = nullptr);
+
+    bool busy() const;
+    QString socketPath() const;
+
+    // Todas ignoran la llamada si ya hay un mensaje en curso.
+    Q_INVOKABLE void ask(const QString &text);
+    // Fase 4: solo se envían cuando el usuario pulsa el botón correspondiente.
+    Q_INVOKABLE void confirm(const QString &proposalId);
+    Q_INVOKABLE void reject(const QString &proposalId);
+    Q_INVOKABLE void undo(const QString &entryId);
+    Q_INVOKABLE void requestHistory();
+    Q_INVOKABLE void clearHistory();
+    // Memoria de preferencias: verla, olvidar una cosa u olvidarlo todo.
+    Q_INVOKABLE void requestMemory();
+    Q_INVOKABLE void forget(const QString &itemId);
+    Q_INVOKABLE void clearMemory();
+    // Deja de esperar la respuesta en curso.
+    Q_INVOKABLE void abort();
+
+Q_SIGNALS:
+    void busyChanged();
+    // La respuesta del agente tal cual (claves: respuesta, acciones, pendiente, error).
+    void replied(const QVariantMap &reply);
+    // No se pudo hablar con el agente (mensaje para el usuario, ya en español).
+    void failed(const QString &message);
+
+private:
+    void send(const QString &key, const QJsonValue &value);
+    void setBusy(bool busy);
+    void finish();
+    void onReadyRead();
+    void onError(QLocalSocket::LocalSocketError error);
+
+    QLocalSocket *m_socket = nullptr;
+    QByteArray m_buffer;
+    QTimer m_timeout;
+    bool m_busy = false;
+};

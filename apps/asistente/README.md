@@ -1,0 +1,35 @@
+# Asistente SOIA (app de chat)
+
+La ventana para hablar con la IA local (`f2-app-chat`, decisión 36). Es una aplicación KDE
+nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con **Meta+I**.
+
+## Qué hace y qué no
+
+- **Solo muestra y pregunta.** Envía la pregunta al agente (`soia-agente.service`) y
+  enseña su respuesta y qué herramientas ha consultado. No ejecuta nada (principio 3).
+- **Sin red** (principio 2). Habla solo con el agente, por el socket Unix
+  `$XDG_RUNTIME_DIR/soia/agente.sock` (`QLocalSocket`). `tests/sin-red.sh` falla si el
+  código usa sockets TCP/UDP, HTTP o vistas web; lo ejecutan `just check` y el CI.
+- **Cambios en el sistema:** si el agente propone uno, la app lo muestra como aviso. Aplicarlo
+  (confirmar y deshacer) llega con la fase 4 (`f4-plan-apply-undo`, `f4-historial`).
+- **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
+  así que otros idiomas se añaden traduciendo.
+
+Protocolo con el agente: una línea JSON de ida (`{"peticion": "..."}`) y una de vuelta
+(`respuesta`, `acciones`, `pendiente`, `error`). Ver `core/soia_core/daemon.py`.
+
+## Construir y probar
+
+Se compila en la etapa `asistente` del `image/Containerfile`, que parte de la **misma
+imagen base** que el sistema: así las versiones de Qt y KDE Frameworks coinciden.
+
+```bash
+# Lo mismo que hace el CI (.github/workflows/asistente.yml), en unos minutos:
+podman run --rm -v "$PWD/apps/asistente:/src:ro,Z" ghcr.io/ublue-os/kinoite-main:45 \
+    bash /src/compilar.sh /src
+```
+
+`soia-asistente --comprobar` carga la interfaz sin mostrarla y sale: lo usan la
+construcción y la prueba de humo para detectar errores de QML.
+
+Para probarla contra otro agente (p. ej. uno de pruebas): `SOIA_AGENTE_SOCKET=/ruta/al.sock`.
