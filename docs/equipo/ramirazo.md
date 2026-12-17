@@ -29,6 +29,7 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) (sobre todo el *Frente B*).
 | 5 | `f4-interruptor-ia` | Apagar la IA por completo | Con un solo interruptor todos los servicios de IA se paran y no consumen nada; el sistema sigue igual | Alejandro |
 | 6 | `f6-voz-entrada` | Hablarle al asistente | La voz se transcribe en el equipo, sin red | Alejandro |
 | 7 | `f6-voz-salida` | Que el asistente hable | El texto se lee en voz alta en el equipo, sin red | Alejandro |
+| 8 | `f6-lora-local` | Reentrenamiento ligero (LoRA) local y opcional (experimento) | En equipos con GPU potente, ajusta una capa LoRA con las conversaciones del usuario, sin red; pasa las pruebas de uso de herramientas antes y después; borrarla devuelve el modelo original | Jorge |
 
 ### Detalle
 
@@ -54,6 +55,12 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) (sobre todo el *Frente B*).
 - **Voz:** el mismo patrón que llama.cpp (servicio sin red, modelos verificados).
   Candidatos: whisper.cpp para la entrada y Piper para la salida. Propón la elección en la
   arquitectura y justifica la licencia.
+
+- **`f6-lora-local`** (objetivo de personalización, decisión 33): es la última capa, después de
+  la memoria de preferencias y de la búsqueda en documentos. Solo en equipos que puedan
+  (lo dice el detector de Jorge), siempre opcional y con permiso del usuario. Imprescindible:
+  pruebas automáticas de que el modelo sigue eligiendo bien las herramientas; si empeora, no
+  se activa.
 
 ## Con quién te coordinas
 
