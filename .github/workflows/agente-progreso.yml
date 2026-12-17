@@ -1,0 +1,43 @@
+---
+# Agente de progreso: mantiene la página de progreso (y estado.json, que leen las IAs del
+# equipo) al día con el trabajo de TODAS las ramas, no solo con lo publicado.
+#
+# Cada push a cualquier rama del equipo, y cada hora, lanza «Página de progreso» (pages.yml)
+# sobre `produccion`: la página solo se puede desplegar desde produccion (regla del entorno
+# github-pages) y el código que la genera es siempre el de produccion. Esa ejecución lee el
+# roadmap.yml de produccion, main y la rama de cada persona (solo datos, con `git show`;
+# nunca ejecuta nada de esas ramas) y los combina. Ver progress/soia_progress/branches.py.
+#
+# El GITHUB_TOKEN sí puede lanzar un workflow_dispatch (excepción documentada de GitHub).
+# Si llegan muchos pushes seguidos, la concurrencia deja solo uno pendiente.
+# Guía: docs/pagina-progreso.md
+name: Agente de progreso
+
+on:
+  push:
+    branches-ignore:
+      - produccion # produccion ya regenera la página por su cuenta (pages.yml)
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: agente-progreso
+  cancel-in-progress: true
+
+jobs:
+  lanzar:
+    name: Regenerar la página con todas las ramas
+    runs-on: ubuntu-26.04
+    permissions:
+      actions: write # lanzar pages.yml con workflow_dispatch
+    steps:
+      - name: Lanzar pages.yml en produccion
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMA: ${{ github.ref_name }}
+        run: |
+          gh workflow run pages.yml --repo "${GITHUB_REPOSITORY}" --ref produccion
+          echo "Página de progreso relanzada (motivo: ${GITHUB_EVENT_NAME} en ${RAMA})."

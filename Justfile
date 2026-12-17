@@ -6,8 +6,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 image_name := env("IMAGE_NAME", "soia")
 image_tag := env("IMAGE_TAG", "latest")
 local_image := "localhost/" + image_name + ":" + image_tag
-# Mismo digest que en .github/workflows/build.yml (BIB_IMAGE).
+# Mismos digests que en .github/workflows/build.yml (BIB_IMAGE: disco de pruebas;
+# IB_IMAGE: ISO pública con osbuild/image-builder).
 bib_image := env("BIB_IMAGE", "quay.io/centos-bootc/bootc-image-builder@sha256:02251daf6d6f8432bed6c46b4bce14ffefc3880bbdd3265cc8f17134a450ad3f")
+ib_image := env("IB_IMAGE", "ghcr.io/osbuild/image-builder-cli@sha256:e4452a7306bc65de0638982da2f00ca48e95c0359e5bcc6342b6cec9708af14c")
 
 # Repositorio publicado (ámbito de la política de firmas). Se deduce del remoto `origin`
 # de GitHub; para otro valor: SOIA_IMAGE_REPO=ghcr.io/<propietario>/soia just build
@@ -66,25 +68,29 @@ build-vm: to-root
         {{ local_image }}
     sudo chown -R "$(id -u):$(id -g)" output
 
-# Generar la ISO pública en output/bootiso/install.iso (pide sudo)
+# Generar la ISO pública en output/ con osbuild/image-builder (pide sudo). Igual que el CI:
+# contenedor instalador (image/installer) + nuestra imagen dentro (decisión 27).
 build-iso: to-root
     #!/usr/bin/env bash
     set -euo pipefail
+    [[ -n "{{ image_repo }}" ]] || { echo "Falta SOIA_IMAGE_REPO (ghcr.io/<propietario>/soia)"; exit 1; }
     mkdir -p output
-    sed "s|@SOIA_IMAGE_REPO@|{{ image_repo }}|g" image/disk_config/iso.toml > output/iso.toml
-    # Repos del instalador: ver el comentario del paso "Construir ISO" en .github/workflows/build.yml.
-    fedora="$(sed -n 's/^ARG BASE_TAG=//p' image/Containerfile)"
+    # El kickstart instala la imagen como {{ image_repo }}:latest (de ahí se actualizará).
+    sudo podman tag {{ local_image }} "{{ image_repo }}:latest"
+    sudo podman build --pull=newer --build-arg SOIA_IMAGE_REPO="{{ image_repo }}" \
+        -t localhost/soia-instalador:latest image/installer
     sudo podman run --rm -it --privileged --pull=newer \
         --security-opt label=type:unconfined_t \
-        -v "$(pwd)/output/iso.toml:/config.toml:ro" \
-        -v "$(pwd)/output:/output" \
         -v /var/lib/containers/storage:/var/lib/containers/storage \
-        {{ bib_image }} \
-        --type anaconda-iso --rootfs btrfs --use-librepo=True \
-        --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/releases/${fedora}/Everything/x86_64/os/" \
-        --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/updates/${fedora}/Everything/x86_64/" \
-        {{ local_image }}
+        -v "$(pwd)/output:/output" \
+        {{ ib_image }} \
+        build --output-dir /output \
+        --bootc-ref localhost/soia-instalador:latest \
+        --bootc-installer-payload-ref "{{ image_repo }}:latest" \
+        --bootc-default-fs btrfs \
+        generic-iso
     sudo chown -R "$(id -u):$(id -g)" output
+    find output -name '*.iso'
 
 # Arrancar el qcow2 en QEMU. -snapshot: los cambios se descartan al apagar
 run-vm:
@@ -97,6 +103,20 @@ run-vm:
 # Regenerar el fondo de pantalla (requiere Pillow)
 fondo:
     python3 image/art/generar_fondo.py
+
+# Estado de TODO el equipo (todas las ramas): lo primero que mira una persona o una IA al
+# empezar (ver AGENTS.md). Ej.: `just equipo`, `just equipo Jorge`.
+equipo persona="":
+    git fetch --quiet --prune origin
+    cd progress && python3 -m soia_progress equipo {{ if persona != "" { "--persona " + persona } else { "" } }}
+
+# Mensajes pendientes para una persona (o su IA): issues abiertas con la etiqueta
+# «para: <persona>» y sus tareas en curso. Necesita `gh` con sesión iniciada. Ej.: `just buzon jorge`.
+buzon persona:
+    @echo "== Mensajes para {{ persona }} (etiqueta «para: {{ lowercase(persona) }}»)"
+    gh issue list --state open --label "para: {{ lowercase(persona) }}"
+    @echo "== Tareas de {{ persona }} (etiqueta «persona: {{ lowercase(persona) }}»)"
+    gh issue list --state open --label "persona: {{ lowercase(persona) }}"
 
 # Validar progress/roadmap.yml
 progress-check:

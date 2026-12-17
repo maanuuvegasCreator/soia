@@ -85,6 +85,7 @@ check() {
     check "Flatpak entiende preinstall (≥ 1.18)" 'flatpak preinstall --help >/dev/null'
     check "preinstall.d: Firefox, LibreOffice y VLC (stable)" 'f=/usr/share/flatpak/preinstall.d/soia.preinstall; for a in org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC; do grep -qx "\[Flatpak Preinstall $a\]" "$f" || exit 1; done; [ "$(grep -cx "Branch=stable" "$f")" = 3 ]'
     check "soia-flatpak-preinstall.timer habilitado" '[ "$(systemctl is-enabled soia-flatpak-preinstall.timer 2>/dev/null)" = enabled ]'
+    check "Preinstalación: sin red falla y reintenta (no se salta)" 'u=/usr/lib/systemd/system/soia-flatpak-preinstall.service; grep -q "^ExecStartPre=.*State.*-ge 70" "$u" && grep -q "^ExecCondition=.*-lt 70" "$u" && grep -qx "Restart=on-failure" "$u"'
     check "Sin restos del mecanismo de primer arranque" '! ls /usr/lib/systemd/system/soia-flatpak-primer-arranque.* /usr/libexec/soia/soia-flatpak-primer-arranque 2>/dev/null'
     check "Remoto Flathub disponible (archivo)" 'test -s /etc/flatpak/remotes.d/flathub.flatpakrepo'
     check "Firefox: políticas sin telemetría ni estudios" 'jq -e ".policies.DisableTelemetry == true and .policies.DisableFirefoxStudies == true" /usr/share/soia/firefox-systemconfig/policies/policies.json'

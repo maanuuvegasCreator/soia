@@ -11,8 +11,9 @@ instalado en `/usr/share/doc/soia/conexiones.md`.
   unidades de Fedora 45, los presets de systemd, los manifiestos de Atomic Desktops, los
   scripts de ublue y el código de KDE. Las capas de la imagen de ublue se inspeccionaron
   directamente.
-- **Pendiente:** lo marcado **TODO** hay que confirmarlo en una VM real (ver
-  [pruebas-virtualbox.md](pruebas-virtualbox.md)).
+- **Comprobado en VM:** todo lo de este documento se ha contrastado con capturas de tráfico
+  (informes en [pruebas/](pruebas/)); ya no queda ningún **TODO**. Si se añade uno, hay que
+  confirmarlo en una VM real (ver [pruebas-virtualbox.md](pruebas-virtualbox.md)).
 
 > **Regla del proyecto:** todo lo que se conecte fuera tiene que estar en este documento y
 > en `image/system_files/usr/share/soia/conexiones.list`. CI comprueba que ambos coinciden.
@@ -86,8 +87,8 @@ Registro: `journalctl -u rpm-ostreed-automatic.service -u soia-flatpak-actualiza
 
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |
 |---|---|---|---|---|---|---|
-| Alta de repositorios Flatpak | `flatpak-add-fedora-repos.service` (contenido sustituido por ublue) | Ninguna conexión prevista: usa el archivo local `/etc/flatpak/remotes.d/flathub.flatpakrepo`. **TODO**: confirmar en VM que `flatpak remote-add` no se conecta. | Una vez, en el primer arranque (marca `/var/lib/flatpak/.ublue-initialized`) | Añade Flathub (activo) y los remotos de Fedora (desactivados) | **activo** (una vez) | `flatpak remote-modify --disable flathub` |
-| Aplicaciones que vienen con el sistema | `soia-flatpak-preinstall.timer` → `soia-flatpak-preinstall.service`; proceso `flatpak` | `dl.flathub.org` | 3 min después de cada arranque, solo en redes no medidas. Si falla, reintenta cada 15 min. Si no falta nada, no instala nada. **TODO**: confirmar en VM si `flatpak preinstall` consulta Flathub aunque no falte nada. | `flatpak preinstall`: instala Firefox, LibreOffice y VLC ([apps.md](apps.md)). Respeta las que el usuario desinstale. | **activo** | `sudo systemctl disable soia-flatpak-preinstall.timer` |
+| Alta de repositorios Flatpak | `flatpak-add-fedora-repos.service` (contenido sustituido por ublue) | Ninguna: usa el archivo local `/etc/flatpak/remotes.d/flathub.flatpakrepo`. **Comprobado en VM** (17/12/2026): se ejecuta antes de que haya red y la primera consulta a Flathub llega con la preinstalación. | Una vez, en el primer arranque (marca `/var/lib/flatpak/.ublue-initialized`) | Añade Flathub (activo) y los remotos de Fedora (desactivados) | **activo** (una vez) | `flatpak remote-modify --disable flathub` |
+| Aplicaciones que vienen con el sistema | `soia-flatpak-preinstall.timer` → `soia-flatpak-preinstall.service`; proceso `flatpak` | `dl.flathub.org` | 3 min después de cada arranque, solo en redes no medidas. Sin conexión, o si falla, reintenta cada 15 min hasta conseguirlo. Si no falta nada, no instala nada, pero **sí consulta Flathub**: una conexión HTTPS corta a `dl.flathub.org` (unos 2 KB enviados) para leer el índice, en cada arranque (comprobado con captura de tráfico el 17/12/2026). | `flatpak preinstall`: instala Firefox, LibreOffice y VLC ([apps.md](apps.md)). Respeta las que el usuario desinstale. | **activo** | `sudo systemctl disable soia-flatpak-preinstall.timer` |
 
 ## 4. Red básica del sistema
 
@@ -137,7 +138,7 @@ Estas solo se conectan cuando el usuario las usa. Se listan para que
 
 | Aplicación | Proceso | Notas |
 |---|---|---|
-| Firefox (preinstalado, Flatpak) | `firefox` | Navegación. **Telemetría y estudios desactivados** con políticas de empresa (`DisableTelemetry`, `DisableFirefoxStudies`; además sin contenido patrocinado ni recomendaciones de Mozilla): ver [apps.md](apps.md). El envío automático de informes de fallos en segundo plano viene desactivado de fábrica (`browser.crashReports.unsubmittedCheck.autoSubmit2=false`); si Firefox se cierra por un fallo, el usuario decide en un diálogo si lo envía. **TODO**: confirmar en VM con `about:policies`. |
+| Firefox (preinstalado, Flatpak) | `firefox` | Navegación. **Telemetría y estudios desactivados** con políticas de empresa (`DisableTelemetry`, `DisableFirefoxStudies`; además sin contenido patrocinado ni recomendaciones de Mozilla): ver [apps.md](apps.md). El envío automático de informes de fallos en segundo plano viene desactivado de fábrica (`browser.crashReports.unsubmittedCheck.autoSubmit2=false`); si Firefox se cierra por un fallo, el usuario decide en un diálogo si lo envía. Comprobado en VM (17/12/2026): `about:policies` muestra las cinco políticas como activas y el perfil queda con el identificador "canario" de telemetría (`c0ffeec0-ffee-c0ff-eec0-ffeec0ffeec0`), que Firefox usa cuando `DisableTelemetry` está activa. |
 | LibreOffice (preinstalado, Flatpak) | `soffice.bin` | **Sin telemetría que desactivar** (comprobado en el código): la versión de Flathub se compila sin comprobación de actualizaciones (`--enable-online-update` no se usa) y sin informes de fallos (`--enable-breakpad` no se usa). Solo se conecta si el usuario abre un enlace o usa una función en línea. |
 | VLC (preinstalado, Flatpak) | `vlc` | En el primer uso pregunta si se permite el acceso a red para metadatos (carátulas, etc.). |
 
@@ -150,7 +151,8 @@ habilitado pero no se ejecuta en sistemas ostree porque tiene
 `ConditionPathExists=!/run/ostree-booted`.
 
 `fedora-atomic-desktop-appstream-cache-refresh.service` ejecuta
-`appstreamcli refresh --force`, que debería ser local. **TODO**: confirmarlo en una VM.
+`appstreamcli refresh --force`: **local** (comprobado en VM el 17/12/2026: se ejecuta en el primer
+arranque antes de que haya red y no aparece ninguna conexión suya en la captura de tráfico).
 
 ## 8. Repositorios de paquetes (solo si se instalan RPM)
 
@@ -168,8 +170,9 @@ actualizaciones normales del sistema vienen de la imagen y no los usan.
 
 | Qué | Destino | Notas |
 |---|---|---|
-| Geolocalización de Anaconda | `https://geoip.fedoraproject.org/city` | Anaconda no la usa cuando hay kickstart, y la ISO de S.O.I.A. lleva uno (salvo con `inst.geoloc-use-with-ks`). **TODO**: confirmar en VM. |
-| Cambio de origen a GHCR | Ninguno durante la instalación | El `%post` solo apunta el sistema a `ghcr.io/<propietario>/soia` con `bootc switch --mutate-in-place`, sin descargar nada |
+| Geolocalización de Anaconda | `https://geoip.fedoraproject.org/city` | **Desactivada** con `inst.geoloc=0` en el menú de la ISO (`image/installer/iso.yaml`; lo exige `check_iso_publica.py`). Comprobado el 16/12/2026: sin ese parámetro Anaconda la consultaba igualmente (DNS y HTTPS a los 5 min de arrancar), porque el kickstart parcial (`interactive-defaults.ks`) no cuenta como kickstart completo. |
+| Hora del instalador | `2.fedora.pool.ntp.org` (UDP 123) | `chronyd` del entorno del instalador, igual que en el sistema instalado (sección de servicios). Solo mientras dura la instalación. |
+| Imagen del sistema | Ninguno durante la instalación | La imagen va dentro de la ISO (`containers-storage`) y el kickstart deja el sistema apuntando a `ghcr.io/<propietario>/soia` (`bootc --target-imgref`), sin descargar nada. |
 
 ## Cómo comprobarlo uno mismo
 

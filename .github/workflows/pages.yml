@@ -8,6 +8,9 @@
 # que el estado mostrado sea el final y no "en ejecución".
 # Se publica desde la rama `produccion` (la que publica la imagen); en PRs a main o a
 # produccion solo valida y prueba. Flujo de ramas: docs/ramas.md.
+# Además de lo publicado, la página muestra el trabajo de todas las ramas del equipo: el
+# generador lee (solo como datos) el roadmap.yml de main y de cada rama personal. El
+# «Agente de progreso» (agente-progreso.yml) la relanza en cada push y cada hora.
 # Guía: docs/pagina-progreso.md
 name: Página de progreso
 
@@ -59,7 +62,9 @@ jobs:
           # Fuera de los PR se genera SIEMPRE desde produccion (también tras workflow_run, que
           # por defecto sacaría la rama por defecto, main).
           ref: ${{ github.event_name != 'pull_request' && 'produccion' || '' }}
-          fetch-depth: 0 # historial completo: cambios recientes y commit de cada tarea
+          # Historial completo de TODAS las ramas: cambios recientes, commit de cada tarea y el
+          # roadmap.yml de main y de cada rama personal (solo se leen como datos).
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Python

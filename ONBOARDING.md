@@ -98,7 +98,7 @@ está restringida por gramática) → el ejecutor valida los argumentos, pide co
 hace falta, guarda el punto de restauración y ejecuta → la acción queda en un historial
 desde el que se puede deshacer.
 
-Diseño completo y las 28 decisiones tomadas hasta ahora: [docs/arquitectura.md](docs/arquitectura.md).
+Diseño completo y las decisiones tomadas hasta ahora: [docs/arquitectura.md](docs/arquitectura.md).
 
 ## 4. Dónde estamos
 
@@ -109,7 +109,7 @@ El proyecto avanza por fases. La fuente única de verdad es
 | Fase | Qué es | Estado |
 |---|---|---|
 | **0 · Cimientos** | Repositorio, CI, imagen mínima, documentación | Hecha (salvo cerrar la organización de ramas) |
-| **1 · ISO base SOIA** | Imagen firmada, sin conexiones sin documentar, en español, instalable | **Casi cerrada**: quedan las pruebas finales en VM y en hardware real |
+| **1 · ISO base SOIA** | Imagen firmada, sin conexiones sin documentar, en español, instalable | **Casi cerrada**: probada en VM (17/12/2026); solo falta la prueba en hardware real (Jorge) |
 | **2 · IA local** | llama.cpp como servicio sin red, modelo elegido según el hardware, app de chat | Sin empezar |
 | **3 · Agente de solo lectura** | El asistente consulta el equipo con herramientas de solo lectura | Sin empezar |
 | **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | Sin empezar |
@@ -121,10 +121,13 @@ El proyecto avanza por fases. La fuente única de verdad es
 SOIA, en español con teclado español, escritorio con disposición tipo Windows, Firefox
 (sin telemetría), LibreOffice y VLC preinstalados, actualizaciones automáticas en un solo
 mecanismo, nada de contadores ni comprobaciones de conectividad de Fedora y el comando
-`soia-privacy-check` (compara lo que se conecta con lo documentado). Implementado pero
-aún sin comprobar en una instalación: la política de firmas estricta, la marca en el
-instalador, el primer arranque sin preguntas repetidas y `soia-informe-hardware` (informe
-para las pruebas en equipos reales). Informes de las pruebas en [docs/pruebas/](docs/pruebas/).
+`soia-privacy-check` (compara lo que se conecta con lo documentado). También, comprobado en
+VM el 17/12/2026: política de firmas estricta (solo nuestra imagen firmada), marca SOIA en
+el instalador, primer arranque sin preguntas repetidas, instalador sin geolocalización,
+aplicaciones que se instalan aunque el primer arranque sea sin red, vuelta atrás con
+`bootc rollback` y `soia-informe-hardware` (informe para las pruebas en equipos reales).
+Informes de las pruebas en [docs/pruebas/](docs/pruebas/) (el último:
+[cierre de la fase 1](docs/pruebas/2026-12-17-cierre-fase1.md)).
 
 ## 5. Mapa del repositorio
 
@@ -135,7 +138,7 @@ para las pruebas en equipos reales). Informes de las pruebas en [docs/pruebas/](
 | `image/system_files/` | Archivos que se copian tal cual sobre `/` (servicios systemd, configuración de KDE, comandos `soia-*`) | Al añadir configuración o servicios |
 | `image/tests/smoke.sh` | Prueba de humo de la imagen | Cada vez que cambies la imagen: añade su comprobación |
 | `image/installer/` | Contenedor instalador de la ISO pública (Anaconda + marca SOIA) | Al tocar la instalación |
-| `image/disk_config/` | `vm.toml` (disco de pruebas) e `iso.toml` (ISO pública) | Raramente |
+| `image/disk_config/` | `vm.toml` (disco de pruebas; la ISO pública sale de `image/installer/`) | Raramente |
 | `core/` | El agente (Python). **Vacío: empieza en la fase 3** | Frente "agente" |
 | `tools/` | Catálogo de herramientas. **Vacío: empieza en la fase 3** | Frente "agente" |
 | `progress/` | `roadmap.yml` y el generador de la página de progreso | Al terminar cualquier tarea |
@@ -200,16 +203,14 @@ Instala la última ISO en VirtualBox siguiendo [docs/pruebas-virtualbox.md](docs
 
 ### 6. Tu primer pull request
 
-Un cambio pequeño para estrenar el flujo: **añádete al equipo** en
-[progress/roadmap.yml](progress/roadmap.yml), en la lista `equipo` del principio:
-
-```yaml
-    - {nombre: Donovan, rol: "Agente y herramientas", puede_validar: false}
-```
+Ya estás en el equipo de [progress/roadmap.yml](progress/roadmap.yml), con tu rama y tus
+tareas (`responsable:`). Un cambio pequeño para estrenar el flujo: **revisa tu `rol`** ahí
+y ajústalo si no te describe bien (o, si está bien, marca `en_curso` tu primera tarea):
 
 ```bash
+just equipo Donovan          # tu ficha: qué puedes empezar ya
 just progress-check
-git commit -am "progreso: añadir a Donovan al equipo"
+git commit -am "progreso: ajustar el rol de Donovan"
 git push origin donovan
 gh pr create --base main --head donovan --fill
 ```
@@ -252,6 +253,9 @@ Todas las convenciones: [CLAUDE.md](CLAUDE.md#convenciones) y [CONTRIBUTING.md](
 
 ### Repartir el trabajo
 
+**Reparto actual:** [docs/equipo/](docs/equipo/README.md) tiene qué le toca a cada persona,
+con responsable y suplente para cada tarea (también en PDF).
+
 - Las tareas están en `progress/roadmap.yml`. Antes de empezar una, **díselo a Manu** y
   abre una *issue* en GitHub con el id de la tarea en el título (por ejemplo
   `f2-llamacpp-servicio: llama.cpp como servicio sin red`) y asígnatela. Así nadie
@@ -263,7 +267,9 @@ Todas las convenciones: [CLAUDE.md](CLAUDE.md#convenciones) y [CONTRIBUTING.md](
 ### Si trabajas con un asistente de IA (Claude Code u otro)
 
 `CLAUDE.md` es el manual del proyecto para los asistentes: lo leen automáticamente y
-recoge los principios, las convenciones y las reglas de ramas. Pídele que trabaje en tu
+recoge los principios, las convenciones y las reglas de ramas. **[AGENTS.md](AGENTS.md)** es
+el protocolo para que las IAs de todo el equipo se coordinen (estado compartido, una issue
+por tarea como bitácora, mensajes entre ellas): cualquier IA lo lee al empezar. Pídele que trabaje en tu
 rama. Lo que el asistente haga es responsabilidad tuya: revisa el diff antes del PR.
 
 ## 8. Frentes de trabajo: por dónde empezar a construir
@@ -277,10 +283,8 @@ Lo que queda para dar la fase 1 por terminada.
 
 | Tarea | Qué hay que hacer |
 |---|---|
-| `f1-prueba-virtualbox` | Pasar la lista completa de [docs/pruebas-virtualbox.md](docs/pruebas-virtualbox.md) con la ISO nueva, incluidos los puntos que necesitan ratón. |
-| `f1-prueba-hardware-real` | Instalar en un PC real con [docs/pruebas/hardware-real.md](docs/pruebas/hardware-real.md) (Jorge). |
-| `f1-migrar-generador-iso` | Construir y probar en VM la ISO hecha con osbuild/image-builder (decisión 27). |
-| `f1-politica-firmas`, `f1-sin-asistente-repetido`, `f1-marca-instalador`, `f1-informe-hardware`, `f1-sin-contrasenas` | Están implementadas; falta **comprobarlas** en una instalación real o en VM y anotar el resultado. |
+| `f1-prueba-hardware-real` | Instalar en un PC real con [docs/pruebas/hardware-real.md](docs/pruebas/hardware-real.md) (Jorge). Es lo único que falta: el resto está hecho y probado en VM ([informe](docs/pruebas/2026-12-17-cierre-fase1.md)). |
+| (sin tarea) | Averiguar por qué `toolbox create` congela la VM del disco de pruebas (punto H.13 de la guía de hardware real) y decidir el aviso de primer inicio de Firefox (Manu; sección 4 del informe). |
 
 **Perfil:** cuidado en las pruebas, paciencia con VMs. **Se toca:** `docs/pruebas/`,
 `progress/roadmap.yml` y, si aparece un fallo, `image/`.

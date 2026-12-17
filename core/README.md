@@ -1,6 +1,6 @@
 # core/ — agente SOIA
 
-Vacío en la fase 0. Aquí vivirá el agente en Python que:
+Vacío por ahora: el agente empieza en la fase 3. Aquí vivirá el agente en Python que:
 
 1. Recibe la petición del usuario (desde la interfaz de KDE).
 2. Pregunta al modelo local (llama.cpp, por socket Unix, sin red) qué herramienta usar.

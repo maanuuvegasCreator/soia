@@ -8,8 +8,13 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
-# No descargar en redes medidas (misma condición que usa ublue para las actualizaciones).
-ExecCondition=/bin/bash -c '[[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager Metered | cut -c 3-)" == @(2|4) ]]'
+# Con conexión, no descargar en redes medidas (Metered 2 o 4 = "no", como ublue en las
+# actualizaciones): si es de pago, se salta. Sin conexión (State < 70) la condición deja pasar
+# y ExecStartPre FALLA a propósito, para que Restart=on-failure reintente cada 15 min hasta
+# que haya red. Sin esto, sin red el servicio se saltaba o flatpak decía "Nothing to do" y no
+# se reintentaba hasta el siguiente arranque (comprobado en VM el 17/12/2026, prueba 4.6).
+ExecCondition=/bin/bash -c 'nm() { busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager "$$1" | cut -c 3-; }; [[ "$(nm State)" -lt 70 || "$(nm Metered)" == @(2|4) ]]'
+ExecStartPre=/bin/bash -c '[[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager State | cut -c 3-)" -ge 70 ]]'
 # Instala lo que falte de /usr/share/flatpak/preinstall.d/*.preinstall. Respeta lo que el
 # usuario haya desinstalado. Si no falta nada, no instala nada.
 ExecStart=/usr/bin/flatpak preinstall --system -y --noninteractive

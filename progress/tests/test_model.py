@@ -115,12 +115,25 @@ def test_validated_but_unfinished_phase_is_in_progress_with_warning() -> None:
     assert len(warnings_for(roadmap)) == 1
 
 
-def test_current_phase_is_first_not_completed() -> None:
+def test_current_phase_is_first_with_unfinished_tasks() -> None:
     roadmap = parse_roadmap(
         make_yaml(
             phase("a", 30, ["a1:hecho"], VALIDATED_BY_MANU)
-            + phase("b", 30, ["b1:hecho"])  # al 100 % pero sin validar: no completada
-            + phase("c", 40, ["c1:pendiente"])
+            + phase("b", 30, ["b1:hecho"])  # al 100 % sin validar: espera su prueba
+            + phase("c", 40, ["c1:en_curso", "c2:pendiente"])
+        )
+    )
+    # La fase que espera su prueba no tapa el trabajo de la siguiente.
+    current = current_phase(roadmap)
+    assert current is not None and current.id == "c"
+
+
+def test_current_phase_awaiting_test_when_all_at_100() -> None:
+    roadmap = parse_roadmap(
+        make_yaml(
+            phase("a", 30, ["a1:hecho"], VALIDATED_BY_MANU)
+            + phase("b", 30, ["b1:hecho"])  # al 100 % sin validar
+            + phase("c", 40, ["c1:hecho"])  # al 100 % sin validar
         )
     )
     current = current_phase(roadmap)

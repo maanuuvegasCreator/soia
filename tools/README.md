@@ -1,6 +1,6 @@
 # tools/ — catálogo de herramientas del agente
 
-Vacío en la fase 0. Cada herramienta será un directorio con:
+Vacío por ahora: las primeras herramientas llegan en la fase 3. Cada herramienta será un directorio con:
 
 | Archivo | Contenido |
 |---|---|

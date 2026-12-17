@@ -41,8 +41,10 @@ comprueba que la base la trae), documentada en `flatpak-preinstall(1)`:
 - `flatpak preinstall` instala lo que falte. Según su documentación, el sistema operativo
   es quien debe ejecutarlo; Flatpak no trae un servicio para ello. Lo ejecutan:
   - `soia-flatpak-preinstall.timer` → `soia-flatpak-preinstall.service`: 3 min después de
-    cada arranque, solo en redes no medidas. Si falla, por ejemplo por falta de internet,
-    lo reintenta cada 15 min.
+    cada arranque, solo en redes no medidas. **Sin conexión** el servicio falla a propósito
+    (`ExecStartPre`) y lo reintenta cada 15 min hasta que haya red: sin red, `flatpak
+    preinstall` responde "Nothing to do" y daría las aplicaciones por instaladas (comprobado en
+    VM el 17/12/2026, prueba 4.6).
   - La actualización automática diaria (`soia-flatpak-actualizar.service`, ver
     [conexiones.md](conexiones.md), sección 2).
 - **Si el usuario desinstala una aplicación, no se vuelve a instalar.**
@@ -95,8 +97,17 @@ Flatpak):
    con la imagen.
 
 La prueba de humo ejecuta `systemd-tmpfiles` sobre la imagen y comprueba que las políticas
-se ven a través del enlace. **TODO (VM):** abrir `about:policies` en Firefox y comprobar que
-aparecen como activas.
+se ven a través del enlace. **Comprobado en VM (17/12/2026):** `about:policies` las muestra
+como activas y el perfil nuevo queda con el identificador "canario" de telemetría
+(`c0ffeec0-ffee-c0ff-eec0-ffeec0ffeec0`), señal de que `DisableTelemetry` está en vigor.
+
+**Aviso de primer inicio de Firefox.** La primera vez, Firefox muestra sus condiciones de uso
+con el texto "Firefox envía datos de diagnóstico e interacción a Mozilla" y, en "Administrar
+datos de diagnóstico", la casilla de envío aparece **marcada**. Es solo la interfaz: con
+`DisableTelemetry` no se envía nada (ver arriba), pero el mensaje confunde. La política
+`SkipTermsOfUse` quitaría el aviso, a cambio de que S.O.I.A. **declare aceptar las
+condiciones de Mozilla en nombre de cada usuario**. Es una decisión legal pendiente (Manu);
+mientras tanto no se usa.
 
 ### LibreOffice
 
