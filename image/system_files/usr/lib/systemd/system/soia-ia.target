@@ -1,0 +1,4 @@
+[Unit]
+Description=SOIA: inteligencia artificial local (todos sus servicios)
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Agrupa los servicios de la IA para poder apagarla entera (principio 5, f4-interruptor-ia).

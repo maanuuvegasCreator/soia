@@ -81,6 +81,16 @@ check() {
     check "Asistente de primer arranque (plasma-setup) desactivado" '[ "$(systemctl is-enabled plasma-setup.service 2>/dev/null)" = masked ]'
     check "Inicio de sesión (Plasma Login Manager) con fondo SOIA" 'test -f /usr/lib/systemd/system/plasmalogin.service && grep -qx "Image=file:///usr/share/wallpapers/SOIA/" /usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf'
 
+    echo "== IA local (motor llama.cpp, sin red)"
+    check "llama-server instalado y ejecutable" '/usr/lib/soia/llama/bin/llama-server --version'
+    check "llama-server sin bibliotecas que falten" '! ldd /usr/lib/soia/llama/bin/llama-server /usr/lib/soia/llama/lib/*.so | grep -q "not found"'
+    check "llama-server sin OpenSSL (no puede descargar nada)" '! ldd /usr/lib/soia/llama/bin/llama-server /usr/lib/soia/llama/lib/*.so | grep -q libssl'
+    check "Backend Vulkan presente" 'ls /usr/lib/soia/llama/lib/libggml-vulkan*.so'
+    check "Servicio de IA: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-llama.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict ProtectHome=yes NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
+    check "Servicio de IA: solo socket Unix y sin interfaz web" 'u=/usr/lib/systemd/system/soia-ia-llama.service; grep -q -- "--host /run/soia-ia/llama.sock" "$u" && grep -q -- "--no-webui" "$u"'
+    check "Servicio de IA habilitado (arranca si hay modelo)" '[ "$(systemctl is-enabled soia-ia-llama.service 2>/dev/null)" = enabled ]'
+    check "Carpeta de modelos (tmpfiles)" 'grep -q "/var/lib/soia/modelos" /usr/lib/tmpfiles.d/soia-ia.conf'
+
     echo "== Aplicaciones"
     check "Flatpak entiende preinstall (≥ 1.18)" 'flatpak preinstall --help >/dev/null'
     check "preinstall.d: Firefox, LibreOffice y VLC (stable)" 'f=/usr/share/flatpak/preinstall.d/soia.preinstall; for a in org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC; do grep -qx "\[Flatpak Preinstall $a\]" "$f" || exit 1; done; [ "$(grep -cx "Branch=stable" "$f")" = 3 ]'

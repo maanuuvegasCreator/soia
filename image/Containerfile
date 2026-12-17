@@ -13,6 +13,14 @@
 ARG BASE_IMAGE=ghcr.io/ublue-os/kinoite-main
 ARG BASE_TAG=45
 
+# Etapa "llama": compila llama.cpp (decisión 34) en una imagen de Fedora aparte; a la imagen
+# final solo llega el servidor y sus bibliotecas. Versión FIJADA y verificada por SHA256.
+FROM quay.io/fedora/fedora:45@sha256:b571f8318700a0331728b1fa24514db4dc9239f026ecf6408a89d29fdcf67bfa AS llama
+ARG LLAMA_VERSION=1.2.0
+ARG LLAMA_SHA256=37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895
+COPY image/llama/compilar.sh /compilar.sh
+RUN LLAMA_VERSION="${LLAMA_VERSION}" LLAMA_SHA256="${LLAMA_SHA256}" bash /compilar.sh
+
 # Etapa "ctx": se monta durante la construcción, no se copia a la imagen final.
 FROM scratch AS ctx
 COPY image/build_files /
@@ -21,6 +29,7 @@ COPY image/system_files /system_files
 COPY cosign.pub /keys/cosign.pub
 COPY docs/conexiones.md /docs/conexiones.md
 COPY VERSION /VERSION
+COPY --from=llama /out/usr/lib/soia/llama /llama
 
 FROM ${BASE_IMAGE}:${BASE_TAG}
 

@@ -81,3 +81,4 @@ local    dnf-makecache.timer                # no se ejecuta en sistemas ostree (
 local    bootloader-update.service
 local    fedora-atomic-desktop-appstream-cache-refresh.service  # comprobado en VM: local
 local    plasma-setup.service
+local    soia-ia-llama.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
