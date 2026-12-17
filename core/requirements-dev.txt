@@ -1,0 +1,6 @@
+# Herramientas de desarrollo del agente (solo CI y desarrollo; no van a la imagen).
+# El agente no tiene dependencias en tiempo de ejecución: solo la biblioteca estándar.
+# Mismas versiones que progress/requirements.txt. Licencias: pytest, ruff y mypy (MIT).
+pytest==9.1.1
+ruff==0.17.7
+mypy==2.4.1

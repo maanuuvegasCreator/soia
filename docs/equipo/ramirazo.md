@@ -29,6 +29,7 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) (sobre todo el *Frente B*).
 | 5 | `f4-interruptor-ia` | Apagar la IA por completo | Con un solo interruptor todos los servicios de IA se paran y no consumen nada; el sistema sigue igual | Alejandro |
 | 6 | `f6-voz-entrada` | Hablarle al asistente | La voz se transcribe en el equipo, sin red | Alejandro |
 | 7 | `f6-voz-salida` | Que el asistente hable | El texto se lee en voz alta en el equipo, sin red | Alejandro |
+| 8 | `f6-lora-local` | Reentrenamiento ligero (LoRA) local y opcional (experimento) | En equipos con GPU potente, ajusta una capa LoRA con las conversaciones del usuario, sin red; pasa las pruebas de uso de herramientas antes y después; borrarla devuelve el modelo original | Jorge |
 
 ### Detalle
 
@@ -39,21 +40,27 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) (sobre todo el *Frente B*).
   - El agente habla con él **por socket Unix** (principio 2). Comprueba si `llama-server`
     admite escuchar en un socket Unix; si no, propón la alternativa en
     [arquitectura.md](../arquitectura.md) antes de programar.
-  - **Decisiones que propones a Manu:** ¿llama.cpp del paquete de Fedora o compilado por
-    nosotros? ¿Aceleración Vulkan como primera opción?
+  - **Decidido (decisión 34):** llama.cpp se **compila** en la construcción de la imagen, en
+    una versión fijada y verificada, con **Vulkan** y CPU (no el paquete de Fedora).
   - **Dónde se toca:** un script nuevo `image/build_files/NN-ia.sh`, la unidad en
     `image/system_files/usr/lib/systemd/system/` y una comprobación en
     `image/tests/smoke.sh` (más `systemd-analyze security`).
 - **`f2-selector-modelo`:** niveles de modelo Qwen en formato GGUF según la RAM, la VRAM y la
   CPU (AVX2 o AVX-512) que da el detector de Jorge.
-- **`f2-descargador-modelos`:** propón primero si los modelos van **dentro de la imagen** o
-  como **artefacto aparte firmado**. Lo descarga el sistema, **nunca el agente**
+- **`f2-descargador-modelos`:** **decidido (decisión 35):** cada nivel de modelo es un
+  **artefacto OCI firmado** en GHCR, y la política de firmas exige nuestra firma. Lo descarga el sistema, **nunca el agente**
   (principio 2), y cualquier conexión nueva va a `conexiones.md` y `conexiones.list`.
 - **`f4-interruptor-ia`:** principio 5. Una opción es un `soia-ia.target` que agrupe todos los
   servicios de IA; con la IA apagada, el sistema es un Fedora KDE normal.
 - **Voz:** el mismo patrón que llama.cpp (servicio sin red, modelos verificados).
   Candidatos: whisper.cpp para la entrada y Piper para la salida. Propón la elección en la
   arquitectura y justifica la licencia.
+
+- **`f6-lora-local`** (objetivo de personalización, decisión 33): es la última capa, después de
+  la memoria de preferencias y de la búsqueda en documentos. Solo en equipos que puedan
+  (lo dice el detector de Jorge), siempre opcional y con permiso del usuario. Imprescindible:
+  pruebas automáticas de que el modelo sigue eligiendo bien las herramientas; si empeora, no
+  se activa.
 
 ## Con quién te coordinas
 

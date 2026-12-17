@@ -54,7 +54,7 @@ jobs:
       - name: ShellCheck
         run: |
           command -v shellcheck >/dev/null || sudo apt-get install -y shellcheck
-          shellcheck image/build_files/*.sh image/tests/*.sh .github/scripts/*.sh \
+          shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh .github/scripts/*.sh \
             image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware \
             image/system_files/usr/libexec/soia/*
 

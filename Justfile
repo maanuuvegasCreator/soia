@@ -38,7 +38,7 @@ test:
 
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
-    shellcheck image/build_files/*.sh image/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/libexec/soia/* .github/scripts/*.sh
+    shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/libexec/soia/* .github/scripts/*.sh
     bash image/tests/check-conexiones.sh
     python3 image/tests/check_iso_publica.py
 
@@ -117,6 +117,10 @@ buzon persona:
     gh issue list --state open --label "para: {{ lowercase(persona) }}"
     @echo "== Tareas de {{ persona }} (etiqueta «persona: {{ lowercase(persona) }}»)"
     gh issue list --state open --label "persona: {{ lowercase(persona) }}"
+
+# Agente y catálogo de herramientas: lint, tipos, pruebas y validación del catálogo de tools/
+core-test:
+    cd core && ruff check . && ruff format --check . && mypy && python3 -m pytest && python3 -m soia_core comprobar
 
 # Validar progress/roadmap.yml
 progress-check:

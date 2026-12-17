@@ -30,12 +30,12 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) y [tools/README.md](../../tools/README.
 | 5 | `f4-flatpak` | Instalar aplicaciones Flatpak | Instala con confirmación y se deshace desinstalando; documentado en [conexiones.md](../conexiones.md) | Donovan |
 | 6 | `f6-busqueda-semantica` | Buscar documentos por significado, en local | Se indexan y buscan archivos del usuario sin que nada salga del equipo | Ramirazo |
 | 7 | `f6-automatizaciones` | Rutinas («cada viernes, limpia descargas») | Se crean y ejecutan con las mismas herramientas, permisos y deshacer | Donovan |
+| 8 | `f6-sugerencias-uso` | Sugerencias aprendidas del uso («los viernes sueles limpiar Descargas, ¿lo hago?») | Aprende en local del historial, propone sin actuar solo y el usuario puede desactivarlo y borrarlo | Donovan |
 
 ### Detalle
 
-- **Lo primero, la decisión de la interfaz:** propón en
-  [arquitectura.md](../arquitectura.md) si el chat es una aplicación Qt/QML, un plasmoide o
-  KRunner (o una combinación), y por qué. Lo decide Manu.
+- **Interfaz decidida (decisión 36):** una aplicación KDE nativa (Kirigami/QML) que se abre
+  con un atajo de teclado y desde el menú; más adelante, integración con KRunner.
 - **`f2-app-chat`:**
   - Puedes empezar ya contra un `llama-server` local. Cuando estén listos, la app pasa a
     hablar con el servicio de Ramirazo y con el agente de Donovan.
@@ -51,6 +51,10 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) y [tools/README.md](../../tools/README.
   `conexiones.md` y `conexiones.list`.
 - **Búsqueda semántica:** los embeddings se calculan en local con el servicio de IA de
   Ramirazo. El índice vive en la carpeta del usuario y se puede borrar entero.
+
+- **`f6-sugerencias-uso`** (objetivo de personalización, decisión 33): se calcula en local a
+  partir del historial de acciones; el asistente **propone** y el usuario decide. Se puede
+  apagar y borrar lo aprendido. Muestra también la memoria de preferencias de Donovan.
 
 ## Con quién te coordinas
 

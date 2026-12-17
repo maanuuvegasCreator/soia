@@ -2,7 +2,7 @@
 
 **Fecha:** 17 de diciembre de 2026 · **Fuente de las tareas:** [progress/roadmap.yml](../../progress/roadmap.yml)
 
-Este documento reparte **todo** el trabajo que queda (las 35 tareas pendientes del roadmap y
+Este documento reparte **todo** el trabajo que queda (las 38 tareas pendientes del roadmap y
 5 asuntos que no son tareas) entre las cinco personas del equipo. Cada persona tiene además
 su documento con el detalle de lo suyo:
 
@@ -10,9 +10,9 @@ su documento con el detalle de lo suyo:
 |---|---|---|---|---|
 | **Manu** | `manu` | Producto, decisiones, pruebas de cada fase y beta pública | 5 + coordinación | [manu.md](manu.md) |
 | **Jorge** | `jorge` | Hardware: prueba real, detector, instantáneas y optimización | 8 | [jorge.md](jorge.md) |
-| **Ramirazo** | `ramirazo` | Motor de IA: llama.cpp, modelos, voz e interruptor | 7 | [ramirazo.md](ramirazo.md) |
-| **Donovan** | `donovan` | Agente: daemon, formato de herramientas, permisos y deshacer | 8 | [donovan.md](donovan.md) |
-| **Alejandro** | `alejandro` | Interfaz y herramientas de usuario: chat, historial, acciones y extras | 7 | [alejandro.md](alejandro.md) |
+| **Ramirazo** | `ramirazo` | Motor de IA: llama.cpp, modelos, voz, interruptor y reentrenamiento local | 8 | [ramirazo.md](ramirazo.md) |
+| **Donovan** | `donovan` | Agente: daemon, formato de herramientas, permisos, deshacer y memoria | 9 | [donovan.md](donovan.md) |
+| **Alejandro** | `alejandro` | Interfaz y herramientas de usuario: chat, historial, acciones y extras | 8 | [alejandro.md](alejandro.md) |
 
 ## Cómo funciona el reparto
 
@@ -27,7 +27,7 @@ su documento con el detalle de lo suyo:
 - Antes de empezar una tarea: *issue* con el id en el título (`f2-app-chat: …`), asignada a
   quien la hace. Al terminarla: estado `hecho` en `roadmap.yml` **en el mismo commit**.
 
-## Las 35 tareas: responsable y suplente
+## Las 38 tareas: responsable y suplente
 
 | Fase | Tarea | Responsable | Suplente | Depende de |
 |---|---|---|---|---|
@@ -53,6 +53,7 @@ su documento con el detalle de lo suyo:
 | 4 | `f4-herramienta-energia` — Herramienta de energía | Alejandro | Jorge | plan/apply/undo |
 | 4 | `f4-flatpak` — Instalar aplicaciones Flatpak | Alejandro | Donovan | plan/apply/undo |
 | 4 | `f4-interruptor-ia` — Interruptor para apagar la IA | Ramirazo | Alejandro | servicio llama.cpp, daemon |
+| 4 | `f4-memoria-preferencias` — Memoria de preferencias del usuario (local, visible y borrable) | Donovan | Alejandro | daemon |
 | 5 | `f5-perfiles` — Perfiles por tipo de hardware | Jorge | Ramirazo | detector |
 | 5 | `f5-zram` — zram | Jorge | Ramirazo | perfiles |
 | 5 | `f5-drivers-gpu` — Drivers de GPU | Jorge | Ramirazo | detector |
@@ -62,12 +63,16 @@ su documento con el detalle de lo suyo:
 | 6 | `f6-voz-salida` — Voz de salida | Ramirazo | Alejandro | — |
 | 6 | `f6-busqueda-semantica` — Búsqueda semántica local | Alejandro | Ramirazo | servicio de IA (embeddings) |
 | 6 | `f6-automatizaciones` — Automatizaciones | Alejandro | Donovan | plan/apply/undo |
+| 6 | `f6-sugerencias-uso` — Sugerencias aprendidas del uso del equipo | Alejandro | Donovan | historial, automatizaciones |
+| 6 | `f6-lora-local` — Reentrenamiento ligero (LoRA) local y opcional (experimento) | Ramirazo | Jorge | caso «va lento», plan/apply/undo, memoria |
 | 7 | `f7-web-publica` — Web pública | Manu | Alejandro | — |
 | 7 | `f7-docs-usuarios` — Documentación para usuarios | Manu | Alejandro | — (crece con cada fase) |
 | 7 | `f7-comunidad` — Canal de comunidad | Manu | Jorge | — |
 | 7 | `f7-primeros-usuarios` — Primeros 100 usuarios | Manu | Jorge | fases 2 a 4 publicadas |
 
-Recuento: Manu 5 · Jorge 8 · Ramirazo 7 · Donovan 8 · Alejandro 7 = **35 de 35**.
+Recuento: Manu 5 · Jorge 8 · Ramirazo 8 · Donovan 9 · Alejandro 8 = **38 de 38**.
+
+**Objetivo de personalización** (decisión 33): que la IA se adapte a cada usuario por capas, de menos a más: memoria de preferencias, sus documentos, sugerencias del uso y, como experimento opcional, reentrenamiento ligero local. Todo en el equipo, visible y borrable.
 
 ## Lo que no es una tarea del roadmap (y también tiene dueño)
 

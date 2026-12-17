@@ -1,19 +1,90 @@
-# tools/ — catálogo de herramientas del agente
+# tools/ — catálogo cerrado de herramientas del agente
 
-Vacío por ahora: las primeras herramientas llegan en la fase 3. Cada herramienta será un directorio con:
+El asistente **solo** puede actuar a través de estas herramientas: el modelo elige una y sus
+argumentos, el agente lo valida contra el manifiesto y el ejecutor la aplica con permisos y
+deshacer. No hay herramienta para "ejecutar un comando" (principio 3). Formato definido en
+la decisión 38; código en [core/soia_core/](../core/soia_core/).
 
-| Archivo | Contenido |
-|---|---|
-| `manifest.toml` | Nombre, descripción (en español, es lo que ve el modelo), esquema de argumentos, permiso requerido, si cambia el sistema y cómo se deshace. |
-| `tool.py` | Implementación: `plan()` (qué va a hacer, sin efectos), `apply()`, `undo()`. |
-| `test_tool.py` | Pruebas, incluida la de `undo()`. |
+## Una herramienta = una carpeta
 
-Niveles de permiso previstos (por decidir en la fase 3):
+```
+tools/
+  disk_usage/
+    manifest.toml     # qué es, qué argumentos acepta, qué permiso pide, cómo se deshace
+    tool.py           # plan(), apply(), undo()
+    test_tool.py      # pruebas, incluida la del deshacer
+```
 
-- `leer` — solo consulta (p. ej. espacio en disco, estado de actualizaciones). Sin confirmación.
-- `usuario` — cambia la configuración del usuario (p. ej. tema, fondo). Reversible, confirmación ligera.
-- `sistema` — cambia el sistema (p. ej. instalar un Flatpak, programar una actualización).
-  Siempre con confirmación explícita y punto de restauración.
+### `manifest.toml`
 
-Lo que **no** entra en el catálogo: herramientas genéricas tipo "ejecutar comando",
-"ejecutar script", "editar archivo arbitrario" o cualquier cosa sin `undo()`.
+```toml
+nombre = "disk_usage"              # id en inglés: minúsculas, cifras y guiones bajos
+descripcion = "Muestra el espacio libre de cada disco."   # en español: la lee el modelo
+permiso = "leer"                   # leer | usuario | sistema
+reversible = true                  # false solo con permiso «sistema» y un «aviso»
+red = false                        # true si necesita red (la usa el ejecutor, no el agente)
+deshacer = "No cambia nada."       # cómo se deshace, en palabras (se enseña al usuario)
+# aviso = "…"                      # obligatorio si reversible = false: qué se pierde
+
+[argumentos.ruta]
+tipo = "texto"                     # texto | entero | numero | booleano
+descripcion = "Carpeta a medir."   # la lee el modelo
+obligatorio = false
+# opciones = ["a", "b"]            # valores permitidos
+# minimo = 0 / maximo = 100        # entero o numero
+# max_longitud = 200               # texto (nunca más de 2000)
+```
+
+### `tool.py`
+
+```python
+from collections.abc import Mapping
+from soia_core.tool import Outcome, Plan
+
+def plan(args: Mapping[str, object]) -> Plan:
+    """Qué va a hacer, SIN efectos. Es lo que se enseña para confirmar."""
+    return Plan(summary="Cambiar el tema a oscuro.", changes=("Tema: Breeze oscuro",))
+
+def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
+    """Lo hace. Si cambia algo, guarda ANTES el estado anterior y lo devuelve."""
+    return Outcome(result={...}, undo_data={...})
+
+def undo(undo_data: Mapping[str, object]) -> None:
+    """Deshace un apply() con los datos que devolvió."""
+```
+
+Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
+[core/tests/fixtures/buenas/](../core/tests/fixtures/buenas/).
+
+## Niveles de permiso (decisión 38)
+
+| Permiso | Para qué | Confirmación | Antes de actuar |
+|---|---|---|---|
+| `leer` | Solo consulta (espacio en disco, qué consume memoria…) | No | — |
+| `usuario` | Cambia la configuración del usuario (tema, fondo…) | Sí | Guarda lo necesario para deshacer |
+| `sistema` | Cambia el sistema (instalar un Flatpak, energía…) | Sí, explícita | Punto de restauración |
+
+- Todo lo que cambia algo debe ser **reversible** (`undo_data` en `apply()`); el agente lo
+  comprueba. Lo irreversible solo se admite con permiso `sistema` y un `aviso` de qué se
+  pierde, que se enseña siempre antes de confirmar.
+- Lo que el modelo contesta se lee como **datos** (JSON) y se valida contra el manifiesto:
+  argumentos desconocidos, tipos o valores fuera de rango, herramientas que no existen…
+  se rechazan sin ejecutar nada.
+
+## Lo que nunca entra en el catálogo
+
+Lo comprueba `python -m soia_core comprobar` (y el CI, workflow «Agente y herramientas»):
+
+- Cambiar el origen del sistema o la confianza en las firmas: `bootc switch`/`rebase`,
+  `rpm-ostree rebase`, `policy.json`, `registries.d`, `/etc/pki/containers` (decisión 24).
+- Ejecutar a través de un shell (`shell=True`, `os.system`) o ejecutar texto como código
+  (`eval`, `exec`).
+- Herramientas genéricas tipo "ejecutar comando", "ejecutar script" o "editar un archivo
+  cualquiera", o cualquier cosa sin `undo()`.
+
+## Comprobar
+
+```bash
+just core-test                          # lint, tipos, pruebas y validación del catálogo
+cd core && python3 -m soia_core esquema # el JSON Schema que restringe al modelo
+```
