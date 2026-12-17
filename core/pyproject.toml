@@ -1,0 +1,34 @@
+[project]
+name = "soia-core"
+version = "0.1.0"
+description = "Agente de S.O.I.A.: catálogo cerrado de herramientas, validación y (más adelante) el daemon."
+readme = "README.md"
+license = "Apache-2.0"
+# Sin dependencias en tiempo de ejecución: solo la biblioteca estándar del Python de la imagen.
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "TID"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Principio 2: core/ no habla con la red. La comunicación con llama.cpp será por socket Unix.
+"requests".msg = "core/ no usa librerías de red (principio 2)."
+"httpx".msg = "core/ no usa librerías de red (principio 2)."
+"aiohttp".msg = "core/ no usa librerías de red (principio 2)."
+"urllib3".msg = "core/ no usa librerías de red (principio 2)."
+"urllib.request".msg = "core/ no usa librerías de red (principio 2)."
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["soia_core", "tests"]
+exclude = ["tests/fixtures/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

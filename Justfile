@@ -118,6 +118,10 @@ buzon persona:
     @echo "== Tareas de {{ persona }} (etiqueta «persona: {{ lowercase(persona) }}»)"
     gh issue list --state open --label "persona: {{ lowercase(persona) }}"
 
+# Agente y catálogo de herramientas: lint, tipos, pruebas y validación del catálogo de tools/
+core-test:
+    cd core && ruff check . && ruff format --check . && mypy && python3 -m pytest && python3 -m soia_core comprobar
+
 # Validar progress/roadmap.yml
 progress-check:
     cd progress && python3 -m soia_progress check
