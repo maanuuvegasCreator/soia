@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from .catalog import Call, Catalog
 from .history import History, HistoryError
 from .manifest import Permission
-from .tool import Plan, ToolError, check_outcome
+from .tool import TOOL_FAILURES, Plan, check_outcome
 
 PROPOSAL_TTL = 15 * 60  # segundos que dura una propuesta sin confirmar
 MAX_PROPOSALS = 20
@@ -95,7 +95,7 @@ class Executor:
         arguments = proposal.call.arguments
         try:
             plan = tool.plan(arguments)  # instantánea del estado de ahora mismo
-        except (ToolError, OSError, ValueError) as exc:
+        except TOOL_FAILURES as exc:
             raise ExecutorError(f"No se puede preparar el cambio: {exc}") from exc
         try:
             entry = self.history.start(
@@ -115,10 +115,11 @@ class Executor:
             ) from exc
         try:
             outcome = check_outcome(tool, tool.apply(arguments, plan), plan)
-        except (ToolError, OSError, ValueError) as exc:
+        except TOOL_FAILURES as exc:
             self.history.fail(entry.id, str(exc))
             raise ExecutorError(
-                f"El cambio ha fallado: {exc}. Está en el historial por si hay que deshacerlo."
+                f"El cambio ha fallado: {str(exc).rstrip('.')}. Está en el historial por si "
+                "hay que deshacerlo."
             ) from exc
         done = self.history.finish(entry.id, outcome.result, outcome.undo_data)
         return done.public()
@@ -135,6 +136,6 @@ class Executor:
             raise ExecutorError(f"La herramienta {entry.herramienta} ya no está en el sistema.")
         try:
             tool.undo(entry.datos_deshacer)
-        except (ToolError, OSError, ValueError) as exc:
+        except TOOL_FAILURES as exc:
             raise ExecutorError(f"No se ha podido deshacer: {exc}") from exc
         return self.history.mark_undone(entry.id).public()

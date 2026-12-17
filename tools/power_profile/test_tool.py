@@ -63,3 +63,15 @@ def test_without_service_it_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
         module.plan({"perfil": "ahorro"})
     with pytest.raises(ValueError):
         module.set_profile("turbo")
+
+
+def test_refusal_is_explained(monkeypatch: pytest.MonkeyPatch) -> None:
+    bus = FakeBus("balanced")
+    module = _module(monkeypatch, bus)
+
+    def refuse(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        raise subprocess.CalledProcessError(1, command, "", "Failed to set property: Unauthorized")
+
+    monkeypatch.setattr(module.subprocess, "run", refuse)
+    with pytest.raises(ValueError, match="Unauthorized"):
+        module.set_profile("power-saver")

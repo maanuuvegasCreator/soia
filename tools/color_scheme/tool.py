@@ -41,7 +41,13 @@ def current_scheme() -> str:
 def apply_scheme(name: str) -> None:
     if not SCHEME_NAME.match(name):
         raise ValueError(f"nombre de esquema de colores no válido: {name!r}")
-    subprocess.run([APPLY, name], check=True, capture_output=True, timeout=30)
+    # «offscreen»: no necesita la pantalla de la sesión (el agente es un servicio); escribe
+    # la configuración y avisa por D-Bus a la sesión de Plasma, que cambia los colores.
+    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen"}
+    try:
+        subprocess.run([APPLY, name], check=True, capture_output=True, timeout=30, env=env)
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"KDE no ha podido aplicar el esquema de colores {name}") from exc
 
 
 def plan(args: Mapping[str, object]) -> Plan:

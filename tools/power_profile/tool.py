@@ -45,7 +45,14 @@ def current_profile() -> str:
 def set_profile(profile: str) -> None:
     if profile not in NAMES:
         raise ValueError(f"perfil de energía no válido: {profile!r}")
-    _busctl("set-property", SERVICE, OBJECT, SERVICE, "ActiveProfile", "s", profile)
+    try:
+        _busctl("set-property", SERVICE, OBJECT, SERVICE, "ActiveProfile", "s", profile)
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or "").strip().rsplit(":", 1)[-1].strip() or "sin detalle"
+        raise ValueError(
+            "el sistema no ha dejado cambiar el perfil de energía "
+            f"({detail}; solo se permite desde la sesión del escritorio)"
+        ) from exc
 
 
 def plan(args: Mapping[str, object]) -> Plan:

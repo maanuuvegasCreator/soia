@@ -85,11 +85,11 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: en_curso, nota: "La lleva la IA de Manu (issue #7).", responsable: Ramirazo, suplente: Jorge}
+      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: hecho, fecha: 2026-12-17, nota: "Probado en VM con Qwen3-4B (informe docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Ramirazo, suplente: Jorge}
       - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: hecho, fecha: 2026-12-17, nota: "core/soia_core/hardware.py y python -m soia_core hardware (JSON sin identificadores); 42 pruebas pasadas en SOIA (Python 3.15). Se instala en la imagen con f3-daemon-agente.", responsable: Jorge, suplente: Ramirazo}
       - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: hecho, fecha: 2026-12-17, nota: "Niveles Qwen3 (1.7B, 4B, 8B, 14B solo con GPU) en /usr/share/soia/modelos.toml y python -m soia_core modelo; 13 pruebas.", responsable: Ramirazo, suplente: Jorge, depende: [f2-detector-hardware]}
-      - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: en_curso, responsable: Ramirazo, suplente: Jorge, nota: "La lleva la IA de Manu. Escrito (soia-modelos, modelos.yml); falta publicar los modelos y probarlo en VM."}
-      - {id: f2-app-chat, titulo: "Aplicación de chat", estado: en_curso, nota: "La lleva la IA de Manu: apps/asistente (Qt 6 + Kirigami, Meta+I). Falta compilarla en CI y probarla en VM.", responsable: Alejandro, suplente: Donovan, depende: [f2-llamacpp-servicio]}
+      - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: hecho, fecha: 2026-12-17, responsable: Ramirazo, suplente: Jorge, nota: "Probado en VM: modelo firmado y verificado, 2,5 GB en 1 min 41 s (docs/pruebas/2026-12-17-ia-local-en-vm.md)."}
+      - {id: f2-app-chat, titulo: "Aplicación de chat", estado: en_curso, nota: "La lleva la IA de Manu: apps/asistente (Qt 6 + Kirigami, Meta+I). Compila y su interfaz carga en CI; falta usarla en una sesión gráfica.", responsable: Alejandro, suplente: Donovan, depende: [f2-llamacpp-servicio]}
       - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: en_curso, nota: "La lleva la IA de Manu. Activación por socket (decisión 39), probada en VM con unidades en /etc: 8 s en frío, se descarga sola sin uso. Falta probarla con la imagen publicada.", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
       - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-llamacpp-servicio, f2-detector-hardware, f2-selector-modelo, f2-descargador-modelos, f2-app-chat, f2-carga-bajo-demanda]}
 
@@ -99,12 +99,12 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: en_curso, nota: "La lleva la IA de Manu (issue #14): código y pruebas hechos; falta probarlo en la VM con un modelo real.", responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
+      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: hecho, fecha: 2026-12-17, nota: "Probado en VM con Qwen3-4B (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
       - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: hecho, fecha: 2026-12-17, nota: "core/soia_core: manifiesto, permisos, plan/apply/undo, JSON Schema para el modelo y validación de su respuesta; 38 pruebas y CI propio. Niveles de permiso pendientes de que Manu los confirme (decisión 38).", responsable: Donovan, suplente: Alejandro}
-      - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: en_curso, nota: "La lleva la IA de Manu.", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas, f2-detector-hardware]}
-      - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: en_curso, nota: "La lleva la IA de Manu.", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas]}
-      - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: en_curso, nota: "La lleva la IA de Manu.", responsable: Donovan, suplente: Alejandro, depende: [f3-formato-herramientas]}
-      - {id: f3-caso-lento, titulo: "Caso «¿por qué va lento?» funcionando", estado: pendiente, responsable: Donovan, suplente: Manu, depende: [f3-daemon-agente, f3-herramienta-hardware, f3-herramienta-rendimiento, f3-herramienta-disco, f2-app-chat]}
+      - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: hecho, fecha: 2026-12-17, nota: "Probada en VM con el modelo real (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas, f2-detector-hardware]}
+      - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: hecho, fecha: 2026-12-17, nota: "Probada en VM con el modelo real (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas]}
+      - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: hecho, fecha: 2026-12-17, nota: "Probada en VM con el modelo real (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Alejandro, depende: [f3-formato-herramientas]}
+      - {id: f3-caso-lento, titulo: "Caso «¿por qué va lento?» funcionando", estado: hecho, fecha: 2026-12-17, nota: "Funciona en VM con Qwen3-4B: consulta system_load y explica la causa con datos reales (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Manu, depende: [f3-daemon-agente, f3-herramienta-hardware, f3-herramienta-rendimiento, f3-herramienta-disco, f2-app-chat]}
 
   - id: f4
     nombre: "Agente con acciones"
@@ -112,15 +112,15 @@ fases:
     peso: 20
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: en_curso, nota: "La lleva la IA de Manu: core/soia_core/executor.py (decisión 40), con pruebas. Falta probarlo en VM con una herramienta real.", responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
-      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: en_curso, nota: "La lleva la IA de Manu: confirmar, cancelar y deshacer por el protocolo del agente, con pruebas. Falta la interfaz y probarlo en VM.", responsable: Donovan, suplente: Alejandro, depende: [f4-motor-permisos, f4-snapshot]}
+      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: en_curso, nota: "La lleva la IA de Manu (decisión 40). Probado en VM con el modelo real y el código de #58: propone sin cambiar nada y solo aplica al confirmar.", responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
+      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: en_curso, nota: "La lleva la IA de Manu. Probado en VM con el código de #58: modo oscuro confirmado y deshecho. Falta que #58 llegue a la imagen.", responsable: Donovan, suplente: Alejandro, depende: [f4-motor-permisos, f4-snapshot]}
       - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: en_curso, nota: "La lleva la IA de Manu. Hecho para cambios de usuario (Plan.undo_data, guardado antes de apply). Falta el punto de restauración para el nivel sistema.", responsable: Jorge, suplente: Donovan}
       - {id: f4-historial, titulo: "Historial de acciones visible", estado: en_curso, nota: "La lleva la IA de Manu: historial en core (0600, borrable) y página Historial en el Asistente con Deshacer. Falta compilar y probar en VM.", responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo, f2-app-chat]}
-      - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: en_curso, nota: "La lleva la IA de Manu: tools/color_scheme (claro/oscuro, con deshacer y pruebas). Falta probarla en VM.", responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
-      - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: en_curso, nota: "La lleva la IA de Manu: tools/power_profile (ahorro/equilibrado/rendimiento por D-Bus, con deshacer y pruebas). Falta probarla en VM.", responsable: Alejandro, suplente: Jorge, depende: [f4-plan-apply-undo]}
+      - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: en_curso, nota: "La lleva la IA de Manu: tools/color_scheme. Probada en VM con el código de #58 (confirmar y deshacer).", responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
+      - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: en_curso, nota: "La lleva la IA de Manu: tools/power_profile. En VM, polkit la rechaza desde SSH (sesión remota); falta probarla en la sesión del escritorio.", responsable: Alejandro, suplente: Jorge, depende: [f4-plan-apply-undo]}
       - {id: f4-flatpak, titulo: "Instalar aplicaciones Flatpak", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
       - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: en_curso, nota: "La lleva la IA de Manu: soia-ia apagar|encender (decisión 41). Falta probarlo en VM.", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio, f3-daemon-agente]}
-      - {id: f4-memoria-preferencias, titulo: "Memoria de preferencias del usuario (local, visible y borrable)", estado: en_curso, nota: "La lleva la IA de Manu: core/soia_core/memory.py, herramienta remember_preference (con confirmación y deshacer) y página «Lo que recuerdo» en el Asistente. Falta probarlo en VM con un modelo real.", responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
+      - {id: f4-memoria-preferencias, titulo: "Memoria de preferencias del usuario (local, visible y borrable)", estado: en_curso, nota: "La lleva la IA de Manu: memory.py, remember_preference y la página «Lo que recuerdo». Probada en VM con el código de #58; falta la app en sesión gráfica.", responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
 
   - id: f5
     nombre: "Optimización de hardware"

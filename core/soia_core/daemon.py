@@ -115,7 +115,10 @@ if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay soc
             if not line:
                 return
             with self.server.lock:  # una petición al modelo cada vez
-                reply = answer(self.server.agent, line)
+                try:
+                    reply = answer(self.server.agent, line)
+                except Exception as exc:  # la interfaz siempre recibe una respuesta
+                    reply = _reply("Algo ha fallado dentro del asistente.", f"error interno: {exc}")
             self.wfile.write((json.dumps(reply, ensure_ascii=False) + "\n").encode("utf-8"))
 
     class _Server(socketserver.ThreadingUnixStreamServer):

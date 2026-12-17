@@ -20,9 +20,25 @@ TIME_LIMIT = 10.0  # segundos como máximo midiendo carpetas
 MIB = 1024 * 1024
 
 
+# En bootc el mismo disco aparece montado en varios sitios (/etc, /sysroot, /var…): se
+# enseña una sola vez, con el nombre que más le dice a la persona.
+PREFERRED = ["/var/home", "/home", "/var", "/", "/sysroot"]
+
+
+def _rank(mountpoint: str) -> int:
+    return PREFERRED.index(mountpoint) if mountpoint in PREFERRED else 10 + len(mountpoint)
+
+
+def describe(mountpoint: str) -> str:
+    if mountpoint.startswith("/boot"):
+        return "arranque del sistema (lo gestiona el propio sistema; no guarda tus archivos)"
+    if mountpoint in PREFERRED:
+        return "tus archivos, tus aplicaciones y los datos del sistema"
+    return "otro disco o partición"
+
+
 def filesystems(mounts: Path = Path("/proc/mounts")) -> list[dict[str, object]]:
-    seen: set[tuple[int, int]] = set()
-    result = []
+    best: dict[tuple[int, int], tuple[str, str, os.statvfs_result]] = {}
     for line in mounts.read_text(encoding="utf-8").splitlines():
         parts = line.split()
         if len(parts) < 3 or parts[2] not in REAL_FS:
@@ -34,15 +50,17 @@ def filesystems(mounts: Path = Path("/proc/mounts")) -> list[dict[str, object]]:
         except OSError:
             continue
         key = (dev, st.f_blocks)
-        if key in seen:  # el mismo sistema de archivos montado en varios sitios (bootc)
-            continue
-        seen.add(key)
+        if key not in best or _rank(mountpoint) < _rank(best[key][0]):
+            best[key] = (mountpoint, parts[2], st)
+    result = []
+    for mountpoint, fstype, st in sorted(best.values(), key=lambda item: _rank(item[0])):
         total = st.f_blocks * st.f_frsize
         free = st.f_bavail * st.f_frsize
         result.append(
             {
                 "punto_de_montaje": mountpoint,
-                "tipo": parts[2],
+                "que_es": describe(mountpoint),
+                "tipo": fstype,
                 "total_mib": total // MIB,
                 "libre_mib": free // MIB,
                 "usado_por_ciento": round(100 * (total - free) / total, 1) if total else 0.0,

@@ -55,6 +55,12 @@ class ToolError(Exception):
     """La herramienta no se puede cargar o su resultado no cumple el contrato."""
 
 
+# Cualquier fallo al ejecutar el código de una herramienta (p. ej. un programa que devuelve
+# error: subprocess.CalledProcessError). Se recoge entero para que el agente siempre responda
+# y el historial nunca se quede a medias sin anotar el fallo.
+TOOL_FAILURES: tuple[type[BaseException], ...] = (Exception,)
+
+
 @dataclass(frozen=True)
 class Tool:
     manifest: Manifest

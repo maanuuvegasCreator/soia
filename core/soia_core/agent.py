@@ -21,7 +21,7 @@ from .history import History
 from .llm import ChatModel, LlmError
 from .manifest import Permission
 from .memory import Memory
-from .tool import ToolError
+from .tool import TOOL_FAILURES
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
@@ -41,8 +41,9 @@ hardware tiene), usa PRIMERO las herramientas de consulta y responde con sus dat
 inventes cifras. Si va lento, mira qué consume más y explica la causa más probable y qué se \
 puede hacer.
 
-Contesta en español, claro y breve. Si una herramienta cambia algo, la persona tendrá que \
-confirmarlo antes; explícale qué va a pasar."""
+Contesta en español, claro y breve: como mucho 3 o 4 frases, sin repetir los datos en \
+bruto. Si una herramienta cambia algo, la persona tendrá que confirmarlo antes; explícale \
+qué va a pasar."""
 
 
 @dataclass(frozen=True)
@@ -169,7 +170,7 @@ class Agent:
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
-                except (ToolError, OSError, ValueError) as exc:
+                except TOOL_FAILURES as exc:
                     return Reply(
                         "No puedo preparar ese cambio ahora mismo.", tuple(actions), error=str(exc)
                     )
@@ -183,7 +184,7 @@ class Agent:
             try:
                 plan = call.tool.plan(call.arguments)
                 outcome = call.tool.apply(call.arguments, plan)
-            except (ToolError, OSError, ValueError) as exc:
+            except TOOL_FAILURES as exc:
                 result: dict[str, object] = {"error": str(exc)}
             else:
                 result = outcome.result

@@ -6,6 +6,7 @@ import dataclasses
 import json
 import os
 import stat
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ from soia_core.daemon import answer
 from soia_core.executor import Executor, ExecutorError
 from soia_core.history import History
 from soia_core.manifest import Permission
+from soia_core.tool import Outcome, Plan
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
 
@@ -148,3 +150,24 @@ def test_malformed_messages_are_rejected(tmp_path: Path) -> None:
     ]
     for message in messages:
         assert send(agent, message)["error"] == "formato no válido"
+
+
+def test_any_tool_failure_is_recorded_and_answered(tmp_path: Path) -> None:
+    import subprocess
+
+    catalog = load_catalog(GOOD)
+    tool = catalog.get("set_greeting")
+    assert tool is not None
+
+    def broken(args: Mapping[str, object], plan: Plan) -> Outcome:
+        raise subprocess.CalledProcessError(134, ["programa"])  # p. ej. sin pantalla
+
+    broken_tool = dataclasses.replace(tool, apply=broken)
+    history = History(tmp_path / "h.json")
+    executor = Executor(catalog, history)
+    arguments: dict[str, object] = {"saludo": "Buenas", "archivo": str(tmp_path / "s.txt")}
+    proposal = executor.propose(Call(broken_tool, arguments), broken_tool.plan(arguments))
+    with pytest.raises(ExecutorError):
+        executor.confirm(proposal.id)
+    [entry] = history.entries()
+    assert entry.estado == "fallo" and entry.can_undo
