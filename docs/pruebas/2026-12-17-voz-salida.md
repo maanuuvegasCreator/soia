@@ -62,8 +62,43 @@ Serena a ×0,35 tiempo real.
   fonemas en inglés); se probó con las sustituciones de misaki y la puntuación devuelta a su
   sitio, y suena bien, pero queda como alternativa.
 
-## 4. Pendiente
+## 4. Cifras y siglas: el texto se pasa a palabras
 
-- Medir Qwen Serena **con GPU** (Vulkan) para fijar el umbral del nivel alto.
-- Publicar los modelos como artefactos firmados (decisión 35) y probar el descargador.
-- Probar el servicio de voz de la imagen y la reproducción en la sesión del usuario.
+Pocket TTS lee mal las cifras y las siglas: «Tienes 3,5 GB libres en el disco y la CPU está al
+87 %. Firefox usa 1.200 MB de RAM.» **no se entendía** (valoración de Ramirazo). El cliente pasa
+el texto a palabras antes de sintetizarlo (`core/soia_core/speech_text.py`, con pruebas):
+«Tienes tres coma cinco gigas libres en el disco y la ce pe u está al ochenta y siete por
+ciento. Firefox usa mil doscientos megas de ram.» Con eso, y con respuestas en Markdown,
+fechas, horas, versiones, rangos y rutas, **se entiende bien** (valoración de Ramirazo).
+
+## 5. Servicio y cliente en la VM
+
+Misma VM, actualizada con `bootc upgrade` a la imagen `sha256:eecfce07…` (con
+`/usr/libexec/soia/llama-server` y `soia-ia-proxyd`). Los archivos de la rama se instalaron en
+sus rutas de la imagen sobre una capa temporal de `/usr` (`bootc usroverlay`), y los modelos
+en `/var/lib/soia/voz/<nivel>/`, como los dejará el descargador. Se probó con un usuario
+normal, sin privilegios, con su sesión de KDE.
+
+| Comprobación | Resultado |
+|---|---|
+| Pruebas de `core/` en Linux (Python 3.15 de la imagen) | 130 pasan, también las del socket Unix |
+| `soia-decir "…"` por los altavoces | Se oye bien. 15,4 s de audio en 18,2 s, contando el arranque del servicio |
+| Aislamiento del servicio en marcha | usuario dinámico `soia-ia-voz`; solo ve la interfaz `lo`; `PrivateNetwork`, `IPAddressDeny` y solo `AF_UNIX` |
+| Primer audio, servicio ya cargado | 0,1-0,4 s (más ~0,1 s de Python y ~0,2 s de `pw-play`) |
+| Primer audio en frío (carga el modelo) | 1,04 s; **0,74-0,78 s** tras comprobar la salud cada 0,1 s en vez de 0,5 s (Pocket carga en 0,26 s) |
+| Memoria de Pocket con `--ctx-size 4096 --parallel 1` | 210-465 MiB |
+| Interruptor de la IA (`/etc/soia/ia-desactivada`) | el socket no se abre y `soia-decir` avisa sin hablar |
+| Nivel alto por el servicio (Qwen Serena, en CPU) | funciona con la referencia de la imagen; 2,6 s de audio en 35 s y 4,5 GiB: solo para GPU |
+
+**VirtualBox:** con la tarjeta de sonido HDA (la que pone por defecto) el sonido de la VM iba
+muchísimo más lento (un WAV de 3 s no acababa en 30 s) y sonaba fatal; el registro de la VM
+mostraba avisos `Scheduling hint … bigger than used period size`. Con **ICH AC97**
+(`VBoxManage modifyvm <vm> --audio-controller ac97`, con la VM apagada) va bien.
+
+## 6. Pendiente
+
+- Medir Qwen Serena **con GPU** (Vulkan) para fijar `memoria_mib` del nivel alto; probar una
+  grabación de referencia más corta, que en cada petición se vuelve a procesar.
+- Publicar los modelos de voz como artefactos firmados (decisión 35) y el descargador (hoy
+  los modelos se colocaron a mano).
+- Que el Asistente lea sus respuestas (y precargue la voz mientras el modelo piensa).
