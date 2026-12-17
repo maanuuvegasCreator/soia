@@ -68,8 +68,17 @@ encender la red.
 Conclusión: la IA funciona entera sin red (motor, agente y herramientas). Falta repetirlo
 con la app Asistente en el escritorio.
 
-## 5. Pendiente
+## 5. Con la imagen publicada de #58 (`sha256:eecfce07…`, promoción #61)
+
+| Prueba | Resultado | Detalle |
+|---|---|---|
+| `soia-ia apagar` | ✅ | Paran `soia-ia.target`, el socket, el motor, el temporizador del descargador y el agente de usuario; el socket desaparece y el agente no arranca aunque se reinicie (condición). Marca en `/etc/soia/ia-desactivada`. |
+| `soia-ia encender` | ✅ | Vuelven el target, el socket, el temporizador y el agente. |
+| Sin administrador | ✅ | Por SSH, `pkexec` no encuentra agente de polkit y no cambia nada. |
+| Disco | ✅ | Ahora informa de `/var` (15 GB libres), `/boot` y `/boot/efi`, sin el error de antes. 150 s. |
+| Modo oscuro | ✅ | Propuesta (nada cambia) → confirmar → `BreezeDark` → deshacer desde el historial → `BreezeLight`. |
+
+## 6. Pendiente
 
 - La **app Asistente** (Meta+I) con sesión gráfica: compila y su interfaz carga sin pantalla en el CI, pero falta usarla en el escritorio (SOIA-pruebas, con usuario y contraseña).
 - `power_profile` desde la sesión del escritorio.
-- `soia-ia apagar|encender` (llega con #58).
