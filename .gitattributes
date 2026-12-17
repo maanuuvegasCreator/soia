@@ -4,3 +4,5 @@
 *.qcow2 binary
 *.iso binary
 *.gguf binary
+*.pdf binary
+*.png binary
