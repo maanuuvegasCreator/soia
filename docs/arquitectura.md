@@ -42,17 +42,35 @@ flowchart TB
 - Esto da la **reversibilidad a nivel de sistema** gratis: cualquier cambio de la imagen
   se deshace arrancando el despliegue anterior.
 
-### 2. Runtime de IA — propuesta (fase 2)
+### 2. Runtime de IA (`image/`) — fase 2, implementado
 
-- `llama-server` (llama.cpp) como servicio systemd, escuchando **solo en un socket Unix**.
-- Aislamiento impuesto por systemd: `PrivateNetwork=yes`, `IPAddressDeny=any`,
-  `RestrictAddressFamilies=AF_UNIX`, `DynamicUser=yes`, `ProtectHome=yes`, `ProtectSystem=strict`.
-  La privacidad se verifica con `systemd-analyze security` y una prueba automática.
-- Modelos Qwen en formato GGUF. **Pendiente de decidir**: ¿van dentro de la imagen
-  (más grande, pero verificados y actualizados con el sistema) o como artefacto aparte
-  (p. ej. Flatpak extension / OCI artifact firmado) que el usuario elige?
-- Selección del modelo según hardware (RAM/VRAM disponibles); aceleración Vulkan como
-  primera opción por ser independiente del fabricante.
+El motor y los modelos van por caminos distintos: **el motor viene en la imagen y el modelo
+se descarga aparte**, firmado y elegido para cada equipo.
+
+- **Motor:** `llama-server` (llama.cpp) compilado al construir la imagen, en una versión
+  fijada, con backend **Vulkan** (AMD, Intel y NVIDIA) y CPU; no se usa el paquete de Fedora
+  (decisión 34). Se instala en `/usr/libexec/soia` y se actualiza con el sistema.
+- **Solo socket Unix y sin red**, impuesto por systemd en `soia-ia-llama.service`:
+  `PrivateNetwork=yes`, `IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`,
+  `DynamicUser=yes`, `ProtectHome=yes`, `ProtectSystem=strict`, entre otras. El binario se
+  compila sin OpenSSL. La prueba de humo comprueba todo ello en la imagen, y en VM se midió
+  con `systemd-analyze security` ([informe](pruebas/2026-12-17-ia-local-en-vm.md)).
+- **Modelos:** Qwen3 en GGUF, en cuatro niveles (1.7B, 4B, 8B y 14B solo con GPU; de 1,8 a
+  9 GB), listados con su SHA256 en `/usr/share/soia/modelos.toml`. **No van dentro de la
+  imagen:** cada nivel se publica en GHCR como artefacto OCI **firmado con nuestra clave**
+  (`modelos.yml`), y `soia-modelos.service` (el sistema, nunca el agente) descarga solo el
+  que cabe en el equipo, 5 minutos después de arrancar, si falta y en redes no medidas.
+  La política de firmas lo rechaza si la firma no es válida, y se comprueba el SHA256 antes
+  de activarlo (decisión 35; conexión documentada en [conexiones.md](conexiones.md)).
+- **Selección según el hardware:** el mayor modelo que cabe en la VRAM de la gráfica
+  dedicada o, si no hay, en la mitad de la RAM (`core/soia_core/models.py`).
+- **Carga bajo demanda:** con el equipo solo arranca el socket; la primera petición arranca
+  el motor y este se para solo tras 10 minutos sin uso, liberando la memoria (decisión 39).
+- **Interruptor:** `soia-ia apagar|encender|estado` desactiva motor, descargador y agente
+  (decisión 41, en curso).
+- **Sin conexión al instalar:** el sistema funciona, pero el asistente no tiene modelo
+  hasta la primera conexión. Incluir el modelo básico en la ISO para ese caso es una
+  opción abierta, sin decidir.
 
 ### 3. Agente (`core/`) — propuesta (fase 3)
 
