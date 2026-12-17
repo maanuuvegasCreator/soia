@@ -85,7 +85,7 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
+      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: en_curso, nota: "La lleva la IA de Manu (issue #7).", responsable: Ramirazo, suplente: Jorge}
       - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: hecho, fecha: 2026-12-17, nota: "core/soia_core/hardware.py y python -m soia_core hardware (JSON sin identificadores); 42 pruebas pasadas en SOIA (Python 3.15). Se instala en la imagen con f3-daemon-agente.", responsable: Jorge, suplente: Ramirazo}
       - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: pendiente, responsable: Ramirazo, suplente: Jorge, depende: [f2-detector-hardware]}
       - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
