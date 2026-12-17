@@ -90,8 +90,8 @@ fases:
       - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: hecho, fecha: 2026-12-17, nota: "Niveles Qwen3 (1.7B, 4B, 8B, 14B solo con GPU) en /usr/share/soia/modelos.toml y python -m soia_core modelo; 13 pruebas.", responsable: Ramirazo, suplente: Jorge, depende: [f2-detector-hardware]}
       - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: hecho, fecha: 2026-12-17, responsable: Ramirazo, suplente: Jorge, nota: "Probado en VM: modelo firmado y verificado, 2,5 GB en 1 min 41 s (docs/pruebas/2026-12-17-ia-local-en-vm.md)."}
       - {id: f2-app-chat, titulo: "Aplicación de chat", estado: en_curso, nota: "La lleva la IA de Manu: apps/asistente (Qt 6 + Kirigami, Meta+I). Compila y su interfaz carga en CI; falta usarla en una sesión gráfica.", responsable: Alejandro, suplente: Donovan, depende: [f2-llamacpp-servicio]}
-      - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: en_curso, nota: "La lleva la IA de Manu. Activación por socket (decisión 39), probada en VM con unidades en /etc: 8 s en frío, se descarga sola sin uso. Falta probarla con la imagen publicada.", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
-      - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-llamacpp-servicio, f2-detector-hardware, f2-selector-modelo, f2-descargador-modelos, f2-app-chat, f2-carga-bajo-demanda]}
+      - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: hecho, fecha: 2026-12-17, nota: "Activación por socket (decisión 39), probada en VM con la imagen publicada: carga en 5,5 s y se descarga sola tras 10 min sin uso (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
+      - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: en_curso, nota: "Superada en VM con el agente por línea de órdenes y la red apagada (docs/pruebas/2026-12-17-ia-local-en-vm.md); falta repetirla con la app Asistente.", responsable: Manu, suplente: Jorge, depende: [f2-llamacpp-servicio, f2-detector-hardware, f2-selector-modelo, f2-descargador-modelos, f2-app-chat, f2-carga-bajo-demanda]}
 
   - id: f3
     nombre: "Agente de solo lectura"
@@ -128,10 +128,10 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
-      - {id: f5-zram, titulo: "zram", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
+      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: en_curso, nota: "La lleva la IA de Manu (decisión 42): soia-perfil.service y perfil ligero con valores de KDE en /run. Probado con pruebas unitarias; falta probarlo en VM.", responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
+      - {id: f5-zram, titulo: "zram", estado: en_curso, nota: "La lleva la IA de Manu: zstd, swappiness 180 y page-cluster 0 (docs/hardware.md). Falta probarlo en VM.", responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
       - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
-      - {id: f5-modos, titulo: "Modo juego y modo batería", estado: pendiente, responsable: Jorge, suplente: Alejandro, depende: [f5-perfiles]}
+      - {id: f5-modos, titulo: "Modo juego y modo batería", estado: en_curso, nota: "La lleva la IA de Manu: herramienta device_mode (energía + Baloo en pausa, reversible). Pruebas unitarias hechas; falta probarla en el escritorio.", responsable: Jorge, suplente: Alejandro, depende: [f5-perfiles]}
       - {id: f5-medicion-pc-antiguo, titulo: "Medición antes y después en un PC antiguo real", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f5-perfiles, f5-zram, f5-modos]}
 
   - id: f6

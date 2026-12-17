@@ -1,0 +1,11 @@
+nombre = "device_mode"
+descripcion = "Pone el equipo en modo juego (todo el rendimiento y sin indexar archivos en segundo plano) o en modo batería (gasta lo mínimo y sin indexar archivos). Úsala cuando la persona vaya a jugar o necesite que la batería dure más."
+permiso = "usuario"
+reversible = true
+deshacer = "Se vuelven a poner el perfil de energía y la indexación de archivos como estaban antes."
+
+[argumentos.modo]
+tipo = "texto"
+descripcion = "Modo que se quiere."
+obligatorio = true
+opciones = ["juego", "bateria"]
