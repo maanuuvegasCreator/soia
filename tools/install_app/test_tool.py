@@ -20,7 +20,13 @@ class FakeInstaller:
         action, app = message["accion"], message.get("id")
         if action == "buscar":
             if "gimp" in str(message["texto"]).lower():
-                return {"resultados": [{"id": "org.gimp.GIMP", "nombre": "GIMP", "resumen": "x"}]}
+                # Un complemento (no es una aplicación: no tiene ficha) delante de GIMP.
+                return {
+                    "resultados": [
+                        {"id": "org.gimp.GIMP.Plugin.Fourier", "nombre": "Fourier"},
+                        {"id": "org.gimp.GIMP", "nombre": "GIMP", "resumen": "x"},
+                    ]
+                }
             return {"resultados": []}
         if app != "org.gimp.GIMP":
             raise InstallerError(f"No hay ninguna aplicación «{app}» en Flathub.")

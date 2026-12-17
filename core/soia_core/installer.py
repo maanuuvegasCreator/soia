@@ -48,7 +48,7 @@ class InstallerError(Exception):
 
 
 def _run(command: Sequence[str], timeout: float) -> subprocess.CompletedProcess[str]:
-    # En inglés: se leen las etiquetas de `flatpak remote-info` («Version:», «Download:»).
+    # En inglés: se leen las etiquetas de `flatpak remote-info` («Version:», «Download Size:»).
     env = dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="")
     return subprocess.run(
         list(command), capture_output=True, text=True, timeout=timeout, check=False, env=env
@@ -94,7 +94,7 @@ class Flatpak:
             "id": app_id,
             "nombre": _title(done.stdout) or app_id,
             "version": fields.get("Version", ""),
-            "descarga": fields.get("Download", ""),
+            "descarga": fields.get("Download Size", ""),
             "instalada": self.installed(app_id),
         }
 
@@ -114,16 +114,23 @@ class Flatpak:
             [FLATPAK, "search", "--columns=application,name,description,remotes", "--", words],
             QUERY_TIMEOUT,
         )
-        found: list[dict[str, str]] = []
+        found: dict[str, dict[str, str]] = {}  # sin repetidos (flatpak repite algunas)
         for line in done.stdout.splitlines():
             cells = line.split("\t")
             if len(cells) < 4 or REMOTE not in cells[3].split(","):
                 continue
-            if APP_ID.match(cells[0]):
-                found.append({"id": cells[0], "nombre": cells[1], "resumen": cells[2]})
-            if len(found) == SEARCH_LIMIT:
-                break
-        return found
+            if APP_ID.match(cells[0]) and cells[0] not in found:
+                found[cells[0]] = {"id": cells[0], "nombre": cells[1], "resumen": cells[2]}
+        # Primero lo que se llama justo así: «gimp» → org.gimp.GIMP (por delante de su manual
+        # y sus complementos, que flatpak lista antes) o la aplicación cuyo nombre es ese.
+        wanted = words.casefold()
+
+        def rank(app: dict[str, str]) -> int:
+            if app["id"].rsplit(".", 1)[-1].casefold() == wanted:
+                return 0
+            return 1 if app["nombre"].casefold() == wanted else 2
+
+        return sorted(found.values(), key=rank)[:SEARCH_LIMIT]
 
     def install(self, app_id: str) -> dict[str, object]:
         if self.installed(app_id):
@@ -153,7 +160,7 @@ def _fields(text: str) -> dict[str, str]:
     fields: dict[str, str] = {}
     for line in text.splitlines():
         key, sep, value = line.strip().partition(":")
-        if sep and key and " " not in key:
+        if sep and key and key.replace(" ", "").isalpha():
             fields[key] = value.strip()
     return fields
 

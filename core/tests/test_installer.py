@@ -15,12 +15,17 @@ import pytest
 from soia_core import installer
 from soia_core.installer import Flatpak, InstallerError, handle, start_time, valid_id
 
+# Salida real de `flatpak remote-info` 1.18 (en C.UTF-8), recortada.
 REMOTE_INFO = """GNU Image Manipulation Program - Create images and edit photographs
 
-          ID: org.gimp.GIMP
-         Ref: app/org.gimp.GIMP/x86_64/stable
-     Version: 2.10.38
-    Download: 145.9 MB
+            ID: org.gimp.GIMP
+           Ref: app/org.gimp.GIMP/x86_64/stable
+          Arch: x86_64
+       Version: 2.10.38
+ Download Size: 145.9 MB
+Installed Size: 412.0 MB
+       Runtime: org.gnome.Platform/x86_64/46
+          Date: 2026-10-12 11:33:26 +0000
 """
 
 
@@ -51,8 +56,14 @@ class FakeSystem:
         if verb == "remote-info":
             return out(0, REMOTE_INFO) if app == "org.gimp.GIMP" else out(1)
         if verb == "search":
+            # Como flatpak de verdad: el manual primero, complementos repetidos, otros remotos.
             return out(
-                0, "org.gimp.GIMP\tGIMP\tEditor de imágenes\tflathub\nfoo.bar.Baz\tBaz\tx\tfedora\n"
+                0,
+                "org.gimp.GIMP.Manual\tGIMP User Manual\tManual\tflathub\n"
+                "org.gimp.GIMP\tGIMP\tEditor de imágenes\tflathub\n"
+                "org.gimp.GIMP.Plugin.Fourier\tFourier\tx\tflathub\n"
+                "org.gimp.GIMP.Plugin.Fourier\tFourier\tx\tflathub\n"
+                "foo.bar.Baz\tBaz\tx\tfedora\n",
             )
         if verb == "update":
             return out(0)
@@ -117,7 +128,11 @@ def test_search_only_returns_flathub_apps() -> None:
     system = FakeSystem()
     found = handle({"accion": "buscar", "texto": "gimp"}, 1, 1000, Flatpak(run=system.run))
     assert found == {
-        "resultados": [{"id": "org.gimp.GIMP", "nombre": "GIMP", "resumen": "Editor de imágenes"}]
+        "resultados": [
+            {"id": "org.gimp.GIMP", "nombre": "GIMP", "resumen": "Editor de imágenes"},
+            {"id": "org.gimp.GIMP.Manual", "nombre": "GIMP User Manual", "resumen": "Manual"},
+            {"id": "org.gimp.GIMP.Plugin.Fourier", "nombre": "Fourier", "resumen": "x"},
+        ]
     }
 
 

@@ -31,14 +31,16 @@ def _find(text: str) -> dict[str, object]:
         except InstallerError:
             text = text.rsplit(".", 1)[-1]  # p. ej. org.gimp.Gimp mal escrito → «Gimp»
     found = request({"accion": "buscar", "texto": text}).get("resultados")
-    if not isinstance(found, list) or not found:
-        raise ValueError(f"no encuentro «{text}» en Flathub")
-    wanted = text.casefold()
-    best = next(
-        (r for r in found if isinstance(r, dict) and str(r.get("nombre", "")).casefold() == wanted),
-        found[0],
-    )
-    return request({"accion": "info", "id": str(best["id"])})
+    # El instalador ya los ordena (primero lo que se llama justo así). Los manuales y los
+    # complementos salen en la búsqueda pero no son aplicaciones: su ficha no existe y se
+    # pasa al siguiente.
+    for result in found if isinstance(found, list) else []:
+        if isinstance(result, dict):
+            try:
+                return request({"accion": "info", "id": str(result.get("id"))})
+            except InstallerError:
+                continue
+    raise ValueError(f"no encuentro «{text}» en Flathub")
 
 
 def plan(args: Mapping[str, object]) -> Plan:
@@ -57,7 +59,9 @@ def plan(args: Mapping[str, object]) -> Plan:
         if app.get("version"):
             details.append(f"Versión: {app['version']}")
         if app.get("descarga"):
-            details.append(f"Descarga: {app['descarga']} (necesita internet)")
+            details.append(
+                f"Descarga: {app['descarga']}, más sus componentes si faltan (necesita internet)"
+            )
         changes = tuple(details)
     return Plan(
         summary=f"Instalar «{name}».",
