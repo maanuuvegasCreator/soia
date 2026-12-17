@@ -38,7 +38,7 @@ sin red y con un usuario sin privilegios. Lee el hardware (el mismo detector que
 |---|---|---|
 | `ligero` | Menos de 6 GiB de RAM, o 2 núcleos lógicos o menos | Animaciones a la mitad de duración, sin desenfoque ni transparencias de KWin, y Baloo indexa solo los nombres de archivo (no el contenido). |
 | `equilibrado` | El resto | Nada. |
-| `potente` | 15 GiB o más y 8 núcleos lógicos o más | Nada (de momento; lo usarán los modos de `f5-modos`). |
+| `potente` | 15 GiB o más y 8 núcleos lógicos o más | Nada (de momento). |
 
 Cómo se aplica sin pisar al usuario: el servicio deja los valores en
 `/run/soia-perfil/xdg/` (memoria, se borra al apagar) y
@@ -58,8 +58,22 @@ echo ninguno | sudo tee /etc/soia/perfil   # no aplicar ningún perfil
 sudo rm /etc/soia/perfil                     # volver a la detección automática
 ```
 
+## Modo juego y modo batería · `f5-modos`
+
+Se piden al asistente («voy a jugar», «necesito que dure la batería»). Es la herramienta
+`device_mode` del catálogo: el asistente lo propone, se aplica al confirmar y se puede
+deshacer desde el historial.
+
+| Modo | Perfil de energía | Indexación de archivos (Baloo) |
+|---|---|---|
+| Juego | rendimiento | en pausa |
+| Batería | ahorro | en pausa |
+
+Deshacer vuelve a poner el perfil de antes y reanuda Baloo **solo si estaba en marcha**
+(si la persona lo tenía en pausa, se respeta). El perfil de energía solo se puede cambiar
+desde la sesión del escritorio (polkit), igual que con el applet de batería de KDE.
+
 ## Pendiente
 
 - `f5-drivers-gpu`: controladores de GPU (NVIDIA) según lo detectado.
-- `f5-modos`: modo juego y modo batería (herramientas del asistente, reversibles).
 - `f5-medicion-pc-antiguo`: medir antes y después en un PC antiguo real.
