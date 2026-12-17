@@ -90,6 +90,11 @@ check() {
     check "Servicio de IA: solo socket Unix y sin interfaz web" 'u=/usr/lib/systemd/system/soia-ia-llama.service; grep -q -- "--host /run/soia-ia/llama.sock" "$u" && grep -q -- "--no-webui" "$u"'
     check "Servicio de IA habilitado (arranca si hay modelo)" '[ "$(systemctl is-enabled soia-ia-llama.service 2>/dev/null)" = enabled ]'
     check "Carpeta de modelos (tmpfiles)" 'grep -q "/var/lib/soia/modelos" /usr/lib/tmpfiles.d/soia-ia.conf'
+    check "Descargador de modelos instalado (skopeo y jq presentes)" 'test -x /usr/libexec/soia/soia-modelos && command -v skopeo && command -v jq'
+    check "Descargador: timer habilitado" '[ "$(systemctl is-enabled soia-modelos.timer 2>/dev/null)" = enabled ]'
+    check "Descargador: sin red espera y reintenta" 'u=/usr/lib/systemd/system/soia-modelos.service; grep -q "^ExecStartPre=.*State.*-ge 70" "$u" && grep -q "^ExecCondition=.*-lt 70" "$u" && grep -qx "Restart=on-failure" "$u"'
+    check "Descargador: verifica la firma (sin --insecure-policy) y el SHA256" 'f=/usr/libexec/soia/soia-modelos; ! grep -q -- "--insecure-policy" "$f" && grep -q "sha256sum -c" "$f"'
+    check "Descargador: el selector responde con el catálogo de la imagen" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core modelo | jq -e ".motivo | type == \"string\""'
 
     echo "== Agente de IA"
     check "Agente instalado: el catálogo carga con el Python de la imagen" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar'

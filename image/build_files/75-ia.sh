@@ -28,7 +28,9 @@ fi
 install -d -m 0755 /usr/lib/tmpfiles.d
 printf 'd /var/lib/soia/modelos 0755 root root -\n' > /usr/lib/tmpfiles.d/soia-ia.conf
 
-systemctl enable soia-ia-llama.service
+chmod 0755 /usr/libexec/soia/soia-modelos
+command -v skopeo jq
+systemctl enable soia-ia-llama.service soia-modelos.timer
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
 

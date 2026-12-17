@@ -33,6 +33,8 @@ proceso  DiscoverNotifie                    # DiscoverNotifier (truncado)
 red      flatpak-add-fedora-repos.service   # versión de ublue: añade Flathub
 red      soia-flatpak-preinstall.timer      # aplicaciones que vienen con el sistema
 red      soia-flatpak-preinstall.service
+red      soia-modelos.timer                 # modelo de IA del equipo (solo si falta)
+red      soia-modelos.service
 
 # --- Red básica ----------------------------------------------------------------------
 red      NetworkManager.service

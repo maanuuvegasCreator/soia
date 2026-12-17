@@ -90,6 +90,12 @@ Registro: `journalctl -u rpm-ostreed-automatic.service -u soia-flatpak-actualiza
 | Alta de repositorios Flatpak | `flatpak-add-fedora-repos.service` (contenido sustituido por ublue) | Ninguna: usa el archivo local `/etc/flatpak/remotes.d/flathub.flatpakrepo`. **Comprobado en VM** (17/12/2026): se ejecuta antes de que haya red y la primera consulta a Flathub llega con la preinstalación. | Una vez, en el primer arranque (marca `/var/lib/flatpak/.ublue-initialized`) | Añade Flathub (activo) y los remotos de Fedora (desactivados) | **activo** (una vez) | `flatpak remote-modify --disable flathub` |
 | Aplicaciones que vienen con el sistema | `soia-flatpak-preinstall.timer` → `soia-flatpak-preinstall.service`; proceso `flatpak` | `dl.flathub.org` | 3 min después de cada arranque, solo en redes no medidas. Sin conexión, o si falla, reintenta cada 15 min hasta conseguirlo. Si no falta nada, no instala nada, pero **sí consulta Flathub**: una conexión HTTPS corta a `dl.flathub.org` (unos 2 KB enviados) para leer el índice, en cada arranque (comprobado con captura de tráfico el 17/12/2026). | `flatpak preinstall`: instala Firefox, LibreOffice y VLC ([apps.md](apps.md)). Respeta las que el usuario desinstale. | **activo** | `sudo systemctl disable soia-flatpak-preinstall.timer` |
 
+### Modelos de IA local (se añade con la fase 2)
+
+| Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |
+|---|---|---|---|---|---|---|
+| Modelo de IA del equipo | `soia-modelos.timer` → `soia-modelos.service`; proceso `skopeo` | `ghcr.io` (y `pkg-containers.githubusercontent.com`, donde GitHub sirve los archivos) | 5 min después de arrancar, **solo si falta** el modelo del nivel elegido para este equipo y en redes no medidas; sin conexión, reintenta cada 15 min. Si el modelo ya está, no se conecta a nada. | Descargar el modelo Qwen3 que cabe en el equipo (1,8 a 9 GB), publicado por S.O.I.A. como artefacto OCI en el mismo paquete que la imagen (etiqueta `modelo-<nivel>`), **firmado con nuestra clave**: la política de firmas lo rechaza si la firma no es válida, y además se comprueba su SHA256 contra `/usr/share/soia/modelos.toml` antes de activarlo (decisión 35). Lo hace el sistema, nunca el agente (que va sin red). | **activo** | `sudo systemctl disable --now soia-modelos.timer` (la IA queda sin modelo y no arranca) |
+
 ## 4. Red básica del sistema
 
 | Qué | Unidad / proceso | Destino | Cuándo | Para qué | Estado en SOIA | Cómo desactivarlo |

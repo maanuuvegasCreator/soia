@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Descargador de modelos de IA de S.O.I.A. (f2-descargador-modelos, decisión 35).
+#
+# Lo ejecuta soia-modelos.service (sistema, root, con red). NUNCA el agente, que no tiene red.
+#   1. Elige el nivel con el selector (python3 -m soia_core modelo: /usr/share/soia/modelos.toml).
+#   2. Si ese modelo no está, lo descarga de <repo de la imagen>:modelo-<nivel> con skopeo,
+#      que APLICA la política de firmas (la misma que la imagen): sin nuestra firma cosign,
+#      no se descarga nada.
+#   3. Comprueba que el modelo es exactamente el del catálogo (SHA256) antes de activarlo.
+#   4. Lo activa con un cambio atómico de /var/lib/soia/modelos/actual.gguf, borra los
+#      modelos que ya no se usan y reinicia el motor (soia-ia-llama.service).
+# Si no cabe ningún modelo, no hace nada: la IA queda sin activar y el sistema sigue igual.
+set -euo pipefail
+
+REPO="$(cat /usr/share/soia/image-repo)"
+DIR=/var/lib/soia/modelos
+WORK=/var/lib/soia/descargas
+
+seleccion="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core modelo)"
+nivel="$(jq -r '.nivel // empty' <<<"${seleccion}")"
+if [[ -z "${nivel}" ]]; then
+    echo "No se activa la IA: $(jq -r '.motivo' <<<"${seleccion}")"
+    exit 0
+fi
+archivo="$(jq -r '.archivo' <<<"${seleccion}")"
+sha="$(jq -r '.sha256' <<<"${seleccion}")"
+if [[ ! "${archivo}" =~ ^[A-Za-z0-9._-]+\.gguf$ || ! "${sha}" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "ERROR: el catálogo de modelos da un nombre o un SHA256 no válido." >&2
+    exit 1
+fi
+echo "Nivel elegido: ${nivel} (${archivo}). $(jq -r '.motivo' <<<"${seleccion}")"
+
+install -d -m 0755 "${DIR}"
+if [[ ! -f "${DIR}/${archivo}" ]]; then
+    echo "Descargando ${REPO}:modelo-${nivel} (se verifica nuestra firma)…"
+    rm -rf "${WORK}"
+    install -d -m 0700 "${WORK}"
+    skopeo copy --retry-times 3 --remove-signatures \
+        "docker://${REPO}:modelo-${nivel}" "oci:${WORK}/oci:${nivel}"
+    # En el artefacto, el modelo es un blob sin comprimir: su digest ES su SHA256.
+    blob="${WORK}/oci/blobs/sha256/${sha}"
+    if [[ ! -f "${blob}" ]]; then
+        echo "ERROR: el artefacto firmado no contiene el modelo esperado (sha256 ${sha})." >&2
+        rm -rf "${WORK}"
+        exit 1
+    fi
+    echo "${sha}  ${blob}" | sha256sum -c --quiet -
+    install -m 0644 "${blob}" "${DIR}/.${archivo}.tmp"
+    mv -f "${DIR}/.${archivo}.tmp" "${DIR}/${archivo}"
+    rm -rf "${WORK}"
+fi
+
+cambiado=false
+if [[ "$(readlink "${DIR}/actual.gguf" 2>/dev/null || true)" != "${archivo}" ]]; then
+    ln -sfn "${archivo}" "${DIR}/.actual.gguf.tmp"
+    mv -fT "${DIR}/.actual.gguf.tmp" "${DIR}/actual.gguf"
+    echo "Modelo activo: ${archivo}"
+    cambiado=true
+fi
+find "${DIR}" -maxdepth 1 -type f -name '*.gguf' ! -name "${archivo}" -print -delete
+# Solo se (re)arranca el motor si cambió el modelo o si aún no estaba en marcha, y nunca
+# si el usuario apagó la IA (soia-ia.target parado).
+if systemctl is-active --quiet soia-ia.target; then
+    if [[ "${cambiado}" == true ]]; then
+        systemctl restart soia-ia-llama.service
+    else
+        systemctl start soia-ia-llama.service
+    fi
+fi
