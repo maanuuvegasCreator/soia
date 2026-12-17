@@ -67,6 +67,7 @@ Marca cada punto y anota en la *issue* "Prueba hardware real <modelo>" lo que fa
 | H.10 | **Informe de hardware** | En Konsole: `soia-informe-hardware` (pide la contraseña de administrador). Genera `~/informe-hardware-soia.txt`. Revísalo y adjúntalo a la *issue*: no lleva números de serie, MAC ni tu nombre de usuario. |
 | H.11 | Privacidad | `sudo soia-privacy-check`: nada en rojo. |
 | H.12 | Actualizar y volver atrás | `sudo bootc upgrade` (puede decir que no hay nada nuevo), y si hay versión nueva, reinicia y prueba `sudo bootc rollback` + reinicio. |
+| H.13 | Contenedores (toolbox) | En Konsole: `toolbox create` y luego `toolbox enter` (descarga ~1 GB). En la VM de pruebas el equipo virtual se congelaba durante esa descarga; anota si en hardware real termina bien. |
 
 ## 5. Al terminar
 

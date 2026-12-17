@@ -1,8 +1,17 @@
-"""Comprueba que la ISO PÚBLICA no lleva nada de la imagen de pruebas.
+"""Comprueba que la ISO PÚBLICA no lleva nada de la imagen de pruebas ni filtra datos.
 
-Falla si image/disk_config/iso.toml define usuarios, grupos, claves SSH o activa sshd (por
-blueprint, argumentos de kernel o kickstart), o si algún .toml de image/disk_config contiene
-una contraseña (regla del proyecto: nunca contraseñas en el repo). Se ejecuta en CI (job Lint) y en `just check`.
+La ISO se genera con osbuild/image-builder a partir del contenedor instalador
+(image/installer/, decisión 27 de docs/arquitectura.md). Falla si:
+
+- el kickstart parcial (image/installer/interactive-defaults.ks) crea usuarios, fija la
+  contraseña de root, instala claves SSH, activa sshd u otros servicios;
+- algún archivo del contenedor instalador lleva una clave SSH, sudo sin contraseña o sshd;
+- alguna entrada del menú de la ISO (image/installer/iso.yaml) no lleva inst.geoloc=0
+  (privacidad: Anaconda no consulta geoip.fedoraproject.org);
+- algún .toml de image/disk_config contiene una contraseña (regla del proyecto: nunca
+  contraseñas en el repo, ni siquiera de prueba).
+
+Se ejecuta en CI (job Lint) y en `just check`.
 Uso: python3 image/tests/check_iso_publica.py   (desde la raíz del repo)
 """
 
@@ -10,31 +19,12 @@ from __future__ import annotations
 
 import re
 import sys
-import tomllib
 from pathlib import Path
 
-ISO = Path("image/disk_config/iso.toml")
-KICKSTART = Path("image/installer/interactive-defaults.ks")  # ISO de image-builder
-
-
-def problems(config: dict[str, object]) -> list[str]:
-    found: list[str] = []
-    custom = config.get("customizations", {})
-    if not isinstance(custom, dict):
-        return ["customizations no es una tabla"]
-    for key in ("user", "group", "sshkey"):
-        if key in custom:
-            found.append(f"define customizations.{key}")
-    services = custom.get("services", {})
-    if isinstance(services, dict) and any("ssh" in str(s) for s in services.get("enabled", [])):
-        found.append("activa sshd en customizations.services")
-    kernel = custom.get("kernel", {})
-    if isinstance(kernel, dict) and "ssh" in str(kernel.get("append", "")):
-        found.append("activa sshd en los argumentos del kernel")
-    installer = custom.get("installer", {})
-    kickstart = installer.get("kickstart", {}) if isinstance(installer, dict) else {}
-    contents = str(kickstart.get("contents", "")) if isinstance(kickstart, dict) else ""
-    return found + kickstart_problems(contents)
+INSTALLER = Path("image/installer")
+KICKSTART = INSTALLER / "interactive-defaults.ks"
+ISO_MENU = INSTALLER / "iso.yaml"
+DISK_CONFIG = Path("image/disk_config")
 
 
 def kickstart_problems(contents: str) -> list[str]:
@@ -52,6 +42,34 @@ def kickstart_problems(contents: str) -> list[str]:
     return found
 
 
+def installer_problems(files: dict[str, str]) -> list[str]:
+    """Nada del disco de pruebas (vm.toml) puede acabar en el contenedor instalador."""
+    patterns = {
+        r"ssh-(ed25519|rsa|ecdsa)": "lleva una clave SSH",
+        r"NOPASSWD": "da sudo sin contraseña",
+        r"systemd\.wants=sshd|enable\s+sshd": "activa sshd",
+        r"disk_config/vm\.toml": "usa la configuración del disco de pruebas",
+    }
+    found: list[str] = []
+    for name, text in sorted(files.items()):
+        for pattern, message in patterns.items():
+            if re.search(pattern, text):
+                found.append(f"{name}: {message}")
+    return found
+
+
+def geoloc_problems(menu: str) -> list[str]:
+    """Cada línea `linux:` del menú debe desactivar la geolocalización de Anaconda."""
+    lines = [line for line in menu.splitlines() if line.strip().startswith("linux:")]
+    if not lines:
+        return ["el menú no tiene ninguna entrada linux:"]
+    return [
+        f"entrada sin inst.geoloc=0: {line.strip()}"
+        for line in lines
+        if "inst.geoloc=0" not in line
+    ]
+
+
 def passwords_in(folder: Path) -> list[str]:
     """Regla del proyecto: ninguna contraseña en el repo, ni siquiera de prueba."""
     found = []
@@ -65,14 +83,28 @@ def passwords_in(folder: Path) -> list[str]:
 
 
 def main() -> int:
-    config = tomllib.loads(ISO.read_text(encoding="utf-8"))
-    errors = problems(config) + passwords_in(ISO.parent)
-    if KICKSTART.exists():
-        errors += [f"{KICKSTART}: {e}" for e in kickstart_problems(KICKSTART.read_text(encoding="utf-8"))]
+    errors = [
+        f"{KICKSTART}: {e}"
+        for e in kickstart_problems(KICKSTART.read_text(encoding="utf-8"))
+    ]
+    files = {
+        str(f): f.read_text(encoding="utf-8")
+        for f in sorted(INSTALLER.iterdir())
+        if f.is_file()
+    }
+    errors += installer_problems(files)
+    errors += [
+        f"{ISO_MENU}: {e}"
+        for e in geoloc_problems(ISO_MENU.read_text(encoding="utf-8"))
+    ]
+    errors += passwords_in(DISK_CONFIG)
     for error in errors:
-        print(f"FALLO {ISO}: {error} (la ISO pública no puede llevar nada de pruebas)")
+        print(f"FALLO ISO pública: {error}")
     if not errors:
-        print(f"OK    {ISO}: sin usuarios, claves SSH ni sshd; ningún .toml con contraseñas")
+        print(
+            "OK    ISO pública: sin usuarios, claves SSH, sshd ni sudo de pruebas; sin geolocalización;"
+        )
+        print("      ningún .toml con contraseñas")
     return 1 if errors else 0
 
 

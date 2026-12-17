@@ -79,5 +79,5 @@ local    plocate-updatedb.timer
 local    grub-boot-success.timer
 local    dnf-makecache.timer                # no se ejecuta en sistemas ostree (ConditionPathExists=!/run/ostree-booted)
 local    bootloader-update.service
-local    fedora-atomic-desktop-appstream-cache-refresh.service  # TODO: verificar en VM que no conecta
+local    fedora-atomic-desktop-appstream-cache-refresh.service  # comprobado en VM: local
 local    plasma-setup.service
