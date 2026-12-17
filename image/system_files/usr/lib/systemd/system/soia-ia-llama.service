@@ -4,19 +4,27 @@ Documentation=file:///usr/share/doc/soia/conexiones.md
 # Solo arranca si hay un modelo instalado (lo pone el descargador de modelos, f2-descargador-modelos).
 ConditionPathExists=/var/lib/soia/modelos/actual.gguf
 PartOf=soia-ia.target
+# Carga bajo demanda (f2-carga-bajo-demanda): no arranca con el equipo. Lo arranca la primera
+# petición a /run/soia-ia/llama.sock (soia-ia-llama.socket → soia-ia-proxy.service) y se para
+# solo, liberando la memoria del modelo, cuando el proxy sale tras 10 minutos sin uso.
+StopWhenUnneeded=yes
 
 [Service]
 Type=simple
 # Escucha SOLO en un socket Unix (llama-server usa AF_UNIX si --host acaba en .sock).
 # Sin interfaz web y sin poder descargar nada (compilado sin OpenSSL, decisión 34).
+# Es el socket interno: al agente le llega por el proxy (/run/soia-ia/llama.sock).
 ExecStart=/usr/libexec/soia/llama-server \
-    --host /run/soia-ia/llama.sock \
+    --host /run/soia-ia-motor/llama.sock \
     --model /var/lib/soia/modelos/actual.gguf \
     --no-webui \
     --ctx-size 4096
-RuntimeDirectory=soia-ia
+# «Arrancado» = modelo cargado y respondiendo: así el proxy no pasa peticiones antes de tiempo.
+ExecStartPost=/bin/bash -c 'for _ in $$(seq 600); do curl -sf --unix-socket /run/soia-ia-motor/llama.sock http://localhost/health >/dev/null && exit 0; sleep 0.5; done; exit 1'
+TimeoutStartSec=5min
+RuntimeDirectory=soia-ia-motor
 RuntimeDirectoryMode=0755
-# El socket lo usa la sesión del usuario (el agente): accesible para los usuarios locales.
+# El proxy corre con otro usuario dinámico: el socket interno tiene que admitir su conexión.
 UMask=0000
 Restart=on-failure
 RestartSec=5s
@@ -47,6 +55,3 @@ CapabilityBoundingSet=
 DevicePolicy=closed
 DeviceAllow=char-drm rw
 SupplementaryGroups=render video
-
-[Install]
-WantedBy=soia-ia.target

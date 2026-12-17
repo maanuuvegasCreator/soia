@@ -85,3 +85,5 @@ local    fedora-atomic-desktop-appstream-cache-refresh.service  # comprobado en 
 local    plasma-setup.service
 local    soia-agente.service                # sin red: PrivateNetwork=yes, solo AF_UNIX (servicio de usuario)
 local    soia-ia-llama.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
+local    soia-ia-llama.socket               # socket Unix /run/soia-ia/llama.sock (nunca TCP); arranca el motor bajo demanda
+local    soia-ia-proxy.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX

@@ -58,12 +58,12 @@ if [[ "$(readlink "${DIR}/actual.gguf" 2>/dev/null || true)" != "${archivo}" ]];
     cambiado=true
 fi
 find "${DIR}" -maxdepth 1 -type f -name '*.gguf' ! -name "${archivo}" -print -delete
-# Solo se (re)arranca el motor si cambió el modelo o si aún no estaba en marcha, y nunca
-# si el usuario apagó la IA (soia-ia.target parado).
+# El motor se carga bajo demanda (soia-ia-llama.socket). Si cambió el modelo, se para el
+# que hubiera cargado: la siguiente pregunta carga el nuevo. El socket solo escucha cuando
+# hay modelo, así que se abre ahora, salvo que el usuario haya apagado la IA.
+if [[ "${cambiado}" == true ]]; then
+    systemctl stop soia-ia-proxy.service soia-ia-llama.service
+fi
 if systemctl is-active --quiet soia-ia.target; then
-    if [[ "${cambiado}" == true ]]; then
-        systemctl restart soia-ia-llama.service
-    else
-        systemctl start soia-ia-llama.service
-    fi
+    systemctl start soia-ia-llama.socket
 fi

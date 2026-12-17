@@ -44,7 +44,8 @@ class _UnixConnection(http.client.HTTPConnection):
 
 
 class LlamaClient:
-    def __init__(self, socket_path: Path = DEFAULT_SOCKET, timeout: float = 120.0) -> None:
+    # La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda).
+    def __init__(self, socket_path: Path = DEFAULT_SOCKET, timeout: float = 300.0) -> None:
         self.socket_path = socket_path
         self.timeout = timeout
 

@@ -152,7 +152,7 @@ Estas solo se conectan cuando el usuario las usa. Se listan para que
 
 `fstrim.timer`, `logrotate.timer`, `raid-check.timer`, `systemd-tmpfiles-clean.timer`,
 `plocate-updatedb.timer`, `grub-boot-success.timer` (de usuario), `bootloader-update.service`,
-`plasma-setup.service` (asistente de primer arranque; **enmascarado** por S.O.I.A. desde el 17/12/2026), `soia-ia-llama.service` (motor de IA local: **sin red impuesto por systemd**, `PrivateNetwork=yes`, `IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`; escucha solo en el socket Unix `/run/soia-ia/llama.sock`), `soia-agente.service` (agente de IA, servicio de usuario: `PrivateNetwork=yes` y solo `AF_UNIX`; habla con el motor por ese socket y con la interfaz por `$XDG_RUNTIME_DIR/soia/agente.sock`) y `dnf-makecache.timer`, que está
+`plasma-setup.service` (asistente de primer arranque; **enmascarado** por S.O.I.A. desde el 17/12/2026), `soia-ia-llama.service` (motor de IA local: **sin red impuesto por systemd**, `PrivateNetwork=yes`, `IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`; escucha solo en el socket Unix interno `/run/soia-ia-motor/llama.sock`), `soia-ia-llama.socket` y `soia-ia-proxy.service` (carga bajo demanda: el socket Unix `/run/soia-ia/llama.sock` arranca el motor con la primera petición y el puente, también con `PrivateNetwork=yes`, `IPAddressDeny=any` y solo `AF_UNIX`, lo para tras 10 minutos sin uso), `soia-agente.service` (agente de IA, servicio de usuario: `PrivateNetwork=yes` y solo `AF_UNIX`; habla con el motor por ese socket y con la interfaz por `$XDG_RUNTIME_DIR/soia/agente.sock`) y `dnf-makecache.timer`, que está
 habilitado pero no se ejecuta en sistemas ostree porque tiene
 `ConditionPathExists=!/run/ostree-booted`.
 
