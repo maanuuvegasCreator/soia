@@ -233,9 +233,15 @@ def test_cli_check_fails_on_bad_catalog(tmp_path: Path) -> None:
 
 
 def test_core_does_not_import_network_libraries() -> None:
-    banned = ("requests", "httpx", "aiohttp", "urllib3", "urllib.request", "http.client")
+    """Sin librerías de red; los sockets solo en llm.py y daemon.py, y solo AF_UNIX."""
+    banned = ("requests", "httpx", "aiohttp", "urllib3", "urllib.request")
+    socket_allowed = {"llm.py", "daemon.py"}
     package = Path(__file__).resolve().parents[1] / "soia_core"
     for source in package.rglob("*.py"):
         text = source.read_text(encoding="utf-8")
         for name in banned:
             assert f"import {name}" not in text and f"from {name} " not in text, (source, name)
+        assert "AF_INET" not in text, source  # nunca TCP/UDP
+        if source.name not in socket_allowed:
+            for name in ("socket", "http.client", "socketserver"):
+                assert f"import {name}" not in text, (source, name)

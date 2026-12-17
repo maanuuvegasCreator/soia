@@ -91,6 +91,12 @@ check() {
     check "Servicio de IA habilitado (arranca si hay modelo)" '[ "$(systemctl is-enabled soia-ia-llama.service 2>/dev/null)" = enabled ]'
     check "Carpeta de modelos (tmpfiles)" 'grep -q "/var/lib/soia/modelos" /usr/lib/tmpfiles.d/soia-ia.conf'
 
+    echo "== Agente de IA"
+    check "Agente instalado: el catálogo carga con el Python de la imagen" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar'
+    check "Agente: detector de hardware funciona" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core hardware | jq -e ".version == 1"'
+    check "Agente: servicio de usuario sin red" 'u=/usr/lib/systemd/user/soia-agente.service; grep -qx PrivateNetwork=yes "$u" && grep -qx RestrictAddressFamilies=AF_UNIX "$u"'
+    check "Agente: habilitado para todos los usuarios" '[ "$(systemctl --global is-enabled soia-agente.service 2>/dev/null)" = enabled ]'
+
     echo "== Aplicaciones"
     check "Flatpak entiende preinstall (≥ 1.18)" 'flatpak preinstall --help >/dev/null'
     check "preinstall.d: Firefox, LibreOffice y VLC (stable)" 'f=/usr/share/flatpak/preinstall.d/soia.preinstall; for a in org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC; do grep -qx "\[Flatpak Preinstall $a\]" "$f" || exit 1; done; [ "$(grep -cx "Branch=stable" "$f")" = 3 ]'

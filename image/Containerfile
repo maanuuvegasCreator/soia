@@ -30,6 +30,9 @@ COPY cosign.pub /keys/cosign.pub
 COPY docs/conexiones.md /docs/conexiones.md
 COPY VERSION /VERSION
 COPY --from=llama /out/usr/lib/soia/llama /llama
+# Agente (core/) y su catálogo cerrado de herramientas (tools/).
+COPY core/soia_core /core/soia_core
+COPY tools /tools
 
 FROM ${BASE_IMAGE}:${BASE_TAG}
 

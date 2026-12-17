@@ -1,0 +1,25 @@
+[Unit]
+Description=SOIA: agente de IA (sin red)
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Escucha a la interfaz en $XDG_RUNTIME_DIR/soia/agente.sock y habla con el motor de IA
+# (soia-ia-llama.service) por /run/soia-ia/llama.sock. Nunca ejecuta texto del modelo:
+# solo llamadas validadas a herramientas del catálogo (/usr/share/soia/tools).
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=/usr/share/soia/core
+ExecStart=/usr/bin/python3 -P -m soia_core agente
+Restart=on-failure
+RestartSec=5s
+
+# --- Aislamiento (principio 2): sin red, solo sockets Unix ---
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictRealtime=yes
+
+[Install]
+WantedBy=default.target

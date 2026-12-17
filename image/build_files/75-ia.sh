@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# IA local (fase 2): motor llama.cpp compilado en la etapa «llama» del Containerfile
-# (decisión 34) y su servicio sin red (soia-ia-llama.service, principio 2).
+# IA local: motor llama.cpp compilado en la etapa «llama» del Containerfile (decisión 34)
+# y su servicio sin red (soia-ia-llama.service, principio 2); y el agente (core/) con su
+# catálogo cerrado de herramientas (tools/), como servicio de usuario sin red.
 # El modelo no va en la imagen: lo instala el descargador de modelos (decisión 35).
 set -euxo pipefail
 
@@ -25,3 +26,12 @@ printf 'd /var/lib/soia/modelos 0755 root root -\n' > /usr/lib/tmpfiles.d/soia-i
 systemctl enable soia-ia-llama.service
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
+
+# --- Agente ---
+install -d /usr/share/soia/core
+cp -a /ctx/core/soia_core /usr/share/soia/core/soia_core
+cp -a /ctx/tools /usr/share/soia/tools
+find /usr/share/soia/core /usr/share/soia/tools -name '__pycache__' -prune -exec rm -rf {} +
+# El catálogo tiene que cargar con el Python de la imagen; si no, no se construye.
+PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar
+systemctl --global enable soia-agente.service
