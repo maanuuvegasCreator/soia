@@ -112,8 +112,8 @@ El proyecto avanza por fases. La fuente única de verdad es
 | **1 · ISO base SOIA** | Imagen firmada, sin conexiones sin documentar, en español, instalable | **Casi cerrada**: probada en VM (17/12/2026); solo falta la prueba en hardware real (Jorge) |
 | **2 · IA local** | llama.cpp como servicio sin red, modelo elegido según el hardware, app de chat | **Hecha** (17/12/2026), pendiente de validar por Manu o Jorge: motor sin red, modelo firmado según el hardware, carga bajo demanda y app Asistente (Meta+I), probados en VM también sin internet |
 | **3 · Agente de solo lectura** | El asistente consulta el equipo con herramientas de solo lectura | **Hecha** (17/12/2026): «¿por qué va lento?», disco y hardware funcionan en VM con el modelo real |
-| **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | **Casi hecha**: permisos, confirmar/deshacer, historial, memoria, interruptor y herramientas de apariencia y energía probados en VM; faltan Flatpak y el punto de restauración del nivel sistema |
-| **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | **En curso**: zram con zstd y perfil del equipo hechos y probados ([docs/hardware.md](docs/hardware.md)); modos juego/batería escritos; faltan los drivers de NVIDIA y la medición en un PC antiguo |
+| **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | **Hecha** (17/12/2026), pendiente de validar por Manu o Jorge: permisos, confirmar/deshacer, historial, memoria, interruptor, apariencia, energía e instalar aplicaciones de Flathub (nivel sistema, con punto de restauración) probados en VM |
+| **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | **En curso**: zram con zstd y perfil del equipo hechos y probados ([docs/hardware.md](docs/hardware.md)); modos juego/batería probados con la imagen publicada; faltan los drivers de NVIDIA y la medición en un PC antiguo |
 | **6 · Extras** | Voz, búsqueda semántica, automatizaciones | Sin empezar |
 | **7 · Beta pública** | Web, documentación para usuarios, primeros 100 usuarios | Sin empezar |
 
@@ -329,8 +329,9 @@ con una herramienta de ejemplo y su prueba.
 
 - **Agente con acciones (fase 4):** ya hay motor de permisos (decisión 40), ciclo
   propuesta → confirmar → deshacer, historial, memoria de preferencias e interruptor
-  `soia-ia apagar|encender` (decisión 41). Faltan las acciones de nivel sistema (Flatpak,
-  punto de restauración). Ver [tools/README.md](tools/README.md).
+  `soia-ia apagar|encender` (decisión 41) e instalar aplicaciones de Flathub con un
+  ejecutor del sistema aparte (`soia-instalador`, decisión 43). Las acciones nuevas de
+  nivel sistema siguen ese mismo patrón. Ver [tools/README.md](tools/README.md).
 - **Interfaz:** decidida (decisión 36): app Kirigami en `apps/asistente/`, atajo Meta+I.
   Ver [apps/asistente/README.md](apps/asistente/README.md).
 - **Optimización de hardware (fase 5):** perfiles, zram, drivers de GPU, modos juego y
