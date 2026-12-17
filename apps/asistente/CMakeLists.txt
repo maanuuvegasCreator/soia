@@ -9,7 +9,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network)
-find_package(KF6 6.8 REQUIRED COMPONENTS CoreAddons I18n DBusAddons)
+find_package(KF6CoreAddons 6.8 REQUIRED)
+find_package(KF6I18n 6.8 REQUIRED)
+find_package(KF6DBusAddons 6.8 REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.6)
 
