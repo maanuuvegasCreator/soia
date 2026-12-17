@@ -9,7 +9,7 @@ PartOf=soia-ia.target
 Type=simple
 # Escucha SOLO en un socket Unix (llama-server usa AF_UNIX si --host acaba en .sock).
 # Sin interfaz web y sin poder descargar nada (compilado sin OpenSSL, decisión 34).
-ExecStart=/usr/lib/soia/llama/bin/llama-server \
+ExecStart=/usr/libexec/soia/llama-server \
     --host /run/soia-ia/llama.sock \
     --model /var/lib/soia/modelos/actual.gguf \
     --no-webui \

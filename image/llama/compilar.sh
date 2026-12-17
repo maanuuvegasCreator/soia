@@ -26,7 +26,7 @@ cmake -S /tmp/src -B /tmp/build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
     -DCMAKE_INSTALL_LIBDIR=lib \
-    -DCMAKE_INSTALL_RPATH="\$ORIGIN/../lib" \
+    -DCMAKE_INSTALL_RPATH="${PREFIX}/lib" \
     -DBUILD_SHARED_LIBS=ON \
     -DGGML_NATIVE=OFF \
     -DGGML_BACKEND_DL=ON \

@@ -3,6 +3,7 @@
     python -m soia_core comprobar [--herramientas DIR]   # valida el catálogo (lo usa el CI)
     python -m soia_core esquema   [--herramientas DIR]   # JSON Schema para llama.cpp
     python -m soia_core hardware                         # detector de hardware (JSON)
+    python -m soia_core modelo [--catalogo F]            # qué nivel de modelo cabe (JSON)
     python -m soia_core agente [--socket S] [--motor M]  # daemon del agente (socket Unix)
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
 
@@ -43,6 +44,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--herramientas", type=Path, default=DEFAULT_TOOLS)
     hardware = sub.add_parser("hardware", help="qué tiene el equipo, en JSON (sin identificadores)")
     hardware.add_argument("--raiz", type=Path, default=Path("/"), help=argparse.SUPPRESS)
+    modelo = sub.add_parser("modelo", help="qué nivel de modelo cabe en este equipo (JSON)")
+    modelo.add_argument("--catalogo", type=Path, default=None, help="modelos.toml")
     agente = sub.add_parser("agente", help="arranca el daemon del agente")
     agente.add_argument("--socket", type=Path, default=None, help="socket del agente")
     agente.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
@@ -56,6 +59,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "hardware":
         print(json.dumps(detect(args.raiz).to_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "modelo":
+        from .models import DEFAULT_CATALOG, ModelCatalogError, load_tiers, select
+
+        try:
+            tiers = load_tiers(args.catalogo or DEFAULT_CATALOG)
+        except ModelCatalogError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(select(detect(), tiers).to_dict(), ensure_ascii=False, indent=2))
         return 0
     if args.command == "preguntar":
         from .daemon import ask, default_socket
