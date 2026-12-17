@@ -129,7 +129,8 @@ def test_build_status_unavailable_shows_reason() -> None:
 def test_cli_build_writes_site(tmp_path: Path) -> None:
     out = tmp_path / "site"
     assert main(["build", "--offline", "--out", str(out), "--repo-dir", str(tmp_path)]) == 0
-    assert {p.name for p in out.iterdir()} == {"index.html", "style.css", "favicon.svg"}
+    names = {p.name for p in out.iterdir()}
+    assert names == {"index.html", "style.css", "favicon.svg", "estado.json", "estado.md"}
 
 
 def test_cli_check_fails_on_invalid_roadmap(tmp_path: Path) -> None:

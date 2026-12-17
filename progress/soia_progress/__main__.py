@@ -2,6 +2,7 @@
 
     python -m soia_progress check                 # valida roadmap.yml
     python -m soia_progress build --out ../site   # valida y genera el sitio
+    python -m soia_progress equipo [--persona X]   # estado de todas las ramas (para personas e IAs)
 
 Se ejecuta desde la carpeta progress/ (o con PYTHONPATH=progress).
 """
@@ -15,6 +16,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from .branches import load_team_view
+from .estado import to_json, to_markdown
 from .history import progress_history
 from .model import (
     Roadmap,
@@ -103,9 +106,19 @@ def cmd_build(args: argparse.Namespace) -> int:
     except ValueError:
         roadmap_rel = path.name
 
+    team = (
+        None
+        if args.no_branches
+        else load_team_view(repo_dir, roadmap, roadmap_rel, args.plan_local)
+    )
+    if team is not None:
+        for info in team.branches:
+            if info.error:
+                print(f"AVISO: rama {info.name}: {info.error}", file=sys.stderr)
+    now = dt.datetime.now(dt.UTC)
     data = PageData(
         roadmap=roadmap,
-        generated_at=dt.datetime.now(dt.UTC),
+        generated_at=now,
         repo=repo,
         commits=recent_commits(repo_dir, COMMITS_LIMIT),
         completion=completion_commits(repo_dir, path),
@@ -115,11 +128,16 @@ def cmd_build(args: argparse.Namespace) -> int:
         history=progress_history(roadmap_snapshots(repo_dir, path)),
         reports=load_vm_reports(repo_dir),
         roadmap_path=roadmap_rel,
+        team=team,
     )
     html = render_page(data)
+    outputs = {"index.html": html}
+    if team is not None:
+        outputs["estado.json"] = to_json(team, now)
+        outputs["estado.md"] = to_markdown(team, now)
 
     # Nunca publicar algo con forma de secreto (ni el GITHUB_TOKEN del propio build).
-    secrets = find_secrets(html, [token] if token else [])
+    secrets = [s for text in outputs.values() for s in find_secrets(text, [token] if token else [])]
     if secrets:
         print(
             "ERROR: la página generada contiene algo que parece un secreto "
@@ -130,10 +148,31 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)
-    (out / "index.html").write_text(html, encoding="utf-8", newline="\n")
+    for name, text in outputs.items():
+        (out / name).write_text(text, encoding="utf-8", newline="\n")
     for name in STATIC_FILES:
         shutil.copyfile(PACKAGE_DIR / "static" / name, out / name)
     print(f"OK: sitio generado en {out} ({display_percent(project_percent(roadmap))} %).")
+    return 0
+
+
+def cmd_equipo(args: argparse.Namespace) -> int:
+    """Estado de todas las ramas: lo primero que mira una IA (o una persona) al empezar."""
+    path: Path = args.roadmap
+    roadmap = _load(path)
+    if roadmap is None:
+        return 1
+    repo_dir: Path = args.repo_dir
+    try:
+        roadmap_rel = path.resolve().relative_to(repo_dir.resolve()).as_posix()
+    except ValueError:
+        roadmap_rel = "progress/roadmap.yml"
+    team = load_team_view(repo_dir, roadmap, roadmap_rel, args.plan_local)
+    now = dt.datetime.now(dt.UTC)
+    if args.json:
+        print(to_json(team, now), end="")
+    else:
+        print(to_markdown(team, now, args.persona), end="")
     return 0
 
 
@@ -172,7 +211,22 @@ def main(argv: list[str] | None = None) -> int:
         help="título del bloque de estado del build",
     )
     build.add_argument("--offline", action="store_true", help="no consultar la API de GitHub")
+    build.add_argument(
+        "--no-branches", action="store_true", help="no leer las ramas del equipo (solo el roadmap)"
+    )
+    build.add_argument(
+        "--plan-local", action="store_true", help="tomar el plan del roadmap.yml local, no de main"
+    )
     build.set_defaults(func=cmd_build)
+
+    equipo = sub.add_parser("equipo", help="estado de todas las ramas del equipo")
+    equipo.add_argument("--repo-dir", type=Path, default=PROGRESS_DIR.parent)
+    equipo.add_argument("--persona", help="solo esta persona (p. ej. Jorge)")
+    equipo.add_argument("--json", action="store_true", help="salida en JSON (como estado.json)")
+    equipo.add_argument(
+        "--plan-local", action="store_true", help="tomar el plan del roadmap.yml local, no de main"
+    )
+    equipo.set_defaults(func=cmd_equipo)
 
     # En Windows la consola puede no ser UTF-8; los mensajes llevan tildes.
     for stream in (sys.stdout, sys.stderr):

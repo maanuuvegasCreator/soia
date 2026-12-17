@@ -1,12 +1,15 @@
 """Genera el HTML de la página de progreso.
 
-Estructura (pensada para leerse cada día):
-  1. Resumen: progreso total, variación en 7 días, indicadores y evolución.
-  2. Novedades: diario agrupado por día (tareas terminadas y cambios con su explicación).
-  3. Trabajo en curso: qué se está haciendo y qué falta.
+Estructura (pensada para que al entrar quede claro qué hay que hacer):
+  1. Hoy: progreso del producto (publicado, integrado, con ramas) y el siguiente paso de cada
+     persona.
+  2. Equipo: la ficha de cada persona con su plan y su porcentaje.
+  3. Tablero: todas las tareas por estado (bloqueadas, para empezar, en curso, hechas).
   4. Hoja de ruta: todas las fases y sus tareas.
-  5. Calidad: estado de cada job del último build.
-  6. Metodología, privacidad y equipo.
+  5. Evolución y novedades: diario agrupado por día.
+  6. Calidad: estado de cada job del último build.
+  7. Para las IAs, metodología y privacidad.
+Sin datos de ramas (p. ej. en las pruebas) se muestra el resumen clásico en lugar de 1-3.
 
 Privacidad: la página no carga NADA externo ni lleva JavaScript. La Content-Security-Policy
 solo permite la hoja de estilos y las imágenes del propio sitio, así que el navegador lo
@@ -23,6 +26,7 @@ from dataclasses import dataclass, field
 from html import escape
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .branches import TeamView
 from .history import HistoryPoint, percent_at
 from .model import (
     Phase,
@@ -37,6 +41,14 @@ from .model import (
 )
 from .safety import EMAIL, clean_text
 from .sources import Commit, RepoInfo, RunSummary, VmReport, WorkflowRun
+from .team_render import _who as who_html
+from .team_render import (
+    ai_section,
+    board_section,
+    branch_names,
+    team_section,
+    today_section,
+)
 
 CSP = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
 MONTHS = (
@@ -123,6 +135,7 @@ class PageData:
     history: list[HistoryPoint] = field(default_factory=list)
     reports: list[VmReport] = field(default_factory=list)
     roadmap_path: str = "progress/roadmap.yml"
+    team: TeamView | None = None
 
 
 # --- Formato -------------------------------------------------------------------------
@@ -475,6 +488,34 @@ def _summary(data: PageData, tasks: list[Task], current: Phase | None) -> str:
 </section>"""
 
 
+def _evolution(data: PageData) -> str:
+    history_rows = [
+        (_e(format_datetime_short(p.date)), f"{display_percent(p.percent)} %") for p in data.history
+    ]
+    return f"""
+<div class="card chart-card">
+  <div class="card-head"><h3>Evolución del progreso publicado</h3>
+    <p class="muted">Calculado con cada versión de roadmap.yml del historial.</p></div>
+  {progress_chart(data.history, data.generated_at)}
+  {_table_view("Progreso total por versión de roadmap.yml", ("Fecha", "Progreso"), history_rows)}
+</div>"""
+
+
+def _build_stat(build: BuildStatus | None) -> str:
+    tone, label = _build_text(build)
+    detail = ""
+    if build and build.run:
+        detail = _time(build.run.date, format_datetime_short(build.run.date))
+    elif build and build.error:
+        detail = _e(build.error)
+    title = build.label if build else "Último build de la ISO"
+    return (
+        f'<span class="stat-label">{_e(title)}</span>'
+        f'<span class="stat-value stat-status">{_status(tone, label)}</span>'
+        f'<span class="stat-detail">{detail}</span>'
+    )
+
+
 def _day_title(day: dt.date, today: dt.date) -> str:
     if day == today:
         return f"Hoy · {format_day_long(day)}"
@@ -555,6 +596,7 @@ def _news(data: PageData) -> str:
   <div class="section-head"><h2 id="novedades-t">Novedades</h2>
     <p class="muted">Lo que ha cambiado cada día: tareas terminadas y cada cambio con su
       explicación. Los días sin actividad no aparecen.</p></div>
+  {_evolution(data) if data.team is not None else ""}
   {activity}
   {"".join(blocks)}
   {more}
@@ -618,9 +660,12 @@ def _phase_detail(index: int, phase: Phase, data: PageData, is_current: bool) ->
         date = format_date(task.date) if task.state == "hecho" and task.date else ""
         ref = _task_reference(task, data) if task.state == "hecho" else ""
         note = f'<p class="note">{_e(task.note)}</p>' if task.note else ""
+        owner = ""
+        if data.team is not None and task.owner:
+            owner = who_html(data.team, task.owner)
         task_rows.append(
             f"<tr><td>{_status(TASK_TONE[task.state], TASK_LABEL[task.state])}</td>"
-            f'<td>{_e(task.title)}{note}</td><td class="nowrap">{date}</td>'
+            f'<td>{_e(task.title)}{note}</td><td>{owner}</td><td class="nowrap">{date}</td>'
             f"<td>{ref}</td></tr>"
         )
     return (
@@ -631,7 +676,8 @@ def _phase_detail(index: int, phase: Phase, data: PageData, is_current: bool) ->
         f'<p class="muted">{_e(phase.description)} · Peso {phase.weight} % · '
         f"{_validation_text(phase)}</p>"
         '<div class="table-wrap"><table class="tasks"><thead><tr><th scope="col">Estado</th>'
-        '<th scope="col">Tarea</th><th scope="col">Terminada</th><th scope="col">Commit</th>'
+        '<th scope="col">Tarea</th><th scope="col">Responsable</th>'
+        '<th scope="col">Terminada</th><th scope="col">Commit</th>'
         f"</tr></thead><tbody>{''.join(task_rows)}</tbody></table></div></details>"
     )
 
@@ -777,6 +823,32 @@ def render_page(data: PageData) -> str:
     )
     repo_link = f"<p>{_link(data.repo.url, 'Código fuente en GitHub')}</p>" if data.repo else ""
     title = f"{roadmap.name} — {roadmap.tagline}"
+    team = data.team
+    if team is not None:
+        nav = (
+            '<a href="#hoy">Hoy</a><a href="#equipo">Equipo</a><a href="#tablero">Tablero</a>'
+            '<a href="#hoja-de-ruta">Hoja de ruta</a><a href="#novedades">Novedades</a>'
+            '<a href="#calidad">Calidad</a><a href="#ias">Para IAs</a>'
+        )
+        top = (
+            today_section(team, updated, _build_stat(data.build))
+            + team_section(team, updated)
+            + board_section(team)
+            + _roadmap(data, current)
+        )
+        middle = _news(data) + _quality(data) + ai_section(data.repo.url if data.repo else None)
+        sources = f" Ramas leídas: {_e(branch_names(team))}."
+        home = "#hoy"
+    else:
+        nav = (
+            '<a href="#resumen">Resumen</a><a href="#novedades">Novedades</a>'
+            '<a href="#en-curso">En curso</a><a href="#hoja-de-ruta">Hoja de ruta</a>'
+            '<a href="#calidad">Calidad</a><a href="#metodologia">Metodología</a>'
+        )
+        top = _summary(data, tasks, current)
+        middle = _news(data) + _ongoing(data, current) + _roadmap(data, current) + _quality(data)
+        sources = ""
+        home = "#resumen"
 
     return f"""<!DOCTYPE html>
 <html lang="es">
@@ -795,27 +867,20 @@ def render_page(data: PageData) -> str:
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="#resumen"><img src="favicon.svg" alt="" width="28" height="28">
+    <a class="brand" href="{home}"><img src="favicon.svg" alt="" width="28" height="28">
       <span class="brand-text"><strong>{_e(roadmap.name)}</strong>
         <span class="brand-sub">{_e(roadmap.tagline)}</span></span></a>
-    <nav aria-label="Secciones">
-      <a href="#resumen">Resumen</a><a href="#novedades">Novedades</a>
-      <a href="#en-curso">En curso</a><a href="#hoja-de-ruta">Hoja de ruta</a>
-      <a href="#calidad">Calidad</a><a href="#metodologia">Metodología</a>
-    </nav>
+    <nav aria-label="Secciones">{nav}</nav>
   </div>
 </header>
 <main id="contenido" class="wrap">
   <div class="page-head">
     <h1>Progreso del proyecto</h1>
     <p class="muted">Actualizado el {_time(updated, format_datetime_long(updated))}.
-      Se regenera con cada cambio en main.</p>
+      Se regenera con cada cambio en cualquier rama del equipo y cada hora.{sources}</p>
   </div>
-  {_summary(data, tasks, current)}
-  {_news(data)}
-  {_ongoing(data, current)}
-  {_roadmap(data, current)}
-  {_quality(data)}
+  {top}
+  {middle}
   <section id="metodologia" class="section" aria-labelledby="metodologia-t">
     <div class="section-head"><h2 id="metodologia-t">Metodología, privacidad y equipo</h2></div>
     <div class="three-col">
