@@ -82,7 +82,8 @@ Plasma 6.6 su QML va compilado y ya no se puede sobrescribir.
   para que lo transparente deje pasar los clics. Así lo hacen Latte y Crystal Dock.
 - Lista de ventanas: el módulo QML `org.kde.taskmanager` (libtaskmanager, el mismo que usa
   Plasma) da el modelo completo, incluido `IsStartup` (para el rebote) e
-  `IsDemandingAttention`. Funciona para programas instalados en la imagen (no en Flatpak).
+  `IsDemandingAttention`. Funciona también con las apps Flatpak (Firefox y VLC, comprobado en
+  la VM el 17/12/2026).
 - Para que la Lámpara mágica vuele al icono correcto, el dock debe publicar la geometría de
   cada icono (`requestPublishDelegateGeometry`) y no competir con otro gestor de tareas.
 
@@ -109,3 +110,64 @@ Por etapas, dejando siempre la opción segura como respaldo:
 Cualquier opción debe cumplir las reglas del proyecto: licencia libre, sin telemetría, nada
 nuevo que se conecte a la red sin documentarlo en [conexiones.md](conexiones.md), y el
 usuario puede volver a la barra clásica.
+
+## 5. Prototipo soia-dock (17/12/26)
+
+Se ha adelantado la etapa 3 como experimento: [experimentos/dock-macos/soia-dock/](../experimentos/dock-macos/soia-dock/)
+(modo `soia` de `soia-probar-dock`). Probado en la VM de la ISO nueva (Plasma 6.8, Qt 6.12,
+VirtualBox con aceleración 3D).
+
+### Cómo está hecho
+
+- **Applet de Plasma en QML puro**, sin compilar: corre dentro de `plasmashell`, que ya tiene
+  cargadas Qt y libtaskmanager y el permiso de Wayland para la lista de ventanas. No añade
+  ningún proceso ni dependencia: usa `org.kde.layershell` y `org.kde.taskmanager`, que ya
+  están en la imagen.
+- **Ventana propia layer-shell** anclada abajo, con zona exclusiva del alto de la barra: las
+  ventanas maximizadas no se meten debajo.
+- **Aumento** con la campana coseno de §1 integrada en forma cerrada
+  (`X(u) = u + g·R·(G(t) − ½)`): medida sobre la fila sin aumentar (sin temblores), el punto
+  bajo el cursor no se mueve, ×2 en el icono y radio de 2,5 iconos. Cada icono calcula su
+  hueco con dos senos por evento de ratón, sin crear objetos.
+- **Entrada y salida** con una sola animación de la intensidad (0 → 1), con las duraciones de
+  Plasma: si el usuario desactiva las animaciones, el Dock también.
+- **Iconos rasterizados una vez** al tamaño máximo y escalados por la GPU (`scale`).
+- **Rebote** mientras la app arranca (`IsStartup`), un salto como mínimo y como máximo 8 s.
+  Es una sola animación de la ventana, porque Plasma sustituye el icono del lanzador por el
+  de la app que arranca y luego por el de su ventana.
+- **Lámpara mágica:** cada icono publica su posición (`requestPublishDelegateGeometry`) al
+  aparecer su ventana, al terminar el aumento y justo antes de minimizar. Comprobado: el genio
+  va hacia el icono.
+- Sin desenfoque, sombras ni capas: un rectángulo translúcido con los colores del tema.
+
+### Consumo medido en la VM
+
+`plasmashell` y `kwin_wayland`, % de un núcleo (de `/proc/<pid>/stat`), escritorio sin
+ventanas. Ratón movido con un dispositivo uinput cada 16 ms (60 Hz).
+
+| Situación | plasmashell | kwin_wayland | RSS plasmashell |
+|---|---|---|---|
+| En reposo (10 s) | **0,0 %** | 0,0 % | 332 MiB (371 MiB con el Dock nativo) |
+| Cursor quieto encima del Dock | **0,0 %** | 0,0 % | — |
+| Cursor moviéndose por el escritorio (referencia: solo el cursor) | 2,3 % | 9,7 % | — |
+| Cursor moviéndose sin parar por el Dock nativo (sin aumento) | 3,7 % | 11,2 % | — |
+| Cursor moviéndose sin parar por el Dock de S.O.I.A. (aumento ×2) | 9,8 % | 17,0 % | — |
+| Igual, con el aumento apagado (`maxZoom` = 1) | 3,7 % | 11,5 % | — |
+
+- La lógica del aumento cuesta lo mismo que el Dock nativo (fila de `maxZoom` = 1): el resto
+  es redibujar a 60 fotogramas por segundo mientras el cursor se mueve.
+- Por fotograma (`qt.scenegraph.time.renderloop`, 532 fotogramas): preparar la escena
+  0,00 ms, dibujarla 0,01 ms; el tiempo se va en el intercambio de búferes con la GPU virtual
+  (1,3 ms de media). En un equipo real con GPU ese coste es menor [E].
+- Fuera de la VM, el cálculo de la curva: 100 000 eventos con 12 iconos en 4 ms (Node.js).
+
+### Lo que falta
+
+- **Clics a los lados de la barra:** la ventana es algo más ancha que la barra (deja sitio
+  para crecer) y esa franja transparente no deja pasar clics, porque una ventana QML no tiene
+  máscara de entrada. Arreglarlo exige C++ (`QWindow::setMask`) o un plugin.
+- Ocultarse solo, varios monitores, reordenar y fijar apps arrastrando, menú contextual
+  (cerrar, fijar), papelera, insignias y rebote de atención (`IsDemandingAttention`).
+- `org.kde.taskmanager` no es API estable: ya cambió la firma de
+  `requestPublishDelegateGeometry` entre Plasma 6.8 y la rama principal. Hay que probarlo con
+  cada versión de Plasma.

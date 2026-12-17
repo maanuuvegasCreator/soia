@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- Aplicaciones fijadas, en el formato de Plasma: applications:org.kde.dolphin.desktop -->
+    <entry name="launchers" type="StringList">
+      <default></default>
+    </entry>
+    <!-- Tamaño del icono en reposo (píxeles lógicos). -->
+    <entry name="iconSize" type="Int">
+      <default>48</default>
+    </entry>
+    <!-- Aumento máximo bajo el cursor (2 = el doble, como el Dock de macOS por defecto). -->
+    <entry name="maxZoom" type="Double">
+      <default>2.0</default>
+    </entry>
+  </group>
+</kcfg>

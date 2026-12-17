@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Equipo S.O.I.A."
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "Dock con aumento de iconos estilo macOS. EXPERIMENTO de S.O.I.A.: no va en la imagen.",
+        "Icon": "preferences-system-windows",
+        "Id": "org.soia.dock",
+        "License": "Apache-2.0",
+        "Name": "Dock de S.O.I.A. (experimento)",
+        "Version": "0.1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

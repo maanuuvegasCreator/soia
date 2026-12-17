@@ -6,11 +6,14 @@
 # con `soia-probar-dock restaurar`.
 #
 # Uso (como tu usuario, sin sudo, dentro de la sesión de Plasma):
+#   soia-probar-dock soia       barra de menú arriba + Dock de S.O.I.A. abajo (zoom y rebote)
 #   soia-probar-dock panel      barra de menú arriba + Dock nativo de Plasma abajo (sin zoom)
 #   soia-probar-dock crystal    barra de menú arriba + Crystal Dock abajo (zoom y rebote)
 #   soia-probar-dock restaurar  vuelve a como estaba antes de la primera prueba
 #
-# En los dos modos activa la "Lámpara mágica" de KWin (minimizar tipo genio).
+# Todos los modos activan la "Lámpara mágica" de KWin (minimizar tipo genio).
+# El modo soia instala el applet de la carpeta soia-dock/ (junto a este script) solo para tu
+# usuario, con kpackagetool6; corre dentro de plasmashell y no se conecta a la red.
 # El modo crystal instala el paquete crystal-dock de los repositorios de Fedora
 # (rpm-ostree, pide la contraseña de administrador) y desactiva su comprobador de
 # versiones, que consultaría api.github.com cada hora.
@@ -24,6 +27,8 @@ CRYSTAL_DIR="${CONFIG}/crystal-dock"
 # (src/model/config_helper.cc: configDir + "/" + nombre del escritorio; en Plasma, "KDE").
 CRYSTAL_CONF_DIR="${CRYSTAL_DIR}/KDE"
 CRYSTAL_AUTOSTART="${CONFIG}/autostart/crystal-dock.desktop"
+DOCK_ID=org.soia.dock
+DOCK_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/soia-dock"
 
 # Aplicaciones fijadas en el Dock (las que trae S.O.I.A. y las básicas de KDE).
 APPS=(org.kde.dolphin org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC
@@ -108,6 +113,53 @@ var tareas = dock.addWidget("org.kde.plasma.icontasks");
 tareas.currentConfigGroup = ["General"];
 tareas.writeConfig("launchers", [${lanzadores%,}]);
 EOF
+}
+
+# El Dock de S.O.I.A. es un applet sin parte visible en la barra de arriba que crea la
+# ventana del Dock (soia-dock/contents/ui/Dock.qml).
+js_dock_soia() {
+    local lanzadores="" app
+    for app in "${APPS[@]}"; do
+        lanzadores+="\"applications:${app}.desktop\","
+    done
+    cat <<EOF
+var dockSoia = barra.addWidget("${DOCK_ID}");
+dockSoia.currentConfigGroup = ["General"];
+dockSoia.writeConfig("launchers", [${lanzadores%,}]);
+EOF
+}
+
+dock_soia_instalado() {
+    kpackagetool6 --type Plasma/Applet --show "${DOCK_ID}" >/dev/null 2>&1
+}
+
+# Espera a que plasmashell responda por D-Bus (tras reiniciarlo).
+esperar_plasmashell() {
+    local _
+    for _ in $(seq 1 40); do
+        if busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell \
+            evaluateScript s "" >/dev/null 2>&1; then
+            return
+        fi
+        sleep 0.5
+    done
+    die "plasmashell no responde."
+}
+
+instalar_dock_soia() {
+    [[ -f "${DOCK_SRC}/metadata.json" ]] ||
+        die "no encuentro ${DOCK_SRC}. Descarga la carpeta dock-macos completa (README.md)."
+    command -v kpackagetool6 >/dev/null || die "falta la orden kpackagetool6."
+    if dock_soia_instalado; then
+        info "Actualizando el Dock de S.O.I.A."
+        kpackagetool6 --type Plasma/Applet --upgrade "${DOCK_SRC}" >/dev/null
+        # plasmashell guarda en caché el QML ya cargado: hay que reiniciarlo.
+        systemctl --user restart plasma-plasmashell.service
+        esperar_plasmashell
+    else
+        info "Instalando el Dock de S.O.I.A. (solo para tu usuario)"
+        kpackagetool6 --type Plasma/Applet --install "${DOCK_SRC}" >/dev/null
+    fi
 }
 
 lampara_magica() {
@@ -210,6 +262,17 @@ modo_panel() {
     info "Listo. Para volver a como estaba: soia-probar-dock restaurar"
 }
 
+modo_soia() {
+    comprobar_entorno
+    hacer_copia
+    parar_crystal
+    instalar_dock_soia
+    info "Barra de menú arriba y Dock de S.O.I.A. abajo"
+    plasma_script "${JS_BARRA_SUPERIOR}$(js_dock_soia)"
+    lampara_magica
+    info "Listo. Para volver a como estaba: soia-probar-dock restaurar"
+}
+
 modo_crystal() {
     comprobar_entorno
     instalar_crystal
@@ -245,6 +308,9 @@ restaurar() {
             cp -a "${COPIA}/${f}" "${CONFIG}/${f}"
         fi
     done
+    if dock_soia_instalado; then
+        kpackagetool6 --type Plasma/Applet --remove "${DOCK_ID}" >/dev/null
+    fi
     systemctl --user start plasma-plasmashell.service
     busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
     rm -rf "${COPIA}"
@@ -255,11 +321,12 @@ restaurar() {
 }
 
 case "${1:-}" in
+    soia) modo_soia ;;
     panel) modo_panel ;;
     crystal) modo_crystal ;;
     restaurar) restaurar ;;
     *)
-        sed -n '8,11p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '8,12p' "$0" | sed 's/^# \{0,1\}//'
         exit 2
         ;;
 esac
