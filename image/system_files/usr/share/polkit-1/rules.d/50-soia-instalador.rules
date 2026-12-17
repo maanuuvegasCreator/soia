@@ -1,0 +1,12 @@
+// Instalador de aplicaciones del asistente (f4-flatpak, decisión 43).
+// Un administrador (grupo wheel) en la sesión activa del equipo instala o quita sin volver a
+// escribir la contraseña, como con Flatpak (org.freedesktop.Flatpak.rules) y Discover:
+// ya ha dicho que sí en el asistente. El resto, contraseña de administrador.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.soia.instalador.gestionar" &&
+        subject.active == true && subject.local == true &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

@@ -236,9 +236,10 @@ def test_cli_check_fails_on_bad_catalog(tmp_path: Path) -> None:
 
 
 def test_core_does_not_import_network_libraries() -> None:
-    """Sin librerías de red; los sockets solo en llm.py y daemon.py, y solo AF_UNIX."""
+    """Sin librerías de red; los sockets solo en llm.py, daemon.py e installer.py, y solo
+    AF_UNIX. (El instalador usa la red a través de `flatpak`, en otro proceso y servicio.)"""
     banned = ("requests", "httpx", "aiohttp", "urllib3", "urllib.request")
-    socket_allowed = {"llm.py", "daemon.py"}
+    socket_allowed = {"llm.py", "daemon.py", "installer.py"}
     package = Path(__file__).resolve().parents[1] / "soia_core"
     for source in package.rglob("*.py"):
         text = source.read_text(encoding="utf-8")

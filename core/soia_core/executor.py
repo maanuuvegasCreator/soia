@@ -8,8 +8,10 @@ usar el propio usuario (carpeta 0700). El modelo no tiene forma de confirmar nad
 Niveles (decisión 38):
 - `leer`: no cambia nada; el agente la ejecuta sin preguntar.
 - `usuario`: cambia algo del usuario; pide confirmación y se puede deshacer.
-- `sistema`: necesita permisos de administrador y un punto de restauración. Hasta que exista
-  el ejecutor del sistema, el agente (que corre como el usuario) las rechaza.
+- `sistema`: cambia el sistema para todos. El agente (que corre como el usuario, sin red ni
+  privilegios) no lo hace él: la herramienta se lo pide a un ejecutor del sistema, que vuelve
+  a comprobar con polkit que la persona puede hacerlo (p. ej. `soia-instalador`, decisión 43).
+  Además, aquí se exige el punto de restauración: sin instantánea en `plan()`, no se actúa.
 
 Al confirmar: se vuelve a calcular el plan con el estado de AHORA (su `undo_data` es la
 instantánea de lo que se va a cambiar), se anota en el historial ANTES de actuar, se actúa y
@@ -25,7 +27,6 @@ from dataclasses import dataclass
 
 from .catalog import Call, Catalog
 from .history import History, HistoryError
-from .manifest import Permission
 from .tool import TOOL_FAILURES, Plan, check_outcome
 
 PROPOSAL_TTL = 15 * 60  # segundos que dura una propuesta sin confirmar
@@ -87,16 +88,14 @@ class Executor:
         tool = proposal.call.tool
         assert tool is not None
         manifest = tool.manifest
-        if manifest.permission is Permission.SYSTEM:
-            raise ExecutorError(
-                "Esto necesita permisos de administrador y todavía no se puede hacer desde el "
-                "asistente."
-            )
         arguments = proposal.call.arguments
         try:
             plan = tool.plan(arguments)  # instantánea del estado de ahora mismo
         except TOOL_FAILURES as exc:
             raise ExecutorError(f"No se puede preparar el cambio: {exc}") from exc
+        if manifest.permission.needs_restore_point and manifest.reversible and not plan.undo_data:
+            # Nivel sistema: el punto de restauración se guarda ANTES de actuar o no se actúa.
+            raise ExecutorError("No se hace el cambio: no se ha podido guardar cómo volver atrás.")
         try:
             entry = self.history.start(
                 tool=manifest.name,

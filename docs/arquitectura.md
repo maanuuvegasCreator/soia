@@ -100,8 +100,12 @@ se descarga aparte**, firmado y elegido para cada equipo.
   - `leer`: `hardware_info`, `system_load` y `disk_usage`.
   - `usuario`: `color_scheme` (tema claro u oscuro), `power_profile` (perfil de energía),
     `device_mode` (modo juego o batería) y `remember_preference` (memoria de preferencias).
-  - `sistema`: ninguna todavía. El ejecutor las rechaza hasta que exista un ejecutor del
-    sistema; la primera prevista es instalar Flatpaks (`f4-flatpak`).
+  - `sistema`: `install_app` (instalar una aplicación de Flathub), a través del instalador
+    del sistema (decisión 43).
+- **Ejecutor del sistema** (decisión 43): el agente no tiene red ni es root. Lo que cambia el
+  sistema lo hace un servicio aparte, `soia-instalador`, que solo acepta peticiones concretas
+  por un socket Unix, comprueba con polkit quién las pide y ejecuta `flatpak` con argumentos
+  fijos. Una herramienta `sistema` no se ejecuta si no ha guardado antes cómo deshacerla.
 - **Ejecutor** (decisión 40): el modelo solo propone; la propuesta se guarda con un id y la
   interfaz la enseña. Al confirmar (solo por el socket del usuario), el ejecutor recalcula
   el plan, anota en el historial la instantánea del estado anterior **antes** de `apply()` y
@@ -111,13 +115,13 @@ se descarga aparte**, firmado y elegido para cada equipo.
   - Configuración del usuario (KDE, energía, preferencias): instantánea en el historial
     (implementado).
   - Sistema (imagen): `bootc rollback`.
-  - Flatpaks: desinstalar o volver a la versión anterior (`flatpak update --commit=`), con
-    `f4-flatpak` (pendiente).
+  - Flatpaks: se desinstala la aplicación si no estaba antes (implementado, `install_app`);
+    los datos del usuario se conservan.
   - `/etc` y `/var`: instantánea Btrfs cuando esté disponible; si no, copia de los archivos
     afectados (pendiente, con el ejecutor del sistema).
-- Las herramientas que necesiten red (p. ej. buscar actualizaciones) se ejecutarán en el
-  ejecutor, **nunca** en el agente ni en el modelo, y lo declararán en su manifiesto.
-  Ninguna de las actuales usa red.
+- Las herramientas que necesitan red lo declaran en su manifiesto (`red = true`) y la usa
+  el ejecutor del sistema, **nunca** el agente ni el modelo. Hoy solo `install_app` (a
+  través de `soia-instalador`, hacia Flathub).
 
 ### 5. Interfaz (`apps/asistente/`) — fases 2 y 4, en curso
 
@@ -178,6 +182,7 @@ se descarga aparte**, firmado y elegido para cada equipo.
 | 40 | 2026-12-17 | **Ejecutor de cambios: propuesta, confirmación, instantánea e historial.** El modelo solo propone; el agente guarda la propuesta con un id y la interfaz la enseña. Al confirmar (solo por el socket del usuario), el ejecutor recalcula el plan, anota en el historial la instantánea del estado anterior (`Plan.undo_data`) **antes** de `apply()` y después el resultado. Historial en `~/.local/state/soia/historial.json` (0600), visible y borrable. Las de nivel `sistema` se rechazan hasta que exista un ejecutor del sistema. | Cumple el principio 4 al pie de la letra: si `apply()` falla a medias, la instantánea ya está guardada y se puede deshacer. El modelo no tiene ninguna vía para confirmar. `f4-motor-permisos`, `f4-plan-apply-undo`, `f4-snapshot` (parte de usuario), `f4-historial`. Propuesta de la IA de Manu. |
 | 41 | 2026-12-17 | **Interruptor de la IA: `soia-ia apagar\|encender\|estado`.** Apagar deja la marca `/etc/soia/ia-desactivada`, que comprueban todas las unidades de la IA (`ConditionPathExists=!`: motor, socket, descargador y agente de cada usuario), y para lo que esté en marcha. Pide contraseña de administrador (polkit, `org.soia.ia.interruptor`). También desde el menú del Asistente (clic derecho). | Principio 5: sin servicios ni consumo, y el sistema sigue siendo un Fedora KDE completo. La marca vive en `/etc`, así que se respeta tras reiniciar y tras actualizar la imagen. `f4-interruptor-ia`. Propuesta de la IA de Manu. |
 | 42 | 2026-12-17 | **Optimización según el hardware: zram con zstd y perfil del equipo en `/run`.** zram (de Fedora) pasa a zstd con `vm.swappiness=180` y `page-cluster=0`, ajustes pensados para intercambio en RAM comprimida. `soia-perfil.service` (sin red ni capacidades) clasifica el equipo en cada arranque (`ligero` con menos de 6 GiB o 2 núcleos o menos; `potente` con 15 GiB y 8 núcleos o más; si no, `equilibrado`) y, solo en `ligero`, deja valores por defecto de KDE en `/run/soia-perfil/xdg` (animaciones más cortas, sin desenfoque, Baloo solo con nombres de archivo), que el escritorio lee entre `~/.config` y `/etc/xdg`. El administrador lo fija o lo quita en `/etc/soia/perfil`. | Lo que el usuario elige siempre gana (va en su `~/.config`) y no queda nada escrito en el disco: si cambia el equipo o el perfil, se recalcula al arrancar. No toca la IA (principio 5). Ver `docs/hardware.md`. `f5-zram`, `f5-perfiles`. Propuesta de la IA de Manu. |
+| 43 | 2026-12-17 | **Nivel `sistema`: ejecutor aparte y punto de restauración obligatorio. Primero, instalar aplicaciones de Flathub.** El agente sigue como el usuario y sin red; lo que cambia el sistema lo hace un servicio de root aparte que solo acepta peticiones concretas por un socket Unix. El primero es `soia-instalador.service` (activado por `soia-instalador.socket`, termina a los 2 minutos sin uso): ejecuta `flatpak install` o `uninstall --system` de **una** aplicación de Flathub con argumentos fijos, sobre un identificador validado. Quién pide lo sabe por el socket (`SO_PEERCRED`) y lo autoriza polkit (`org.soia.instalador.gestionar`: contraseña de administrador, salvo a un administrador del grupo wheel en la sesión activa, igual que Flatpak y Discover). El ejecutor ya no rechaza el nivel `sistema`, pero no hace el cambio si la herramienta no ha guardado antes cómo deshacerlo (`Plan.undo_data`). La herramienta `install_app` anota si la aplicación ya estaba; deshacer la desinstala solo si no lo estaba (los datos del usuario en `~/.var/app` se conservan). | Cumple el principio 2 (el agente nunca tiene red; la única conexión nueva es a Flathub, la misma que ya hay para las actualizaciones, solo bajo demanda y documentada en `conexiones.md`), el 3 (el modelo no puede elegir ni la orden ni sus argumentos) y el 4 (el punto de restauración se guarda antes de actuar). Se descartó abrir Discover en la ficha de la aplicación: no quedaba en el historial ni se podía deshacer desde el asistente. `f4-flatpak`, `f4-snapshot` (nivel sistema). Propuesta de la IA de Manu, aprobada por Manu en la issue #26. |
 
 ## Privacidad del sistema base
 
