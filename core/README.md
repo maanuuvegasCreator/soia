@@ -11,7 +11,8 @@ biblioteca estándar del Python de la imagen.
 | `soia_core/manifest.py` | El `manifest.toml` de una herramienta: niveles de permiso, argumentos tipados, reversibilidad. Valida los argumentos y los convierte a JSON Schema. |
 | `soia_core/tool.py` | La interfaz `plan()` / `apply()` / `undo()` y la comprobación de que lo que cambia algo sabe deshacerse. |
 | `soia_core/catalog.py` | Carga el catálogo, rechaza lo prohibido (cambiar el origen del sistema o las firmas, ejecutar texto), genera el **JSON Schema que restringe al modelo** y lee su respuesta como datos (`parse_call`). |
-| `python -m soia_core` | `comprobar` (valida `tools/`) y `esquema` (el JSON Schema para llama.cpp). |
+| `soia_core/hardware.py` | Detector de hardware (`f2-detector-hardware`): CPU y sus extensiones (AVX2, AVX-512), RAM, GPUs (fabricante, integrada o dedicada, VRAM si el controlador la publica), disco libre y si es portátil. Solo lee `/proc` y `/sys`; sin números de serie, MAC ni nombres. |
+| `python -m soia_core` | `comprobar` (valida `tools/`), `esquema` (el JSON Schema para llama.cpp) y `hardware` (el detector, en JSON). |
 
 ## Qué falta (siguientes tareas)
 

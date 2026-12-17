@@ -2,6 +2,7 @@
 
     python -m soia_core comprobar [--herramientas DIR]   # valida el catálogo (lo usa el CI)
     python -m soia_core esquema   [--herramientas DIR]   # JSON Schema para llama.cpp
+    python -m soia_core hardware                         # detector de hardware (JSON)
 
 Se ejecuta desde la carpeta core/ (o con PYTHONPATH=core).
 """
@@ -14,6 +15,7 @@ import sys
 from pathlib import Path
 
 from .catalog import Catalog, CatalogError, load_catalog, response_schema
+from .hardware import detect
 
 DEFAULT_TOOLS = Path(__file__).resolve().parents[2] / "tools"
 
@@ -37,10 +39,15 @@ def main(argv: list[str] | None = None) -> int:
     ):
         cmd = sub.add_parser(name, help=help_text)
         cmd.add_argument("--herramientas", type=Path, default=DEFAULT_TOOLS)
+    hardware = sub.add_parser("hardware", help="qué tiene el equipo, en JSON (sin identificadores)")
+    hardware.add_argument("--raiz", type=Path, default=Path("/"), help=argparse.SUPPRESS)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     args = parser.parse_args(argv)
+    if args.command == "hardware":
+        print(json.dumps(detect(args.raiz).to_dict(), ensure_ascii=False, indent=2))
+        return 0
     catalog = _load(args.herramientas)
     if catalog is None:
         return 1

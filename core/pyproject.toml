@@ -26,6 +26,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "TID"]
 [tool.mypy]
 strict = true
 python_version = "3.11"
+platform = "linux"  # SOIA es Linux (en Windows, mypy revisaría con la API de Windows)
 files = ["soia_core", "tests"]
 exclude = ["tests/fixtures/"]
 
