@@ -43,8 +43,9 @@ para y pregunta.
 |---|---|
 | `image/` | `Containerfile`, scripts de construcción (`build_files/NN-*.sh`), archivos del sistema (`system_files/`), pruebas (`tests/`), configuración del disco de pruebas (`disk_config/vm.toml`) y arte (`art/`). |
 | `image/installer/` | Contenedor instalador de la ISO pública (única ISO desde el 17/12/2026) (Anaconda + kickstart parcial + marca SOIA), que `image-builder` convierte en ISO (`generic-iso`). |
-| `core/` | Agente SOIA (Python). Vacío hasta la fase 3. |
-| `tools/` | Herramientas del agente (catálogo cerrado). Vacío hasta la fase 3. |
+| `core/` | Agente SOIA (Python, solo biblioteca estándar): catálogo, cliente del motor, daemon, detector de hardware y selector de modelo. |
+| `tools/` | Herramientas del agente (catálogo cerrado): `manifest.toml` + `tool.py` + pruebas por herramienta. |
+| `apps/asistente/` | App de chat (Qt 6 + Kirigami, C++/QML): habla solo con el agente por su socket Unix. Se compila en la etapa `asistente` del `Containerfile`. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
 | `experimentos/` | Pruebas de concepto que **no** van en la imagen (p. ej. `dock-macos/`: barra estilo macOS para probar en una VM). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |

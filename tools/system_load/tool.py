@@ -54,6 +54,25 @@ def _meminfo(proc: Path) -> dict[str, int]:
     return values
 
 
+# Procesos de la propia IA: se marcan para que el asistente no los confunda con la causa
+# de un problema sin explicar qué son (la memoria del modelo se libera sola sin uso).
+OWN = {
+    "llama-server": (
+        "es la propia IA del asistente mientras responde: no hay que cerrarla, libera la "
+        "memoria sola tras 10 minutos sin uso; si molesta, se puede apagar la IA desde el "
+        "menú del Asistente"
+    ),
+    "soia-ia-proxyd": "es parte de la IA del asistente; apenas consume",
+}
+
+
+def _entry(name: str, key: str, value: object) -> dict[str, object]:
+    entry: dict[str, object] = {"programa": name, key: value}
+    if name in OWN:
+        entry["nota"] = OWN[name]
+    return entry
+
+
 def measure(
     proc: Path = Path("/proc"), top: int = 5, sample: float = SAMPLE_SECONDS
 ) -> dict[str, object]:
@@ -78,11 +97,11 @@ def measure(
         "memoria_disponible_mib": mem.get("MemAvailable", 0),
         "swap_usada_mib": mem.get("SwapTotal", 0) - mem.get("SwapFree", 0),
         "mas_cpu": [
-            {"programa": n, "cpu_por_ciento": round(v, 1)}
+            _entry(n, "cpu_por_ciento", round(v, 1))
             for n, v in sorted(cpu_by_name.items(), key=lambda x: -x[1])[:top]
         ],
         "mas_memoria": [
-            {"programa": n, "memoria_mib": v // 1024}
+            _entry(n, "memoria_mib", v // 1024)
             for n, v in sorted(mem_by_name.items(), key=lambda x: -x[1])[:top]
         ],
     }

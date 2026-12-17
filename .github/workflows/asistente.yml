@@ -1,0 +1,41 @@
+---
+# Asistente SOIA (apps/asistente): compila la app en la misma imagen base que el sistema y
+# comprueba que la interfaz carga sin pantalla y que no usa la red. Es rápido (unos minutos):
+# sirve para iterar sin esperar a la construcción completa de la imagen.
+name: Asistente
+
+on:
+  push:
+    paths:
+      - "apps/asistente/**"
+      - ".github/workflows/asistente.yml"
+  pull_request:
+    paths:
+      - "apps/asistente/**"
+      - ".github/workflows/asistente.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asistente-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    name: Compilar y comprobar el asistente
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sin red
+        run: bash apps/asistente/tests/sin-red.sh
+
+      - name: Compilar en la imagen base y cargar la interfaz
+        run: |
+          base="$(sed -n 's/^ARG BASE_IMAGE=//p' image/Containerfile):$(sed -n 's/^ARG BASE_TAG=//p' image/Containerfile)"
+          podman run --rm -v "${PWD}/apps/asistente:/src:ro,Z" "${base}" bash /src/compilar.sh /src

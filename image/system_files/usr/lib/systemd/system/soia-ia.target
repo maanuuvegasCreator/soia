@@ -2,3 +2,5 @@
 Description=SOIA: inteligencia artificial local (todos sus servicios)
 Documentation=file:///usr/share/doc/soia/conexiones.md
 # Agrupa los servicios de la IA para poder apagarla entera (principio 5, f4-interruptor-ia).
+# Apagada con «soia-ia apagar» (principio 5): no arranca hasta volver a encenderla.
+ConditionPathExists=!/etc/soia/ia-desactivada

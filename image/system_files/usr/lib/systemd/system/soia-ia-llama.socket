@@ -4,6 +4,8 @@ Documentation=file:///usr/share/doc/soia/conexiones.md
 # Sin modelo no se escucha: el agente responde que la IA aún no está lista.
 ConditionPathExists=/var/lib/soia/modelos/actual.gguf
 PartOf=soia-ia.target
+# Apagada con «soia-ia apagar» (principio 5): no arranca hasta volver a encenderla.
+ConditionPathExists=!/etc/soia/ia-desactivada
 
 [Socket]
 # Solo un socket Unix, nunca TCP (principio 2). Lo usa el agente de cada usuario local.

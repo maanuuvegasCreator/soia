@@ -1,0 +1,61 @@
+# IA local en VM: motor, modelos, agente y fase 4 (17 de diciembre de 2026)
+
+**Resultado:** la IA local funciona de extremo a extremo en `SOIA-auto` con un modelo real
+(Qwen3-4B) y **sin red**:
+- el modelo se descarga firmado y verificado;
+- se carga solo cuando se usa;
+- el agente consulta el equipo con las herramientas del catálogo;
+- los cambios se proponen, se confirman y se deshacen.
+
+Lo de este informe que no está aún en la imagen publicada (#58) se probó con una copia del
+código en `/tmp`, ejecutada con el mismo aislamiento que el servicio. Queda indicado en cada
+punto.
+
+| | |
+|---|---|
+| **Imagen** | `produccion` de la promoción #57 (`sha256:f08d868e…`), con `bootc upgrade` desde la instantánea `SOIA-auto-limpia`; firma verificada (`containerPolicy`) |
+| **Equipo** | VirtualBox 7.2 en Windows 11, 4 vCPU (i7-12650H), 8 GB, **sin GPU** (gráfica virtual VMware), red NAT |
+| **Modelos** | Publicados por `modelos.yml` (los 4 niveles, SHA256 de Hugging Face comprobado, firmados con cosign) |
+| **Cómo** | SSH con la clave de pruebas; preguntas con `python -m soia_core preguntar` y los botones de la app con `confirmar` / `deshacer` (el mismo protocolo) |
+
+✅ hecho y comprobado · ⚠️ parcial o pendiente · ❌ fallo
+
+## 1. Motor, modelo y carga bajo demanda
+
+| Prueba | | Resultado |
+|---|---|---|
+| Arranque sin modelo | ✅ | `soia-ia.target` activo. El socket no escucha (`ConditionPathExists`) y el motor no arranca con el equipo. |
+| Selector | ✅ | Nivel `medio` (Qwen3-4B-Q4_K_M): «el mayor modelo que cabe en la mitad de 7905 MiB de RAM», sin GPU. |
+| Descargador (`soia-modelos.service`) | ✅ | `skopeo` aceptó nuestra firma. Blob `sha256:7485fe6f…` = SHA256 del catálogo. 2,5 GB en 1 min 41 s; `actual.gguf` cambiado de forma atómica. |
+| Política de firmas | ✅ | Comprobado antes en esta misma VM: sin nuestra firma, `podman artifact pull` y `skopeo` lo rechazan (`rejected by policy`). |
+| Carga bajo demanda | ✅ | Tras la descarga solo escucha `/run/soia-ia/llama.sock`. La primera pregunta arrancó el motor: modelo cargado en **5,5 s**. |
+| Descarga sin uso | ✅ ⚠️ | Probado con las unidades en `/etc` (puente con 30 s de inactividad): motor y puente se paran y se libera la memoria. Con la imagen publicada (10 min) falta comprobarlo sin hacer preguntas entretanto. |
+| Aislamiento | ✅ | Motor y puente con `PrivateNetwork`, `IPAddressDeny=any` y solo `AF_UNIX`. Puente: 0.6 SAFE en `systemd-analyze security`. |
+
+## 2. El agente con el modelo real
+
+| Pregunta | | Herramienta | Tiempo | Respuesta (resumida) |
+|---|---|---|---|---|
+| «¿Por qué va lento mi ordenador?» | ✅ | `system_load` | 177 s → **86 s** | Datos reales de memoria y procesos. Al principio culpaba a `llama-server` (la propia IA); ahora la herramienta lo marca y el asistente explica que se libera sola. |
+| «¿Cuánto espacio libre me queda?» | ✅ | `disk_usage` | 133 s → **40 s** | Antes enseñaba `/etc` (en bootc, el mismo disco se monta en varios sitios); ahora, «15 GB libres en /var, donde guardas archivos y aplicaciones». |
+| «¿Qué procesador y gráfica tengo?» | ✅ | `hardware_info` | 24 s | «Intel i7-12650H y una tarjeta gráfica virtual de VMware». |
+
+Los tiempos son de una VM **sin GPU**, a 5–6 tokens/s. Casi todo el tiempo era generar la
+respuesta: llegaba a 530 tokens. Por eso el prompt pide ahora 3 o 4 frases y que no se
+inventen cifras (código de #58). En un equipo con GPU o con AVX2 completo será varias veces más rápido.
+
+## 3. Fase 4: proponer, confirmar, deshacer (código de #58)
+
+| Prueba | | Resultado |
+|---|---|---|
+| «Pon el escritorio en modo oscuro» | ✅ | El modelo propone `color_scheme` (`oscuro`) en 6 s y **no cambia nada**. `confirmar` → `ColorScheme=BreezeDark`; `deshacer` → `BreezeLight`. Historial: `deshecho`, 0600 en una carpeta 0700. |
+| Fallo de una herramienta | ✅ (corregido) | `plasma-apply-colorscheme` abortaba sin pantalla y el agente cerraba la conexión sin responder. Ahora se lanza con `QT_QPA_PLATFORM=offscreen`, el ejecutor recoge cualquier fallo (queda `fallo` en el historial, con la instantánea) y el daemon siempre responde. |
+| «Quiero ahorrar batería» | ✅ ⚠️ | El modelo propone `power_profile` (`ahorro`). Al confirmar, polkit lo rechaza (`Unauthorized`) porque la sesión SSH es remota; en la sesión del escritorio se permite, como en el applet de batería. Falta probarlo con sesión gráfica. El mensaje de error ya se entiende. |
+| «Recuerda que prefiero respuestas muy cortas» | ✅ | El modelo propone `remember_preference`. Al confirmar se guarda en `memoria.json` (0600) y entra en el prompt de las preguntas siguientes. |
+
+## 4. Pendiente
+
+- La **app Asistente** (Meta+I) con sesión gráfica: compila y su interfaz carga sin pantalla en el CI, pero falta usarla en el escritorio (SOIA-pruebas, con usuario y contraseña).
+- `power_profile` desde la sesión del escritorio.
+- La descarga del modelo tras 10 minutos sin uso con la imagen publicada.
+- `soia-ia apagar|encender` (llega con #58).

@@ -5,6 +5,20 @@ Protocolo (una línea JSON por petición y por respuesta, UTF-8):
     → {"peticion": "¿Por qué va lento?"}
     ← {"respuesta": "...", "acciones": [...], "pendiente": {...} | null, "error": null}
 
+Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuario pulsa):
+
+    → {"confirmar": "<id de pendiente>"}   ← ... "hecho": {entrada del historial}
+    → {"cancelar": "<id de pendiente>"}
+    → {"deshacer": "<id del historial>"}   ← ... "deshecho": {entrada del historial}
+    → {"historial": true}                  ← ... "historial": [entradas, la última primero]
+    → {"borrar_historial": true}
+
+Memoria de preferencias (lo que el asistente recuerda de la persona; visible y borrable):
+
+    → {"memoria": true}                    ← ... "memoria": [{id, texto, fecha}]
+    → {"olvidar": "<id>"}
+    → {"borrar_memoria": true}
+
 El socket está en `$XDG_RUNTIME_DIR/soia/agente.sock` (carpeta 0700: solo el usuario). El
 servicio (`soia-agente.service`, de usuario) va sin red: solo AF_UNIX.
 """
@@ -17,9 +31,13 @@ import socket
 import socketserver
 import sys
 import threading
+from dataclasses import asdict
 from pathlib import Path
 
 from .agent import Agent, Reply
+from .executor import ExecutorError
+from .history import HistoryError
+from .memory import MemoryStoreError
 
 MAX_REQUEST = 16_000  # bytes por petición
 
@@ -29,18 +47,62 @@ def default_socket() -> Path:
     return Path(runtime) / "soia" / "agente.sock"
 
 
+def _reply(text: str, error: str | None = None, **extra: object) -> dict[str, object]:
+    data = Reply(text, error=error).to_dict()
+    data.update(extra)
+    return data
+
+
+def _text_field(data: dict[str, object], key: str) -> str:
+    value = data[key]
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError
+    return value.strip()
+
+
 def answer(agent: Agent, line: bytes) -> dict[str, object]:
     """Atiende una línea del protocolo. Nunca lanza: siempre devuelve una respuesta."""
     if len(line) > MAX_REQUEST:
-        return Reply("La petición es demasiado larga.", error="peticion demasiado larga").to_dict()
+        return _reply("La petición es demasiado larga.", "peticion demasiado larga")
     try:
         data = json.loads(line)
-        request = data["peticion"]
-        if not isinstance(request, str) or not request.strip():
+        if not isinstance(data, dict) or len(data) != 1:
             raise ValueError
+        key = next(iter(data))
+        executor = agent.executor
+        if key == "peticion":
+            return agent.handle(_text_field(data, key)).to_dict()
+        if key == "confirmar":
+            done = executor.confirm(_text_field(data, key))
+            return _reply(f"Hecho: {done['resumen']}", hecho=done)
+        if key == "cancelar":
+            executor.cancel(_text_field(data, key))
+            return _reply("De acuerdo, no cambio nada.")
+        if key == "deshacer":
+            undone = executor.undo(_text_field(data, key))
+            return _reply(f"Deshecho: {undone['resumen']}", deshecho=undone)
+        if key == "historial" and data[key] is True:
+            entries = [e.public() for e in executor.history.entries()]
+            return _reply("", historial=entries)
+        if key == "borrar_historial" and data[key] is True:
+            executor.history.clear()
+            return _reply("He borrado el historial de acciones.")
+        if key == "memoria" and data[key] is True:
+            return _reply("", memoria=[asdict(i) for i in agent.memory.items()])
+        if key == "olvidar":
+            if not agent.memory.remove(_text_field(data, key)):
+                return _reply("Eso ya no estaba en la memoria.", "no existe")
+            return _reply("Olvidado.")
+        if key == "borrar_memoria" and data[key] is True:
+            agent.memory.clear()
+            return _reply("He olvidado todo lo que recordaba de ti.")
+        raise ValueError
     except (ValueError, KeyError, TypeError):
-        return Reply("No he entendido la petición.", error="formato no válido").to_dict()
-    return agent.handle(request.strip()).to_dict()
+        return _reply("No he entendido la petición.", "formato no válido")
+    except ExecutorError as exc:
+        return _reply(str(exc), str(exc))
+    except (HistoryError, MemoryStoreError, OSError) as exc:
+        return _reply("No puedo leer o guardar mis datos locales.", str(exc))
 
 
 if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay sockets Unix
@@ -53,7 +115,10 @@ if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay soc
             if not line:
                 return
             with self.server.lock:  # una petición al modelo cada vez
-                reply = answer(self.server.agent, line)
+                try:
+                    reply = answer(self.server.agent, line)
+                except Exception as exc:  # la interfaz siempre recibe una respuesta
+                    reply = _reply("Algo ha fallado dentro del asistente.", f"error interno: {exc}")
             self.wfile.write((json.dumps(reply, ensure_ascii=False) + "\n").encode("utf-8"))
 
     class _Server(socketserver.ThreadingUnixStreamServer):
@@ -75,12 +140,17 @@ def serve(agent: Agent, path: Path) -> None:
         server.serve_forever()
 
 
-def ask(path: Path, request: str, timeout: float = 180.0) -> dict[str, object]:
-    """Cliente: envía una petición al daemon y devuelve su respuesta (para pruebas y la UI)."""
+def ask(path: Path, request: str, timeout: float = 330.0) -> dict[str, object]:
+    """Cliente: envía una pregunta al daemon y devuelve su respuesta (pruebas y terminal)."""
+    return send(path, {"peticion": request}, timeout)
+
+
+def send(path: Path, message: dict[str, object], timeout: float = 330.0) -> dict[str, object]:
+    """Cliente: envía un mensaje del protocolo y devuelve la respuesta."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
         sock.settimeout(timeout)
         sock.connect(str(path))
-        sock.sendall((json.dumps({"peticion": request}, ensure_ascii=False) + "\n").encode())
+        sock.sendall((json.dumps(message, ensure_ascii=False) + "\n").encode())
         data = b""
         while not data.endswith(b"\n"):
             chunk = sock.recv(65536)
