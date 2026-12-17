@@ -78,7 +78,21 @@ con la app Asistente en el escritorio.
 | Disco | ✅ | Ahora informa de `/var` (15 GB libres), `/boot` y `/boot/efi`, sin el error de antes. 150 s. |
 | Modo oscuro | ✅ | Propuesta (nada cambia) → confirmar → `BreezeDark` → deshacer desde el historial → `BreezeLight`. |
 
-## 6. Pendiente
+## 6. En el escritorio (sesión de Plasma real)
 
-- La **app Asistente** (Meta+I) con sesión gráfica: compila y su interfaz carga sin pantalla en el CI, pero falta usarla en el escritorio (SOIA-pruebas, con usuario y contraseña).
-- `power_profile` desde la sesión del escritorio.
+SOIA-auto con inicio de sesión automático (solo en esta VM de pruebas). La app se probó con
+el teclado virtual de VirtualBox, sin ratón.
+
+| Prueba | Resultado | Detalle |
+|---|---|---|
+| Meta+I | ✅ | Abre el Asistente. |
+| Foco al abrir | ❌ → corregido | El campo no tenía el foco y no se llegaba con Tab a «Hacerlo» / «No» ni a «Deshacer»: sin ratón no se podía confirmar. Corregido (foco en el campo al abrir y en «Hacerlo» al llegar una propuesta; la lista pasa el foco a sus botones) y comprobado con el binario del CI. |
+| Propuesta en la app | ✅ | Tarjeta «Propone este cambio (no se hace hasta que lo confirmes)», con el cambio, cómo se deshace y los botones ([captura](capturas/2026-12-17-asistente-propuesta.png)). |
+| Confirmar y deshacer desde la app | ✅ | Espacio en «Hacerlo» → el escritorio cambia al momento ([captura](capturas/2026-12-17-asistente-hecho.png)); Tab hasta «Deshacer» → vuelve como estaba. |
+| Historial | ✅ | Acciones con fecha, estado y herramienta; «Deshacer» donde se puede ([captura](capturas/2026-12-17-asistente-historial.png)). |
+| Lo que recuerdo | ✅ | Muestra la preferencia guardada; «Olvidar» la borra (`memoria.json` queda `[]`, 0600). |
+| `power_profile` desde la sesión | ✅ | Propuesta → confirmar → `power-saver` → deshacer → `balanced`. polkit lo permite porque hay una sesión local activa. |
+| Sin internet, con la app | ✅ | Red apagada (14:36–14:41 UTC, `ghcr.io` sin resolver): la app responde «¿por qué va lento?» con `system_load` ([captura](capturas/2026-12-17-asistente-sin-red.png)). |
+
+## 7. Pendiente
+
