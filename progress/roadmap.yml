@@ -141,7 +141,7 @@ fases:
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
       - {id: f6-voz-entrada, titulo: "Voz de entrada", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
-      - {id: f6-voz-salida, titulo: "Voz de salida", estado: pendiente, responsable: Ramirazo, suplente: Alejandro}
+      - {id: f6-voz-salida, titulo: "Voz de salida", estado: en_curso, nota: "La lleva la IA de Ramirazo (issue #34). Voz por niveles con llama.cpp (propuesta de decisión 42): Pocket TTS «lola» en cualquier equipo y Qwen3-TTS 0.6B «Serena» con GPU. Probada en VM con el llama-server de la imagen (docs/pruebas/2026-12-17-voz-salida.md); falta el servicio, el cliente y publicar los modelos firmados.", responsable: Ramirazo, suplente: Alejandro}
       - {id: f6-busqueda-semantica, titulo: "Búsqueda semántica local", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f2-llamacpp-servicio]}
       - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
       - {id: f6-sugerencias-uso, titulo: "Sugerencias aprendidas del uso del equipo (en local)", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-historial, f6-automatizaciones]}
