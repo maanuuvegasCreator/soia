@@ -82,6 +82,21 @@ void AgentClient::clearHistory()
     send(QStringLiteral("borrar_historial"), true);
 }
 
+void AgentClient::requestMemory()
+{
+    send(QStringLiteral("memoria"), true);
+}
+
+void AgentClient::forget(const QString &itemId)
+{
+    send(QStringLiteral("olvidar"), itemId);
+}
+
+void AgentClient::clearMemory()
+{
+    send(QStringLiteral("borrar_memoria"), true);
+}
+
 void AgentClient::send(const QString &key, const QJsonValue &value)
 {
     if (m_busy) {

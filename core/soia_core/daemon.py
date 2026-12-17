@@ -13,6 +13,12 @@ Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuari
     → {"historial": true}                  ← ... "historial": [entradas, la última primero]
     → {"borrar_historial": true}
 
+Memoria de preferencias (lo que el asistente recuerda de la persona; visible y borrable):
+
+    → {"memoria": true}                    ← ... "memoria": [{id, texto, fecha}]
+    → {"olvidar": "<id>"}
+    → {"borrar_memoria": true}
+
 El socket está en `$XDG_RUNTIME_DIR/soia/agente.sock` (carpeta 0700: solo el usuario). El
 servicio (`soia-agente.service`, de usuario) va sin red: solo AF_UNIX.
 """
@@ -25,11 +31,13 @@ import socket
 import socketserver
 import sys
 import threading
+from dataclasses import asdict
 from pathlib import Path
 
 from .agent import Agent, Reply
 from .executor import ExecutorError
 from .history import HistoryError
+from .memory import MemoryStoreError
 
 MAX_REQUEST = 16_000  # bytes por petición
 
@@ -79,13 +87,22 @@ def answer(agent: Agent, line: bytes) -> dict[str, object]:
         if key == "borrar_historial" and data[key] is True:
             executor.history.clear()
             return _reply("He borrado el historial de acciones.")
+        if key == "memoria" and data[key] is True:
+            return _reply("", memoria=[asdict(i) for i in agent.memory.items()])
+        if key == "olvidar":
+            if not agent.memory.remove(_text_field(data, key)):
+                return _reply("Eso ya no estaba en la memoria.", "no existe")
+            return _reply("Olvidado.")
+        if key == "borrar_memoria" and data[key] is True:
+            agent.memory.clear()
+            return _reply("He olvidado todo lo que recordaba de ti.")
         raise ValueError
     except (ValueError, KeyError, TypeError):
         return _reply("No he entendido la petición.", "formato no válido")
     except ExecutorError as exc:
         return _reply(str(exc), str(exc))
-    except (HistoryError, OSError) as exc:
-        return _reply("No puedo usar el historial de acciones.", str(exc))
+    except (HistoryError, MemoryStoreError, OSError) as exc:
+        return _reply("No puedo leer o guardar mis datos locales.", str(exc))
 
 
 if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay sockets Unix

@@ -1,0 +1,11 @@
+nombre = "remember_preference"
+descripcion = "Guarda una preferencia o un dato de la persona para tenerlo en cuenta en el futuro (por ejemplo: «prefiere el modo oscuro»). Úsala solo cuando la persona pida que lo recuerdes o lo diga claramente como preferencia. Escríbelo en una frase corta, en tercera persona."
+permiso = "usuario"
+reversible = true
+deshacer = "Se olvida lo que se acaba de guardar."
+
+[argumentos.preferencia]
+tipo = "texto"
+descripcion = "Lo que hay que recordar, en una frase corta."
+obligatorio = true
+max_longitud = 200

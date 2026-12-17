@@ -72,7 +72,7 @@ Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 |---|---|---|---|
 | `leer` | Solo consulta (espacio en disco, qué consume memoria…) | No | — |
 | `usuario` | Cambia la configuración del usuario (tema, fondo…) | Sí | Guarda lo necesario para deshacer |
-| `sistema` | Cambia el sistema (instalar un Flatpak, energía…) | Sí, explícita | Punto de restauración |
+| `sistema` | Cambia el sistema para todos (instalar un Flatpak del sistema, suspensión, arranque…) | Sí, explícita | Punto de restauración |
 
 - Todo lo que cambia algo debe ser **reversible** (`undo_data` en `plan()` o en `apply()`);
   el ejecutor lo comprueba. Lo irreversible solo se admite con permiso `sistema` y un `aviso` de qué se

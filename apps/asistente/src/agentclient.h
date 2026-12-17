@@ -36,6 +36,10 @@ public:
     Q_INVOKABLE void undo(const QString &entryId);
     Q_INVOKABLE void requestHistory();
     Q_INVOKABLE void clearHistory();
+    // Memoria de preferencias: verla, olvidar una cosa u olvidarlo todo.
+    Q_INVOKABLE void requestMemory();
+    Q_INVOKABLE void forget(const QString &itemId);
+    Q_INVOKABLE void clearMemory();
     // Deja de esperar la respuesta en curso.
     Q_INVOKABLE void abort();
 

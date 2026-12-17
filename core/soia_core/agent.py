@@ -20,6 +20,7 @@ from .executor import Executor
 from .history import History
 from .llm import ChatModel, LlmError
 from .manifest import Permission
+from .memory import Memory
 from .tool import ToolError
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
@@ -111,17 +112,23 @@ def tools_description(catalog: Catalog) -> str:
 
 class Agent:
     def __init__(
-        self, catalog: Catalog, model: ChatModel, executor: Executor | None = None
+        self,
+        catalog: Catalog,
+        model: ChatModel,
+        executor: Executor | None = None,
+        memory: Memory | None = None,
     ) -> None:
         self.catalog = catalog
         self.model = model
         self.executor = executor or Executor(catalog, History())
+        self.memory = memory or Memory()
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
 
     def handle(self, request: str) -> Reply:
         messages = [
-            {"role": "system", "content": self.system},
+            # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
+            {"role": "system", "content": self.system + self.memory.prompt_text()},
             {"role": "user", "content": request},
         ]
         actions: list[Action] = []

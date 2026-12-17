@@ -102,6 +102,12 @@ Kirigami.ApplicationWindow {
         Historial {}
     }
 
+    Component {
+        id: memoryPage
+
+        Memoria {}
+    }
+
     pageStack.initialPage: Kirigami.ScrollablePage {
         title: i18n("Asistente")
 
@@ -110,6 +116,11 @@ Kirigami.ApplicationWindow {
                 text: i18n("Historial")
                 icon.name: "view-history"
                 onTriggered: root.pageStack.push(historyPage)
+            },
+            Kirigami.Action {
+                text: i18n("Lo que recuerdo")
+                icon.name: "user-identity"
+                onTriggered: root.pageStack.push(memoryPage)
             },
             Kirigami.Action {
                 text: i18n("Nueva conversación")
