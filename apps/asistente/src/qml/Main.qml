@@ -152,6 +152,19 @@ Kirigami.ApplicationWindow {
             topMargin: Kirigami.Units.largeSpacing
             bottomMargin: Kirigami.Units.largeSpacing
             onCountChanged: Qt.callLater(list.positionViewAtEnd)
+            // Con Tab, la lista pasa el foco a los botones del mensaje más reciente que los
+            // tenga («Hacerlo» / «No» o «Deshacer»): sin esto no se llega a ellos sin ratón.
+            onActiveFocusChanged: {
+                if (!activeFocus)
+                    return;
+                for (let i = conversation.count - 1; i >= 0; --i) {
+                    const item = list.itemAtIndex(i);
+                    if (item && item.enfocar()) {
+                        list.positionViewAtIndex(i, ListView.Contain);
+                        return;
+                    }
+                }
+            }
 
             delegate: Mensaje {
                 width: ListView.view.width
