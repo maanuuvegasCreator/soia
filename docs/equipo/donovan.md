@@ -34,6 +34,7 @@ construir la imagen**.
 | 6 | `f3-caso-lento` | «¿Por qué va lento?» de principio a fin | Desde el chat se obtiene una respuesta útil usando las 3 herramientas. **Cierra la fase 3.** | Manu |
 | 7 | `f4-motor-permisos` | Qué puede hacer cada herramienta y cuándo pide confirmación | Cada herramienta declara su permiso y el motor lo hace cumplir; con pruebas de que se rechaza lo no permitido | Alejandro |
 | 8 | `f4-plan-apply-undo` | El ciclo que hace reversible todo cambio | Toda herramienta que cambia algo pasa por plan → confirmar → apply y se puede deshacer; con prueba de deshacer | Alejandro |
+| 9 | `f4-memoria-preferencias` | Que la IA recuerde las preferencias del usuario | Guarda en local lo que aprende («prefiere modo oscuro»), lo usa en cada conversación y el usuario lo ve, corrige y borra con un clic | Alejandro |
 
 ### Detalle
 
@@ -55,6 +56,11 @@ construir la imagen**.
   usando la instantánea de Jorge (`f4-snapshot`). Prohibido para siempre: herramientas para
   `bootc switch`/`rebase` o para tocar `policy.json` o las claves de firma
   ([CLAUDE.md](../../CLAUDE.md#seguridad-reglas-que-no-se-negocian)).
+
+- **`f4-memoria-preferencias`** (objetivo de personalización, decisión 33): la memoria vive en
+  la carpeta del usuario, sin red, y se muestra entera. El agente la incluye en el contexto
+  del modelo; nunca se usa para ejecutar nada fuera del catálogo. Borrarla deja la IA como
+  nueva. Alejandro la mostrará en la interfaz.
 
 ## Con quién te coordinas
 
