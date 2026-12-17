@@ -98,7 +98,7 @@ está restringida por gramática) → el ejecutor valida los argumentos, pide co
 hace falta, guarda el punto de restauración y ejecuta → la acción queda en un historial
 desde el que se puede deshacer.
 
-Diseño completo y las 28 decisiones tomadas hasta ahora: [docs/arquitectura.md](docs/arquitectura.md).
+Diseño completo y las decisiones tomadas hasta ahora: [docs/arquitectura.md](docs/arquitectura.md).
 
 ## 4. Dónde estamos
 
@@ -254,6 +254,9 @@ Guía completa con todos los comandos: **[docs/ramas.md](docs/ramas.md)**.
 Todas las convenciones: [CLAUDE.md](CLAUDE.md#convenciones) y [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Repartir el trabajo
+
+**Reparto actual:** [docs/equipo/](docs/equipo/README.md) tiene qué le toca a cada persona,
+con responsable y suplente para cada tarea (también en PDF).
 
 - Las tareas están en `progress/roadmap.yml`. Antes de empezar una, **díselo a Manu** y
   abre una *issue* en GitHub con el id de la tarea en el título (por ejemplo
