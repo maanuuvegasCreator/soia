@@ -72,30 +72,65 @@ se descarga aparte**, firmado y elegido para cada equipo.
   hasta la primera conexión. Incluir el modelo básico en la ISO para ese caso es una
   opción abierta, sin decidir.
 
-### 3. Agente (`core/`) — propuesta (fase 3)
+### 3. Agente (`core/`) — fase 3, implementado
 
-- Proceso Python en la sesión del usuario, sin red.
-- Usa *function calling* del modelo con salida restringida por gramática/JSON Schema
-  (llama.cpp lo soporta), de modo que el modelo **solo puede** emitir llamadas válidas
-  a herramientas del catálogo.
-- No interpreta ni ejecuta texto libre del modelo.
+- Proceso Python (solo biblioteca estándar) en la sesión del usuario: `soia-agente.service`
+  de systemd de usuario, con `PrivateNetwork=yes` y solo sockets Unix
+  (`RestrictAddressFamilies=AF_UNIX`). Escucha en `$XDG_RUNTIME_DIR/soia/agente.sock` y habla
+  con el motor por `/run/soia-ia/llama.sock`.
+- El catálogo se convierte en un JSON Schema que llama.cpp aplica como **gramática**: el
+  modelo **solo puede** emitir una llamada válida a una herramienta del catálogo. La
+  respuesta se lee como JSON y se valida contra el manifiesto antes de hacer nada
+  (decisión 38). Nunca se ejecuta texto libre del modelo.
+- Para hablar del estado del equipo, primero consulta las herramientas de solo lectura.
+  Probado de extremo a extremo en VM con Qwen3-4B, incluido el caso «¿por qué va lento?»
+  ([informe](pruebas/2026-12-17-ia-local-en-vm.md)).
+- **Memoria de preferencias** local, visible y borrable (`~/.local/state/soia/memoria.json`,
+  0600), que entra en el prompt de las preguntas siguientes (decisión 33, capa 1; en curso).
 
-### 4. Herramientas y ejecutor (`tools/`) — propuesta (fases 3–4)
+### 4. Herramientas y ejecutor (`tools/`) — fases 3 y 4, en curso
 
-- Catálogo cerrado; cada herramienta declara argumentos, permiso y cómo se deshace.
-- Flujo: `plan()` → confirmación si el permiso lo pide → guardar punto de restauración →
-  `apply()` → registrar en el historial. `undo()` restaura.
-- Mecanismos de reversión según el tipo de cambio:
+- Catálogo cerrado: cada herramienta es una carpeta con `manifest.toml` (nombre,
+  descripción para el modelo, argumentos tipados, permiso, reversibilidad, red) y `tool.py`
+  (`plan()`, `apply()`, `undo()`), con sus pruebas (decisión 38).
+- **Permisos:** `leer` (sin confirmación), `usuario` (confirmación, reversible) y `sistema`
+  (confirmación explícita y punto de restauración). Lo irreversible, solo con `sistema` y
+  un aviso.
+- **Herramientas actuales:**
+  - `leer`: `hardware_info`, `system_load` y `disk_usage`.
+  - `usuario`: `color_scheme` (tema claro u oscuro), `power_profile` (perfil de energía),
+    `device_mode` (modo juego o batería) y `remember_preference` (memoria de preferencias).
+  - `sistema`: ninguna todavía. El ejecutor las rechaza hasta que exista un ejecutor del
+    sistema; la primera prevista es instalar Flatpaks (`f4-flatpak`).
+- **Ejecutor** (decisión 40): el modelo solo propone; la propuesta se guarda con un id y la
+  interfaz la enseña. Al confirmar (solo por el socket del usuario), el ejecutor recalcula
+  el plan, anota en el historial la instantánea del estado anterior **antes** de `apply()` y
+  después el resultado. `undo()` restaura desde esa instantánea. Historial en
+  `~/.local/state/soia/historial.json` (0600), visible y borrable.
+- **Cómo se deshace cada tipo de cambio:**
+  - Configuración del usuario (KDE, energía, preferencias): instantánea en el historial
+    (implementado).
   - Sistema (imagen): `bootc rollback`.
-  - Configuración de usuario (KDE): copia de los archivos de configuración afectados antes de cambiarlos.
-  - Flatpaks: desinstalar / volver a la versión anterior (`flatpak update --commit=`).
-  - `/etc` y `/var`: snapshot Btrfs cuando esté disponible; si no, copia de los archivos afectados.
-- Las herramientas que necesitan red (p. ej. buscar actualizaciones) se ejecutan en el
-  ejecutor, **no** en el agente ni en el modelo, y lo declaran en su manifiesto.
+  - Flatpaks: desinstalar o volver a la versión anterior (`flatpak update --commit=`), con
+    `f4-flatpak` (pendiente).
+  - `/etc` y `/var`: instantánea Btrfs cuando esté disponible; si no, copia de los archivos
+    afectados (pendiente, con el ejecutor del sistema).
+- Las herramientas que necesiten red (p. ej. buscar actualizaciones) se ejecutarán en el
+  ejecutor, **nunca** en el agente ni en el modelo, y lo declararán en su manifiesto.
+  Ninguna de las actuales usa red.
 
-### 5. Interfaz — propuesta (aplicación de chat en la fase 2; interruptor de la IA en la fase 4)
+### 5. Interfaz (`apps/asistente/`) — fases 2 y 4, en curso
 
-- Plasmoide y/o plugin de KRunner. Un interruptor global apaga la IA (para los servicios).
+- **App Asistente:** aplicación KDE nativa (Qt 6 + Kirigami, C++/QML) que se abre desde el
+  menú o con **Meta+I** (decisión 36). Solo muestra y pregunta: habla con el agente por su
+  socket Unix (`QLocalSocket`), sin red; `tests/sin-red.sh` lo comprueba en el CI. Muestra
+  las propuestas de cambio para confirmarlas, el historial y la memoria. Se compila en la
+  etapa `asistente` del `Containerfile`, sobre la misma base que el sistema. Compila y su
+  interfaz carga en el CI; falta probarla en una sesión de escritorio (`f2-app-chat`).
+- **Interruptor de la IA:** `soia-ia apagar|encender|estado`, también desde el menú del
+  Asistente; pide contraseña de administrador (polkit) y para motor, descargador y agente
+  (decisión 41, en curso).
+- Más adelante, integración con KRunner.
 
 ## Decisiones
 
