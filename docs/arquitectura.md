@@ -33,7 +33,7 @@ flowchart TB
 
 ## Capas
 
-### 1. Imagen del sistema (`image/`) — fase 0, implementada
+### 1. Imagen del sistema (`image/`) — fases 0 y 1, implementada
 
 - Imagen OCI bootc construida con `podman build` a partir de `ghcr.io/ublue-os/kinoite-main:45`.
 - Se firma con cosign y el sistema solo acepta actualizaciones firmadas ([firma.md](firma.md)).
@@ -75,7 +75,7 @@ flowchart TB
 - Las herramientas que necesitan red (p. ej. buscar actualizaciones) se ejecutan en el
   ejecutor, **no** en el agente ni en el modelo, y lo declaran en su manifiesto.
 
-### 5. Interfaz — propuesta (fase 5)
+### 5. Interfaz — propuesta (aplicación de chat en la fase 2; interruptor de la IA en la fase 4)
 
 - Plasmoide y/o plugin de KRunner. Un interruptor global apaga la IA (para los servicios).
 

@@ -43,9 +43,10 @@ para y pregunta.
 |---|---|
 | `image/` | `Containerfile`, scripts de construcción (`build_files/NN-*.sh`), archivos del sistema (`system_files/`), pruebas (`tests/`), configuración del disco de pruebas (`disk_config/vm.toml`) y arte (`art/`). |
 | `image/installer/` | Contenedor instalador de la ISO pública (única ISO desde el 17/12/2026) (Anaconda + kickstart parcial + marca SOIA), que `image-builder` convierte en ISO (`generic-iso`). |
-| `core/` | Agente SOIA (Python). Vacío en la fase 0. |
-| `tools/` | Herramientas del agente (catálogo cerrado). Vacío en la fase 0. |
+| `core/` | Agente SOIA (Python). Vacío hasta la fase 3. |
+| `tools/` | Herramientas del agente (catálogo cerrado). Vacío hasta la fase 3. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
+| `experimentos/` | Pruebas de concepto que **no** van en la imagen (p. ej. `dock-macos/`: barra estilo macOS para probar en una VM). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |
 | `AGENTS.md` | Protocolo común para las IAs del equipo (lo leen Claude Code, Cursor, Copilot, Codex…). |

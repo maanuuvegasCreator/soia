@@ -257,3 +257,18 @@ def test_reports_card() -> None:
         in html
     )
     assert "30 ✅" in html
+
+
+def test_pending_of_current_phase_not_hidden_by_phase_awaiting_test() -> None:
+    # f0 al 100 % sin validar y f1 con trabajo: lo pendiente que se muestra es el de f1.
+    roadmap = parse_roadmap(
+        make_yaml(
+            phase("f0", 40, ["t1:hecho", "t2:hecho"])
+            + phase("f1", 60, ["t3:en_curso", "t4:pendiente"])
+        )
+    )
+    page = render_page(PageData(roadmap=roadmap, generated_at=NOW, repo=REPO))
+    pending = page.split("Pendiente en la fase actual", 1)[1].split("</div>", 1)[0]
+    assert "Tarea t4" in pending
+    assert "Nada pendiente sin empezar" not in pending
+    assert 'href="#fase-f1"' in page.split("Fase actual", 1)[1].split("</div>", 1)[0]

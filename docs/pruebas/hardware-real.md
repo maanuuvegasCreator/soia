@@ -72,6 +72,6 @@ Marca cada punto y anota en la *issue* "Prueba hardware real <modelo>" lo que fa
 ## 5. Al terminar
 
 - Si todo está bien, avisa a Manu: él marca la Fase 1 como validada en
-  `progress/roadmap.yml` (ver el informe `docs/pruebas/2026-12-17-cierre-fase1.md`).
+  `progress/roadmap.yml` (qué hay que comprobar: sección 7 de [`2026-12-16-informe.md`](2026-12-16-informe.md)).
 - Si algo falla, la *issue* con el informe de hardware y el número del punto basta para
   investigarlo.
