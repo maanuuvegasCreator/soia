@@ -20,6 +20,9 @@ CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}"
 COPIA="${XDG_DATA_HOME:-${HOME}/.local/share}/soia-prueba-dock/copia"
 ARCHIVOS=(plasma-org.kde.plasma.desktop-appletsrc plasmashellrc kwinrc)
 CRYSTAL_DIR="${CONFIG}/crystal-dock"
+# Crystal Dock guarda la configuración en un subdirectorio por escritorio
+# (src/model/config_helper.cc: configDir + "/" + nombre del escritorio; en Plasma, "KDE").
+CRYSTAL_CONF_DIR="${CRYSTAL_DIR}/KDE"
 CRYSTAL_AUTOSTART="${CONFIG}/autostart/crystal-dock.desktop"
 
 # Aplicaciones fijadas en el Dock (las que trae S.O.I.A. y las básicas de KDE).
@@ -124,7 +127,7 @@ instalar_crystal() {
         return
     fi
     info "Instalando crystal-dock desde los repositorios de Fedora (pide tu contraseña)"
-    if ! sudo rpm-ostree install --idempotent --apply-live crystal-dock; then
+    if ! sudo rpm-ostree install -y --idempotent --apply-live crystal-dock; then
         die "no se pudo instalar en caliente. Reinicia el equipo y vuelve a ejecutar: soia-probar-dock crystal"
     fi
     command -v crystal-dock >/dev/null ||
@@ -133,13 +136,13 @@ instalar_crystal() {
 
 configurar_crystal() {
     info "Configurando Crystal Dock (abajo, aumento ×2, rebote, sin comprobador de versiones)"
-    mkdir -p "${CRYSTAL_DIR}"
+    mkdir -p "${CRYSTAL_CONF_DIR}"
     local lanzadores
     lanzadores="$(IFS=';'; echo "${APPS[*]}")"
     # Formato QSettings (INI). Claves y valores comprobados en el código de Crystal Dock 2.16
     # (src/model/multi_dock_model.h): posición 1 = abajo, visibilidad 0 = siempre visible,
     # estilo 6 = Glass2D flotante.
-    cat >"${CRYSTAL_DIR}/panel_1.conf" <<EOF
+    cat >"${CRYSTAL_CONF_DIR}/panel_1.conf" <<EOF
 [General]
 position=1
 screen=0
@@ -157,7 +160,7 @@ showVersionChecker=false
 showClock=false
 launchers="${lanzadores}"
 EOF
-    cat >"${CRYSTAL_DIR}/appearance.conf" <<'EOF'
+    cat >"${CRYSTAL_CONF_DIR}/appearance.conf" <<'EOF'
 [General]
 minimumIconSize=48
 maximumIconSize=96
@@ -178,7 +181,7 @@ firstRunWindowCountIndicator=false
 EOF
     # Comprobación: el comprobador de versiones debe quedar desactivado en todos los docks.
     local dock
-    for dock in "${CRYSTAL_DIR}"/panel_*.conf; do
+    for dock in "${CRYSTAL_CONF_DIR}"/panel_*.conf; do
         grep -qx 'showVersionChecker=false' "${dock}" ||
             die "${dock##*/} tiene el comprobador de versiones activado."
     done
