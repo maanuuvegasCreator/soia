@@ -4,6 +4,7 @@
     python -m soia_core esquema   [--herramientas DIR]   # JSON Schema para llama.cpp
     python -m soia_core hardware                         # detector de hardware (JSON)
     python -m soia_core modelo [--catalogo F]            # qué nivel de modelo cabe (JSON)
+    python -m soia_core perfil [--aplicar DIR]           # perfil del equipo (fase 5, JSON)
     python -m soia_core agente [--socket S] [--motor M]  # daemon del agente (socket Unix)
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
     python -m soia_core confirmar|cancelar|deshacer ID   # fase 4: lo mismo que los botones
@@ -48,6 +49,9 @@ def main(argv: list[str] | None = None) -> int:
     hardware.add_argument("--raiz", type=Path, default=Path("/"), help=argparse.SUPPRESS)
     modelo = sub.add_parser("modelo", help="qué nivel de modelo cabe en este equipo (JSON)")
     modelo.add_argument("--catalogo", type=Path, default=None, help="modelos.toml")
+    perfil = sub.add_parser("perfil", help="perfil del equipo según su hardware (JSON)")
+    perfil.add_argument("--aplicar", type=Path, default=None, help="escribe el perfil en DIR")
+    perfil.add_argument("--forzar", type=Path, default=None, help=argparse.SUPPRESS)
     agente = sub.add_parser("agente", help="arranca el daemon del agente")
     agente.add_argument("--socket", type=Path, default=None, help="socket del agente")
     agente.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
@@ -82,6 +86,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 1
         print(json.dumps(select(detect(), tiers).to_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "perfil":
+        from .profile import OVERRIDE_FILE, ProfileError, apply, decide, read_override
+
+        try:
+            profile = decide(detect(), read_override(args.forzar or OVERRIDE_FILE))
+        except ProfileError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        if args.aplicar is not None:
+            apply(profile, args.aplicar)
+        print(json.dumps(profile.to_dict(), ensure_ascii=False, indent=2))
         return 0
     if args.command in ("confirmar", "cancelar", "deshacer", "historial"):
         from .daemon import default_socket, send

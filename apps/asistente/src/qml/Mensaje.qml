@@ -20,6 +20,17 @@ Item {
     signal rechazar
     signal deshacer
 
+    // Pone el foco en el primer botón visible (para teclado y lectores de pantalla).
+    function enfocar() {
+        for (const boton of [hacerlo, deshacerBoton]) {
+            if (boton.visible && boton.enabled) {
+                boton.forceActiveFocus(Qt.TabFocusReason);
+                return true;
+            }
+        }
+        return false;
+    }
+
     readonly property bool propio: autor === "usuario"
     readonly property real margen: Kirigami.Units.largeSpacing
     readonly property real anchoMaximo: width * 0.8
@@ -94,8 +105,11 @@ Item {
                 spacing: Kirigami.Units.smallSpacing
 
                 QQC2.Button {
+                    id: hacerlo
+
                     visible: mensaje.propuesta.length > 0
                     text: i18n("Hacerlo")
+                    Accessible.description: mensaje.texto
                     icon.name: "dialog-ok-apply"
                     enabled: !mensaje.ocupado
                     onClicked: mensaje.confirmar()
@@ -108,6 +122,8 @@ Item {
                     onClicked: mensaje.rechazar()
                 }
                 QQC2.Button {
+                    id: deshacerBoton
+
                     visible: mensaje.entrada.length > 0
                     text: i18n("Deshacer")
                     icon.name: "edit-undo"

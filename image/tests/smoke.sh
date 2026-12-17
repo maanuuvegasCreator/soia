@@ -132,6 +132,12 @@ check() {
     check "soia-informe-hardware se ejecuta y no deja MACs ni el usuario" 'test -x /usr/bin/soia-informe-hardware && HOME=/tmp/h && mkdir -p /tmp/h && soia-informe-hardware >/dev/null 2>&1 && test -s /tmp/h/informe-hardware-soia.txt && ! grep -qE "([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}" /tmp/h/informe-hardware-soia.txt && grep -q "Procesador" /tmp/h/informe-hardware-soia.txt'
     check "smartctl disponible" 'command -v smartctl'
 
+    echo "== Optimización según el hardware (fase 5)"
+    check "zram con zstd (ajuste de SOIA sobre zram-generator)" 'grep -qx "compression-algorithm = zstd" /usr/lib/systemd/zram-generator.conf.d/50-soia.conf'
+    check "sysctl para zram (swappiness 180, page-cluster 0)" 'grep -qx "vm.swappiness = 180" /usr/lib/sysctl.d/60-soia-zram.conf && grep -qx "vm.page-cluster = 0" /usr/lib/sysctl.d/60-soia-zram.conf'
+    check "soia-perfil.service habilitado y sin red" '[ "$(systemctl is-enabled soia-perfil.service)" = enabled ] && grep -qx "PrivateNetwork=yes" /usr/lib/systemd/system/soia-perfil.service'
+    check "Perfil ligero: valores de KDE en /run y escritorio que los lee" 'd=$(mktemp -d) && echo ligero > "$d/p" && PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core perfil --forzar "$d/p" --aplicar "$d" >/dev/null && grep -q "only basic indexing=true" "$d/xdg/baloofilerc" && grep -q /run/soia-perfil/xdg /etc/xdg/plasma-workspace/env/soia-perfil.sh'
+
     echo "== Base"
     check "bootc presente" 'command -v bootc'
 }

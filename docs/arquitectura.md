@@ -42,42 +42,95 @@ flowchart TB
 - Esto da la **reversibilidad a nivel de sistema** gratis: cualquier cambio de la imagen
   se deshace arrancando el despliegue anterior.
 
-### 2. Runtime de IA — propuesta (fase 2)
+### 2. Runtime de IA (`image/`) — fase 2, implementado
 
-- `llama-server` (llama.cpp) como servicio systemd, escuchando **solo en un socket Unix**.
-- Aislamiento impuesto por systemd: `PrivateNetwork=yes`, `IPAddressDeny=any`,
-  `RestrictAddressFamilies=AF_UNIX`, `DynamicUser=yes`, `ProtectHome=yes`, `ProtectSystem=strict`.
-  La privacidad se verifica con `systemd-analyze security` y una prueba automática.
-- Modelos Qwen en formato GGUF. **Pendiente de decidir**: ¿van dentro de la imagen
-  (más grande, pero verificados y actualizados con el sistema) o como artefacto aparte
-  (p. ej. Flatpak extension / OCI artifact firmado) que el usuario elige?
-- Selección del modelo según hardware (RAM/VRAM disponibles); aceleración Vulkan como
-  primera opción por ser independiente del fabricante.
+El motor y los modelos van por caminos distintos: **el motor viene en la imagen y el modelo
+se descarga aparte**, firmado y elegido para cada equipo.
 
-### 3. Agente (`core/`) — propuesta (fase 3)
+- **Motor:** `llama-server` (llama.cpp) compilado al construir la imagen, en una versión
+  fijada, con backend **Vulkan** (AMD, Intel y NVIDIA) y CPU; no se usa el paquete de Fedora
+  (decisión 34). Se instala en `/usr/libexec/soia` y se actualiza con el sistema.
+- **Solo socket Unix y sin red**, impuesto por systemd en `soia-ia-llama.service`:
+  `PrivateNetwork=yes`, `IPAddressDeny=any`, `RestrictAddressFamilies=AF_UNIX`,
+  `DynamicUser=yes`, `ProtectHome=yes`, `ProtectSystem=strict`, entre otras. El binario se
+  compila sin OpenSSL. La prueba de humo comprueba todo ello en la imagen, y en VM se midió
+  con `systemd-analyze security` ([informe](pruebas/2026-12-17-ia-local-en-vm.md)).
+- **Modelos:** Qwen3 en GGUF, en cuatro niveles (1.7B, 4B, 8B y 14B solo con GPU; de 1,8 a
+  9 GB), listados con su SHA256 en `/usr/share/soia/modelos.toml`. **No van dentro de la
+  imagen:** cada nivel se publica en GHCR como artefacto OCI **firmado con nuestra clave**
+  (`modelos.yml`), y `soia-modelos.service` (el sistema, nunca el agente) descarga solo el
+  que cabe en el equipo, 5 minutos después de arrancar, si falta y en redes no medidas.
+  La política de firmas lo rechaza si la firma no es válida, y se comprueba el SHA256 antes
+  de activarlo (decisión 35; conexión documentada en [conexiones.md](conexiones.md)).
+- **Selección según el hardware:** el mayor modelo que cabe en la VRAM de la gráfica
+  dedicada o, si no hay, en la mitad de la RAM (`core/soia_core/models.py`).
+- **Carga bajo demanda:** con el equipo solo arranca el socket; la primera petición arranca
+  el motor y este se para solo tras 10 minutos sin uso, liberando la memoria (decisión 39).
+- **Interruptor:** `soia-ia apagar|encender|estado` desactiva motor, descargador y agente
+  (decisión 41, en curso).
+- **Sin conexión al instalar:** el sistema funciona, pero el asistente no tiene modelo
+  hasta la primera conexión. Incluir el modelo básico en la ISO para ese caso es una
+  opción abierta, sin decidir.
 
-- Proceso Python en la sesión del usuario, sin red.
-- Usa *function calling* del modelo con salida restringida por gramática/JSON Schema
-  (llama.cpp lo soporta), de modo que el modelo **solo puede** emitir llamadas válidas
-  a herramientas del catálogo.
-- No interpreta ni ejecuta texto libre del modelo.
+### 3. Agente (`core/`) — fase 3, implementado
 
-### 4. Herramientas y ejecutor (`tools/`) — propuesta (fases 3–4)
+- Proceso Python (solo biblioteca estándar) en la sesión del usuario: `soia-agente.service`
+  de systemd de usuario, con `PrivateNetwork=yes` y solo sockets Unix
+  (`RestrictAddressFamilies=AF_UNIX`). Escucha en `$XDG_RUNTIME_DIR/soia/agente.sock` y habla
+  con el motor por `/run/soia-ia/llama.sock`.
+- El catálogo se convierte en un JSON Schema que llama.cpp aplica como **gramática**: el
+  modelo **solo puede** emitir una llamada válida a una herramienta del catálogo. La
+  respuesta se lee como JSON y se valida contra el manifiesto antes de hacer nada
+  (decisión 38). Nunca se ejecuta texto libre del modelo.
+- Para hablar del estado del equipo, primero consulta las herramientas de solo lectura.
+  Probado de extremo a extremo en VM con Qwen3-4B, incluido el caso «¿por qué va lento?»
+  ([informe](pruebas/2026-12-17-ia-local-en-vm.md)).
+- **Memoria de preferencias** local, visible y borrable (`~/.local/state/soia/memoria.json`,
+  0600), que entra en el prompt de las preguntas siguientes (decisión 33, capa 1; en curso).
 
-- Catálogo cerrado; cada herramienta declara argumentos, permiso y cómo se deshace.
-- Flujo: `plan()` → confirmación si el permiso lo pide → guardar punto de restauración →
-  `apply()` → registrar en el historial. `undo()` restaura.
-- Mecanismos de reversión según el tipo de cambio:
+### 4. Herramientas y ejecutor (`tools/`) — fases 3 y 4, en curso
+
+- Catálogo cerrado: cada herramienta es una carpeta con `manifest.toml` (nombre,
+  descripción para el modelo, argumentos tipados, permiso, reversibilidad, red) y `tool.py`
+  (`plan()`, `apply()`, `undo()`), con sus pruebas (decisión 38).
+- **Permisos:** `leer` (sin confirmación), `usuario` (confirmación, reversible) y `sistema`
+  (confirmación explícita y punto de restauración). Lo irreversible, solo con `sistema` y
+  un aviso.
+- **Herramientas actuales:**
+  - `leer`: `hardware_info`, `system_load` y `disk_usage`.
+  - `usuario`: `color_scheme` (tema claro u oscuro), `power_profile` (perfil de energía),
+    `device_mode` (modo juego o batería) y `remember_preference` (memoria de preferencias).
+  - `sistema`: ninguna todavía. El ejecutor las rechaza hasta que exista un ejecutor del
+    sistema; la primera prevista es instalar Flatpaks (`f4-flatpak`).
+- **Ejecutor** (decisión 40): el modelo solo propone; la propuesta se guarda con un id y la
+  interfaz la enseña. Al confirmar (solo por el socket del usuario), el ejecutor recalcula
+  el plan, anota en el historial la instantánea del estado anterior **antes** de `apply()` y
+  después el resultado. `undo()` restaura desde esa instantánea. Historial en
+  `~/.local/state/soia/historial.json` (0600), visible y borrable.
+- **Cómo se deshace cada tipo de cambio:**
+  - Configuración del usuario (KDE, energía, preferencias): instantánea en el historial
+    (implementado).
   - Sistema (imagen): `bootc rollback`.
-  - Configuración de usuario (KDE): copia de los archivos de configuración afectados antes de cambiarlos.
-  - Flatpaks: desinstalar / volver a la versión anterior (`flatpak update --commit=`).
-  - `/etc` y `/var`: snapshot Btrfs cuando esté disponible; si no, copia de los archivos afectados.
-- Las herramientas que necesitan red (p. ej. buscar actualizaciones) se ejecutan en el
-  ejecutor, **no** en el agente ni en el modelo, y lo declaran en su manifiesto.
+  - Flatpaks: desinstalar o volver a la versión anterior (`flatpak update --commit=`), con
+    `f4-flatpak` (pendiente).
+  - `/etc` y `/var`: instantánea Btrfs cuando esté disponible; si no, copia de los archivos
+    afectados (pendiente, con el ejecutor del sistema).
+- Las herramientas que necesiten red (p. ej. buscar actualizaciones) se ejecutarán en el
+  ejecutor, **nunca** en el agente ni en el modelo, y lo declararán en su manifiesto.
+  Ninguna de las actuales usa red.
 
-### 5. Interfaz — propuesta (aplicación de chat en la fase 2; interruptor de la IA en la fase 4)
+### 5. Interfaz (`apps/asistente/`) — fases 2 y 4, en curso
 
-- Plasmoide y/o plugin de KRunner. Un interruptor global apaga la IA (para los servicios).
+- **App Asistente:** aplicación KDE nativa (Qt 6 + Kirigami, C++/QML) que se abre desde el
+  menú o con **Meta+I** (decisión 36). Solo muestra y pregunta: habla con el agente por su
+  socket Unix (`QLocalSocket`), sin red; `tests/sin-red.sh` lo comprueba en el CI. Muestra
+  las propuestas de cambio para confirmarlas, el historial y la memoria. Se compila en la
+  etapa `asistente` del `Containerfile`, sobre la misma base que el sistema. Compila y su
+  interfaz carga en el CI; falta probarla en una sesión de escritorio (`f2-app-chat`).
+- **Interruptor de la IA:** `soia-ia apagar|encender|estado`, también desde el menú del
+  Asistente; pide contraseña de administrador (polkit) y para motor, descargador y agente
+  (decisión 41, en curso).
+- Más adelante, integración con KRunner.
 
 ## Decisiones
 
@@ -123,7 +176,8 @@ flowchart TB
 | 38 | 2026-12-17 | **Formato del catálogo de herramientas y niveles de permiso:** cada herramienta es una carpeta con `manifest.toml` (nombre, descripción para el modelo, argumentos tipados, permiso, reversibilidad, red) y `tool.py` (`plan()`, `apply()`, `undo()`). Permisos: `leer` (sin confirmación), `usuario` (confirmación, reversible) y `sistema` (confirmación explícita y punto de restauración); lo irreversible solo con `sistema` y un aviso. El catálogo se convierte en un JSON Schema que llama.cpp aplica como gramática, y la respuesta del modelo se lee como JSON y se valida antes de hacer nada. **Propuesta de la IA de Manu; la confirma Manu.** | Es lo mínimo que cumple los principios 3 y 4 sin dependencias nuevas: el modelo no puede pedir nada fuera del catálogo ni con argumentos inválidos, y todo lo que cambia algo sabe deshacerse. Ver [tools/README.md](../tools/README.md). |
 | 39 | 2026-12-17 | **El modelo se carga bajo demanda**: con el equipo solo arranca `soia-ia-llama.socket` (socket Unix). La primera petición arranca el motor a través de un puente (`systemd-socket-proxyd`, sin red), y el motor se para solo, liberando la memoria del modelo, tras 10 minutos sin uso (`StopWhenUnneeded`). | Un modelo cargado ocupa de 1 a 10 GB de RAM o VRAM aunque nadie use la IA. Así el coste es cero hasta que se usa; la primera respuesta tarda lo que tarde la carga (8 s con un modelo pequeño en VM). Se descartó `--sleep-idle-seconds` de llama-server porque el proceso queda vivo y carga el modelo al arrancar el equipo. Puente y motor en `/usr/libexec/soia` por SELinux (ver 75-ia.sh). `f2-carga-bajo-demanda`. Propuesta de la IA de Manu. |
 | 40 | 2026-12-17 | **Ejecutor de cambios: propuesta, confirmación, instantánea e historial.** El modelo solo propone; el agente guarda la propuesta con un id y la interfaz la enseña. Al confirmar (solo por el socket del usuario), el ejecutor recalcula el plan, anota en el historial la instantánea del estado anterior (`Plan.undo_data`) **antes** de `apply()` y después el resultado. Historial en `~/.local/state/soia/historial.json` (0600), visible y borrable. Las de nivel `sistema` se rechazan hasta que exista un ejecutor del sistema. | Cumple el principio 4 al pie de la letra: si `apply()` falla a medias, la instantánea ya está guardada y se puede deshacer. El modelo no tiene ninguna vía para confirmar. `f4-motor-permisos`, `f4-plan-apply-undo`, `f4-snapshot` (parte de usuario), `f4-historial`. Propuesta de la IA de Manu. |
-| 41 | 2026-12-17 | **Interruptor de la IA: `soia-ia apagar|encender|estado`.** Apagar deja la marca `/etc/soia/ia-desactivada`, que comprueban todas las unidades de la IA (`ConditionPathExists=!`: motor, socket, descargador y agente de cada usuario), y para lo que esté en marcha. Pide contraseña de administrador (polkit, `org.soia.ia.interruptor`). También desde el menú del Asistente (clic derecho). | Principio 5: sin servicios ni consumo, y el sistema sigue siendo un Fedora KDE completo. La marca vive en `/etc`, así que se respeta tras reiniciar y tras actualizar la imagen. `f4-interruptor-ia`. Propuesta de la IA de Manu. |
+| 41 | 2026-12-17 | **Interruptor de la IA: `soia-ia apagar\|encender\|estado`.** Apagar deja la marca `/etc/soia/ia-desactivada`, que comprueban todas las unidades de la IA (`ConditionPathExists=!`: motor, socket, descargador y agente de cada usuario), y para lo que esté en marcha. Pide contraseña de administrador (polkit, `org.soia.ia.interruptor`). También desde el menú del Asistente (clic derecho). | Principio 5: sin servicios ni consumo, y el sistema sigue siendo un Fedora KDE completo. La marca vive en `/etc`, así que se respeta tras reiniciar y tras actualizar la imagen. `f4-interruptor-ia`. Propuesta de la IA de Manu. |
+| 42 | 2026-12-17 | **Optimización según el hardware: zram con zstd y perfil del equipo en `/run`.** zram (de Fedora) pasa a zstd con `vm.swappiness=180` y `page-cluster=0`, ajustes pensados para intercambio en RAM comprimida. `soia-perfil.service` (sin red ni capacidades) clasifica el equipo en cada arranque (`ligero` con menos de 6 GiB o 2 núcleos o menos; `potente` con 15 GiB y 8 núcleos o más; si no, `equilibrado`) y, solo en `ligero`, deja valores por defecto de KDE en `/run/soia-perfil/xdg` (animaciones más cortas, sin desenfoque, Baloo solo con nombres de archivo), que el escritorio lee entre `~/.config` y `/etc/xdg`. El administrador lo fija o lo quita en `/etc/soia/perfil`. | Lo que el usuario elige siempre gana (va en su `~/.config`) y no queda nada escrito en el disco: si cambia el equipo o el perfil, se recalcula al arrancar. No toca la IA (principio 5). Ver `docs/hardware.md`. `f5-zram`, `f5-perfiles`. Propuesta de la IA de Manu. |
 
 ## Privacidad del sistema base
 

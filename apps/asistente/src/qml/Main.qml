@@ -71,6 +71,9 @@ Kirigami.ApplicationWindow {
             detalle = (detalle ? detalle + "\n" : "") + i18n("Detalle: %1", reply.error);
         if (reply.pendiente) {
             add("propuesta", proposalText(reply.pendiente), proposalDetail(reply.pendiente), reply.pendiente.id);
+            // Con teclado (o lector de pantalla) se llega a la propuesta sin ratón: Espacio la
+            // confirma y Tab pasa a «No». Intro no confirma nada por accidente.
+            Qt.callLater(focusLastMessage);
             return;
         }
         add(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
@@ -79,7 +82,18 @@ Kirigami.ApplicationWindow {
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
     function answered(index) {
         conversation.setProperty(index, "propuesta", "");
+        input.forceActiveFocus();
     }
+
+    function focusLastMessage() {
+        list.positionViewAtEnd();
+        const item = list.itemAtIndex(conversation.count - 1);
+        if (!item || !item.enfocar())
+            input.forceActiveFocus();
+    }
+
+    // Al abrir la ventana (también con Meta+I) se puede escribir directamente.
+    Component.onCompleted: Qt.callLater(() => input.forceActiveFocus())
 
     AgentClient {
         id: agent
@@ -138,6 +152,19 @@ Kirigami.ApplicationWindow {
             topMargin: Kirigami.Units.largeSpacing
             bottomMargin: Kirigami.Units.largeSpacing
             onCountChanged: Qt.callLater(list.positionViewAtEnd)
+            // Con Tab, la lista pasa el foco a los botones del mensaje más reciente que los
+            // tenga («Hacerlo» / «No» o «Deshacer»): sin esto no se llega a ellos sin ratón.
+            onActiveFocusChanged: {
+                if (!activeFocus)
+                    return;
+                for (let i = conversation.count - 1; i >= 0; --i) {
+                    const item = list.itemAtIndex(i);
+                    if (item && item.enfocar()) {
+                        list.positionViewAtIndex(i, ListView.Contain);
+                        return;
+                    }
+                }
+            }
 
             delegate: Mensaje {
                 width: ListView.view.width

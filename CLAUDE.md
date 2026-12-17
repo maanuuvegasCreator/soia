@@ -134,7 +134,7 @@ y suplentes: [docs/equipo/](docs/equipo/README.md).
   Es obligatorio `--build-arg SOIA_IMAGE_REPO=ghcr.io/<propietario>/soia` (`just build` lo deduce).
 - Toda personalización pasa por `image/build_files/build.sh`, que ejecuta en orden
   `NN-*.sh` (10 identidad, 20 firma, 30 privacidad, 35 actualizaciones, 40 idioma, 50 escritorio,
-  60 apps).
+  60 apps, 70 herramientas, 75 IA, 77 asistente, 80 hardware).
   Un área nueva = un script nuevo. El `Containerfile` se mantiene mínimo.
 - Bash con `set -euxo pipefail`; todo script pasa `shellcheck` (lo comprueba CI).
 - Los archivos que deben actualizarse con la imagen van bajo `/usr`. `/etc` es solo valor por
