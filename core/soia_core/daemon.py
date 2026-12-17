@@ -19,12 +19,22 @@ Memoria de preferencias (lo que el asistente recuerda de la persona; visible y b
     → {"olvidar": "<id>"}
     → {"borrar_memoria": true}
 
+Automatizaciones (rutinas locales con herramientas del catálogo; fase 6):
+
+    → {"automatizaciones": true}           ← ... "automatizaciones": [{...}]
+    → {"activar_automatizacion": "<id>"}   ← ... "automatizacion": {...}
+    → {"pausar_automatizacion": "<id>"}    ← ... "automatizacion": {...}
+    → {"ejecutar_automatizacion": "<id>"}  ← ... "hecho": {...}
+    → {"borrar_automatizacion": "<id>"}
+    → {"borrar_automatizaciones": true}
+
 El socket está en `$XDG_RUNTIME_DIR/soia/agente.sock` (carpeta 0700: solo el usuario). El
 servicio (`soia-agente.service`, de usuario) va sin red: solo AF_UNIX.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import socket
@@ -35,11 +45,13 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .agent import Agent, Reply
+from .automations import AutomationStoreError
 from .executor import ExecutorError
 from .history import HistoryError
 from .memory import MemoryStoreError
 
 MAX_REQUEST = 16_000  # bytes por petición
+SCHEDULER_INTERVAL = 30.0  # segundos entre comprobaciones de rutinas programadas
 
 
 def default_socket() -> Path:
@@ -96,12 +108,30 @@ def answer(agent: Agent, line: bytes) -> dict[str, object]:
         if key == "borrar_memoria" and data[key] is True:
             agent.memory.clear()
             return _reply("He olvidado todo lo que recordaba de ti.")
+        if key == "automatizaciones" and data[key] is True:
+            return _reply("", automatizaciones=[a.public() for a in agent.automations.items()])
+        if key == "activar_automatizacion":
+            item = agent.automations.set_active(_text_field(data, key), True)
+            return _reply(f"Automatización activada: {item.nombre}.", automatizacion=item.public())
+        if key == "pausar_automatizacion":
+            item = agent.automations.set_active(_text_field(data, key), False)
+            return _reply(f"Automatización pausada: {item.nombre}.", automatizacion=item.public())
+        if key == "ejecutar_automatizacion":
+            done = agent.run_automation(_text_field(data, key))
+            return _reply(f"Hecho: {done['resumen']}", hecho=done)
+        if key == "borrar_automatizacion":
+            if not agent.automations.remove(_text_field(data, key)):
+                return _reply("Esa automatización ya no existía.", "no existe")
+            return _reply("Automatización borrada.")
+        if key == "borrar_automatizaciones" and data[key] is True:
+            agent.automations.clear()
+            return _reply("He borrado todas las automatizaciones.")
         raise ValueError
     except (ValueError, KeyError, TypeError):
         return _reply("No he entendido la petición.", "formato no válido")
     except ExecutorError as exc:
         return _reply(str(exc), str(exc))
-    except (HistoryError, MemoryStoreError, OSError) as exc:
+    except (HistoryError, MemoryStoreError, AutomationStoreError, OSError) as exc:
         return _reply("No puedo leer o guardar mis datos locales.", str(exc))
 
 
@@ -130,6 +160,34 @@ if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay soc
             super().__init__(str(path), _Handler)
 
 
+class AutomationScheduler:
+    """Hilo ligero dentro del daemon que dispara rutinas activas cuando llega su hora."""
+
+    def __init__(
+        self, agent: Agent, lock: threading.Lock, interval: float = SCHEDULER_INTERVAL
+    ) -> None:
+        self.agent = agent
+        self.lock = lock
+        self.interval = interval
+        self._stop = threading.Event()
+        self._thread = threading.Thread(
+            target=self._loop, name="soia-automatizaciones", daemon=True
+        )
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=2.0)
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self.interval):
+            with self.lock, contextlib.suppress(Exception):
+                # Una rutina rota nunca puede tumbar el daemon.
+                self.agent.run_due_automations()
+
+
 def serve(agent: Agent, path: Path) -> None:
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(path.parent, 0o700)
@@ -137,7 +195,12 @@ def serve(agent: Agent, path: Path) -> None:
         path.unlink()
     with _Server(path, agent) as server:
         os.chmod(path, 0o600)
-        server.serve_forever()
+        scheduler = AutomationScheduler(agent, server.lock)
+        scheduler.start()
+        try:
+            server.serve_forever()
+        finally:
+            scheduler.stop()
 
 
 # Confirmar o deshacer puede instalar o quitar una aplicación (soia-instalador): hasta una

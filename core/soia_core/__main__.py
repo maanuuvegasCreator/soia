@@ -9,6 +9,7 @@
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
     python -m soia_core confirmar|cancelar|deshacer ID   # fase 4: lo mismo que los botones
     python -m soia_core historial [--borrar]             # historial de acciones del asistente
+    python -m soia_core automatizaciones [...]           # rutinas programadas del asistente
     python -m soia_core instalador                       # soia-instalador.service (Flatpak)
 
 Se ejecuta desde la carpeta core/ (o con PYTHONPATH=core).
@@ -71,6 +72,14 @@ def main(argv: list[str] | None = None) -> int:
     historial = sub.add_parser("historial", help="muestra (o borra) el historial de acciones")
     historial.add_argument("--borrar", action="store_true")
     historial.add_argument("--socket", type=Path, default=None)
+    autos = sub.add_parser("automatizaciones", help="gestiona las automatizaciones locales")
+    auto_group = autos.add_mutually_exclusive_group()
+    auto_group.add_argument("--activar", metavar="ID", help="activa una automatización")
+    auto_group.add_argument("--pausar", metavar="ID", help="pausa una automatización")
+    auto_group.add_argument("--ejecutar", metavar="ID", help="ejecuta una automatización ahora")
+    auto_group.add_argument("--borrar", metavar="ID", help="borra una automatización")
+    auto_group.add_argument("--borrar-todas", action="store_true", help="borra todas las rutinas")
+    autos.add_argument("--socket", type=Path, default=None)
     sub.add_parser("instalador", help="instalador de Flatpak (lo arranca su socket de systemd)")
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -101,12 +110,25 @@ def main(argv: list[str] | None = None) -> int:
             apply(profile, args.aplicar)
         print(json.dumps(profile.to_dict(), ensure_ascii=False, indent=2))
         return 0
-    if args.command in ("confirmar", "cancelar", "deshacer", "historial"):
+    if args.command in ("confirmar", "cancelar", "deshacer", "historial", "automatizaciones"):
         from .daemon import ACTION_TIMEOUT, default_socket, send
 
         message: dict[str, object]
         if args.command == "historial":
             message = {"borrar_historial": True} if args.borrar else {"historial": True}
+        elif args.command == "automatizaciones":
+            if args.activar:
+                message = {"activar_automatizacion": args.activar}
+            elif args.pausar:
+                message = {"pausar_automatizacion": args.pausar}
+            elif args.ejecutar:
+                message = {"ejecutar_automatizacion": args.ejecutar}
+            elif args.borrar:
+                message = {"borrar_automatizacion": args.borrar}
+            elif args.borrar_todas:
+                message = {"borrar_automatizaciones": True}
+            else:
+                message = {"automatizaciones": True}
         else:
             message = {args.command: args.id}
         slow = args.command in ("confirmar", "deshacer")

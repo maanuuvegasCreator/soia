@@ -143,7 +143,7 @@ fases:
       - {id: f6-voz-entrada, titulo: "Voz de entrada", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
       - {id: f6-voz-salida, titulo: "Voz de salida", estado: pendiente, responsable: Ramirazo, suplente: Alejandro}
       - {id: f6-busqueda-semantica, titulo: "Búsqueda semántica local", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f2-llamacpp-servicio]}
-      - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
+      - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: en_curso, nota: "Implementados almacén local (automations.py), planificador en daemon, herramienta create_automation con confirmación/deshacer y página Automatizaciones en el Asistente; falta probar en VM.", responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
       - {id: f6-sugerencias-uso, titulo: "Sugerencias aprendidas del uso del equipo (en local)", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-historial, f6-automatizaciones]}
       - {id: f6-lora-local, titulo: "Reentrenamiento ligero (LoRA) local, opcional y borrable en equipos potentes (experimento)", estado: pendiente, responsable: Ramirazo, suplente: Jorge, depende: [f3-caso-lento, f4-plan-apply-undo, f4-memoria-preferencias]}
 

@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 
+from .automations import Automations, is_due
 from .catalog import Call, CallError, Catalog, parse_call, response_schema
-from .executor import Executor
+from .executor import Executor, ExecutorError
 from .history import History
 from .llm import ChatModel, LlmError
 from .manifest import Permission
@@ -123,13 +125,42 @@ class Agent:
         model: ChatModel,
         executor: Executor | None = None,
         memory: Memory | None = None,
+        automations: Automations | None = None,
     ) -> None:
         self.catalog = catalog
         self.model = model
         self.executor = executor or Executor(catalog, History())
         self.memory = memory or Memory()
+        self.automations = automations or Automations()
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
+
+    def run_automation(
+        self, automation_id: str, now: datetime | None = None
+    ) -> dict[str, object]:
+        """Ejecuta una automatización guardada y actualiza su última ejecución."""
+        when = now or datetime.now().astimezone()
+        item = self.automations.get(automation_id)
+        try:
+            done = self.executor.run_automation(item)
+        except ExecutorError as exc:
+            self.automations.record_run(item.id, when, error=str(exc))
+            raise
+        self.automations.record_run(item.id, when, summary=str(done.get("resumen", "")))
+        return done
+
+    def run_due_automations(self, now: datetime | None = None) -> list[dict[str, object]]:
+        """Ejecuta todas las automatizaciones activas cuya hora programada coincida con `now`."""
+        when = now or datetime.now().astimezone()
+        results: list[dict[str, object]] = []
+        for item in self.automations.items():
+            if not is_due(item, when):
+                continue
+            try:
+                results.append(self.run_automation(item.id, when))
+            except ExecutorError:
+                continue
+        return results
 
     def handle(self, request: str) -> Reply:
         messages = [

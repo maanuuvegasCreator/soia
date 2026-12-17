@@ -25,8 +25,10 @@ import threading
 import time
 from dataclasses import dataclass
 
+from .automations import Automation, check_manifest_automatable
 from .catalog import Call, Catalog
 from .history import History, HistoryError
+from .manifest import Permission, validate_arguments
 from .tool import TOOL_FAILURES, Plan, check_outcome
 
 PROPOSAL_TTL = 15 * 60  # segundos que dura una propuesta sin confirmar
@@ -138,3 +140,62 @@ class Executor:
         except TOOL_FAILURES as exc:
             raise ExecutorError(f"No se ha podido deshacer: {exc}") from exc
         return self.history.mark_undone(entry.id).public()
+
+    def run_automation(self, automation: Automation) -> dict[str, object]:
+        """Ejecuta una automatización del catálogo guardando historial y datos de deshacer."""
+        tool = self.catalog.get(automation.herramienta)
+        if tool is None:
+            raise ExecutorError(
+                f"La herramienta {automation.herramienta} ya no está en el sistema."
+            )
+        manifest = tool.manifest
+        try:
+            check_manifest_automatable(manifest)
+        except ValueError as exc:
+            raise ExecutorError(f"No se puede ejecutar la automatización: {exc}.") from exc
+        arg_errors = validate_arguments(manifest, automation.argumentos)
+        if arg_errors:
+            raise ExecutorError(
+                f"Los argumentos de la automatización no son válidos: {'; '.join(arg_errors)}"
+            )
+        try:
+            plan = tool.plan(automation.argumentos)
+        except TOOL_FAILURES as exc:
+            raise ExecutorError(f"No se puede preparar la automatización: {exc}") from exc
+        if manifest.permission is Permission.READ:
+            try:
+                outcome = tool.apply(automation.argumentos, plan)
+            except TOOL_FAILURES as exc:
+                raise ExecutorError(f"La automatización ha fallado: {exc}") from exc
+            return {
+                "herramienta": manifest.name,
+                "resumen": plan.summary,
+                "resultado": outcome.result,
+                "se_puede_deshacer": False,
+            }
+        summary = f"[Rutina: {automation.nombre}] {plan.summary}"
+        try:
+            entry = self.history.start(
+                tool=manifest.name,
+                arguments=automation.argumentos,
+                summary=summary,
+                changes=plan.changes,
+                permission=manifest.permission.value,
+                reversible=manifest.reversible,
+                undo_text=manifest.undo_text,
+                undo_data=plan.undo_data,
+            )
+        except (HistoryError, OSError) as exc:
+            raise ExecutorError(
+                f"No se ejecuta la automatización: no se puede guardar el historial ({exc})."
+            ) from exc
+        try:
+            outcome = check_outcome(tool, tool.apply(automation.argumentos, plan), plan)
+        except TOOL_FAILURES as exc:
+            self.history.fail(entry.id, str(exc))
+            raise ExecutorError(
+                f"La automatización ha fallado: {str(exc).rstrip('.')}. Está en el historial por "
+                "si hay que deshacerla."
+            ) from exc
+        done = self.history.finish(entry.id, outcome.result, outcome.undo_data)
+        return done.public()

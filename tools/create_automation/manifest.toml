@@ -1,0 +1,41 @@
+nombre = "create_automation"
+descripcion = "Crea una automatización (rutina manual, diaria o semanal) que ejecuta una herramienta del catálogo (por ejemplo: «todos los días a las 21:00 pon el tema oscuro» o «cada viernes a las 18:00 activa el modo batería»). Solo admite herramientas reversibles de usuario o de lectura."
+permiso = "usuario"
+reversible = true
+deshacer = "Se borra la automatización que se acaba de crear."
+
+[argumentos.nombre]
+tipo = "texto"
+descripcion = "Nombre corto y claro de la rutina (p. ej. «Tema oscuro por la noche»)."
+obligatorio = true
+max_longitud = 100
+
+[argumentos.herramienta]
+tipo = "texto"
+descripcion = "Nombre exacto de la herramienta del catálogo que se ejecutará (p. ej. color_scheme, power_profile, device_mode)."
+obligatorio = true
+max_longitud = 48
+
+[argumentos.argumentos]
+tipo = "texto"
+descripcion = "Argumentos de la herramienta como pares clave=valor separados por comas (p. ej. «modo=oscuro» o «perfil=ahorro») o un objeto JSON. Déjalo vacío si no necesita argumentos."
+obligatorio = false
+max_longitud = 1000
+
+[argumentos.frecuencia]
+tipo = "texto"
+descripcion = "Cuándo se ejecuta: manual (solo al pulsar), diaria (todos los días) o semanal (un día concreto)."
+obligatorio = true
+opciones = ["manual", "diaria", "semanal"]
+
+[argumentos.dia]
+tipo = "texto"
+descripcion = "Día de la semana, obligatorio solo si frecuencia es «semanal»."
+obligatorio = false
+opciones = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"]
+
+[argumentos.hora]
+tipo = "texto"
+descripcion = "Hora en formato 24h HH:MM (p. ej. «21:00»), obligatoria si frecuencia es «diaria» o «semanal»."
+obligatorio = false
+max_longitud = 5

@@ -99,6 +99,36 @@ void AgentClient::clearMemory()
     send(QStringLiteral("borrar_memoria"), true);
 }
 
+void AgentClient::requestAutomations()
+{
+    send(QStringLiteral("automatizaciones"), true);
+}
+
+void AgentClient::enableAutomation(const QString &automationId)
+{
+    send(QStringLiteral("activar_automatizacion"), automationId);
+}
+
+void AgentClient::pauseAutomation(const QString &automationId)
+{
+    send(QStringLiteral("pausar_automatizacion"), automationId);
+}
+
+void AgentClient::runAutomation(const QString &automationId)
+{
+    send(QStringLiteral("ejecutar_automatizacion"), automationId);
+}
+
+void AgentClient::deleteAutomation(const QString &automationId)
+{
+    send(QStringLiteral("borrar_automatizacion"), automationId);
+}
+
+void AgentClient::clearAutomations()
+{
+    send(QStringLiteral("borrar_automatizaciones"), true);
+}
+
 void AgentClient::send(const QString &key, const QJsonValue &value)
 {
     if (m_busy) {

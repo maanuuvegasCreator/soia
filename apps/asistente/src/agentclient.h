@@ -40,6 +40,13 @@ public:
     Q_INVOKABLE void requestMemory();
     Q_INVOKABLE void forget(const QString &itemId);
     Q_INVOKABLE void clearMemory();
+    // Automatizaciones: listar, activar/pausar, ejecutar ahora o borrar.
+    Q_INVOKABLE void requestAutomations();
+    Q_INVOKABLE void enableAutomation(const QString &automationId);
+    Q_INVOKABLE void pauseAutomation(const QString &automationId);
+    Q_INVOKABLE void runAutomation(const QString &automationId);
+    Q_INVOKABLE void deleteAutomation(const QString &automationId);
+    Q_INVOKABLE void clearAutomations();
     // Deja de esperar la respuesta en curso.
     Q_INVOKABLE void abort();
 
