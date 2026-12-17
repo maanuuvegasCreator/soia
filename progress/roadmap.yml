@@ -86,7 +86,7 @@ fases:
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
       - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
-      - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: pendiente, responsable: Jorge, suplente: Ramirazo}
+      - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: en_curso, nota: "La lleva la IA de Manu (issue #8).", responsable: Jorge, suplente: Ramirazo}
       - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: pendiente, responsable: Ramirazo, suplente: Jorge, depende: [f2-detector-hardware]}
       - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
       - {id: f2-app-chat, titulo: "Aplicación de chat", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f2-llamacpp-servicio]}
