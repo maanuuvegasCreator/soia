@@ -13,13 +13,15 @@ constexpr qsizetype MaxRequest = 16000;
 constexpr qsizetype MaxReply = 4 * 1024 * 1024;
 // La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda).
 constexpr int TimeoutMs = 330 * 1000;
+// Confirmar o deshacer puede instalar o quitar una aplicación: hasta una hora de descarga
+// más margen (igual que ACTION_TIMEOUT de core/soia_core/daemon.py).
+constexpr int ActionTimeoutMs = 3900 * 1000;
 }
 
 AgentClient::AgentClient(QObject *parent)
     : QObject(parent)
 {
     m_timeout.setSingleShot(true);
-    m_timeout.setInterval(TimeoutMs);
     connect(&m_timeout, &QTimer::timeout, this, [this] {
         finish();
         Q_EMIT failed(i18n("El asistente ha tardado demasiado en responder. Prueba otra vez."));
@@ -119,7 +121,8 @@ void AgentClient::send(const QString &key, const QJsonValue &value)
         m_socket->write(line);
     });
     setBusy(true);
-    m_timeout.start();
+    const bool slow = key == QLatin1String("confirmar") || key == QLatin1String("deshacer");
+    m_timeout.start(slow ? ActionTimeoutMs : TimeoutMs);
     m_socket->connectToServer(socketPath());
 }
 

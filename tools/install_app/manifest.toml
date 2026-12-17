@@ -1,0 +1,12 @@
+nombre = "install_app"
+descripcion = "Instala una aplicación de Flathub para todo el equipo. Úsala cuando la persona quiera instalar un programa (por ejemplo GIMP, Spotify, Telegram, VLC, Steam o Kdenlive). Pon el identificador de Flathub si lo sabes (org.gimp.GIMP) o, si no, el nombre del programa."
+permiso = "sistema"
+reversible = true
+red = true
+deshacer = "Se desinstala la aplicación (solo si no estaba instalada antes). Tus archivos y su configuración se conservan."
+
+[argumentos.aplicacion]
+tipo = "texto"
+descripcion = "Identificador de Flathub (org.gimp.GIMP) o nombre del programa (GIMP)."
+obligatorio = true
+max_longitud = 100

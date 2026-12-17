@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Instalador de aplicaciones del asistente (f4-flatpak, decisión 43). Instalar o quitar
+     una aplicación del sistema pide la contraseña de administrador, salvo a un administrador
+     (grupo wheel) en la sesión activa del equipo: lo mismo que Flatpak y Discover
+     (ver ../rules.d/50-soia-instalador.rules). -->
+<policyconfig>
+  <vendor>S.O.I.A.</vendor>
+  <action id="org.soia.instalador.gestionar">
+    <description>Instalar o quitar aplicaciones con el asistente</description>
+    <message>Para instalar o quitar aplicaciones hace falta la contraseña de administrador.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>
