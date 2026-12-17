@@ -10,6 +10,8 @@
 # - Cada tarea va EN UNA SOLA LÍNEA y empezando por `{id: ...,` (lo exige el validador:
 #   así se puede detectar en el historial qué commit la terminó).
 # - Los pesos de las fases suman 100.
+# - `responsable` / `suplente`: personas de proyecto.equipo (reparto en docs/equipo/).
+#   `depende`: ids de las tareas que tienen que estar hechas antes de empezar esta.
 # - `validacion` SOLO la cambian Manu o Jorge, a mano, tras probar la fase.
 #   Ninguna IA ni script marca una fase como validada.
 
@@ -17,8 +19,11 @@ proyecto:
   nombre: "S.O.I.A."
   lema: "Sistema Operativo con IA local"
   equipo:
-    - {nombre: Manu, rol: "Responsable, producto y pruebas", puede_validar: true}
-    - {nombre: Jorge, rol: "Desarrollo y pruebas en hardware real", puede_validar: true}
+    - {nombre: Manu, rol: "Producto, decisiones, pruebas de cada fase y beta pública", puede_validar: true, rama: manu}
+    - {nombre: Jorge, rol: "Hardware: prueba real, detector, instantáneas y optimización", puede_validar: true, rama: jorge}
+    - {nombre: Ramirazo, rol: "Motor de IA: llama.cpp, modelos, voz e interruptor", puede_validar: false, rama: ramirazo}
+    - {nombre: Donovan, rol: "Agente: daemon, formato de herramientas, permisos y deshacer", puede_validar: false, rama: donovan}
+    - {nombre: Alejandro, rol: "Interfaz y herramientas de usuario: chat, historial, acciones y extras", puede_validar: false, rama: alejandro}
 
 fases:
   - id: f0
@@ -35,9 +40,11 @@ fases:
       - {id: f0-guia-virtualbox, titulo: "Guía para probar en VirtualBox", estado: hecho, fecha: 2026-12-16, nota: "Seguida en una prueba real y ampliada con lo aprendido. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f0-readme-licencia, titulo: "README y licencia Apache-2.0", estado: hecho, fecha: 2026-12-16}
       - {id: f0-pagina-progreso, titulo: "Página pública de progreso", estado: hecho, fecha: 2026-12-16}
-      - {id: f0-ramas, titulo: "Ramas por persona y rama produccion que publica (reglas, CI y guía)", estado: en_curso, nota: "Ramas, reglas y etiquetas creadas en GitHub; CI y guía en el PR. Falta fusionarlo en main, hacer la primera promoción y comprobar que la imagen, la ISO y la página se publican desde produccion."}
+      - {id: f0-ramas, titulo: "Ramas por persona y rama produccion que publica (reglas, CI y guía)", estado: hecho, fecha: 2026-12-17, pr: 1, nota: "Primera promoción (PR #2): produccion publicó y firmó la imagen, generó las ISO y el disco de pruebas y la página. Reconstrucción diaria probada a mano: reconstruye produccion sin ISO."}
       - {id: f0-onboarding, titulo: "Guía de incorporación al equipo (ONBOARDING.md)", estado: hecho, fecha: 2026-12-16}
       - {id: f0-seguridad-repo, titulo: "Seguridad del repositorio y de la página (secretos, reglas de main, workflows externos)", estado: hecho, fecha: 2026-12-16}
+      - {id: f0-pagina-equipo, titulo: "Página de progreso por persona con el trabajo de todas las ramas (Agente de progreso)", estado: en_curso, nota: "Generada y probada en local (85 pruebas); falta verla publicada tras promocionar a produccion.", responsable: Manu, suplente: Jorge}
+      - {id: f0-coordinacion-ias, titulo: "Coordinación entre las IAs del equipo: AGENTS.md, just equipo, estado.json e issues como bitácora", estado: hecho, fecha: 2026-12-17, nota: "Issues #6-#42 con etiquetas persona y para; just equipo probado con todas las ramas.", responsable: Manu, suplente: Jorge}
 
   - id: f1
     nombre: "ISO base SOIA"
@@ -47,7 +54,7 @@ fases:
     tareas:
       - {id: f1-cosign, titulo: "Firma obligatoria de la imagen con cosign", estado: hecho, fecha: 2026-12-16}
       - {id: f1-countme, titulo: "countme de Fedora desactivado", estado: hecho, fecha: 2026-12-16}
-      - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: hecho, fecha: 2026-12-16, nota: "Confirmado con 30 min de captura de tráfico: nada sin documentar, nada en claro. Quedan TODO menores. Informe docs/pruebas/2026-12-16-informe.md."}
+      - {id: f1-conexiones-doc, titulo: "docs/conexiones.md: qué sale del equipo y por qué", estado: hecho, fecha: 2026-12-16, nota: "Confirmado con 30 min de captura de tráfico: nada sin documentar, nada en claro. Sin TODO desde el 17/12. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-privacy-check, titulo: "Comando soia-privacy-check", estado: hecho, fecha: 2026-12-16, nota: "Ejecutado en VM: todo documentado, código de salida 0. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-marca-fondo, titulo: "Marca y fondo de escritorio SOIA", estado: hecho, fecha: 2026-12-16, nota: "Fondo en escritorio, bloqueo e inicio de sesión (este último corregido y comprobado tras actualizar). Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-idioma-teclado, titulo: "es_ES y teclado español por defecto", estado: hecho, fecha: 2026-12-16, nota: "Comprobado en VM: instalador en español con Europa/Madrid, teclado cambiable, ñ € @ en el instalador, la consola y Konsole."}
@@ -61,14 +68,16 @@ fases:
       - {id: f1-credenciales-prueba, titulo: "Credenciales de prueba separadas de la ISO pública", estado: hecho, fecha: 2026-12-16}
       - {id: f1-checklist-pruebas, titulo: "Lista de comprobación de pruebas", estado: hecho, fecha: 2026-12-16, nota: "Usada en la prueba del 16/12 y actualizada. Informe docs/pruebas/2026-12-16-informe.md."}
       - {id: f1-pruebas-automaticas-vm, titulo: "Pruebas automáticas en VM (disco de pruebas con SSH y captura de tráfico)", estado: hecho, fecha: 2026-12-16, nota: "Disco de pruebas con SSH, pruebas por consola y captura de tráfico ejecutadas. Informe docs/pruebas/2026-12-16-informe.md."}
-      - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: en_curso, nota: "Superada salvo el punto 6.7 (una imagen ajena sin firma se aceptaba con sudo bootc switch), ya corregido con la política estricta (decisión 23): falta repetir el 6.7 en VM. Quedan puntos que necesitan ratón. Informe docs/pruebas/2026-12-16-informe.md."}
-      - {id: f1-politica-firmas, titulo: "Política de firmas estricta: solo nuestra imagen firmada y lo imprescindible para toolbox", estado: en_curso, nota: "Implementada (decisión 23) con prueba de humo; falta comprobarla en VM."}
-      - {id: f1-sin-contrasenas, titulo: "Ninguna contraseña en el repo (disco de pruebas solo con clave SSH)", estado: en_curso, nota: "Regla en CLAUDE.md y comprobación en CI; falta probar el disco de pruebas nuevo."}
-      - {id: f1-sin-asistente-repetido, titulo: "Primer arranque sin preguntas repetidas (plasma-setup desactivado)", estado: en_curso, nota: "Enmascarado en la imagen; falta comprobarlo en una instalación desde la ISO."}
-      - {id: f1-marca-instalador, titulo: "Logotipo y nombre SOIA en el instalador", estado: en_curso, nota: "En el contenedor instalador nuevo; falta verlo en la ISO."}
-      - {id: f1-informe-hardware, titulo: "Comando soia-informe-hardware y guía de prueba en hardware real", estado: en_curso, nota: "Escrito y en la prueba de humo; falta probarlo en VM."}
-      - {id: f1-prueba-hardware-real, titulo: "Prueba superada en hardware real (Jorge)", estado: pendiente, nota: "Guía: docs/pruebas/hardware-real.md."}
-      - {id: f1-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: en_curso, nota: "Job con image-builder y contenedor instalador (GPG comprobado por dnf); falta construirla y probarla en VM."}
+      - {id: f1-prueba-virtualbox, titulo: "Prueba superada en VirtualBox", estado: hecho, fecha: 2026-12-17, nota: "Cerrados el fallo 6.7 y los puntos con ratón; dos instalaciones completas desde la ISO nueva. Informe docs/pruebas/2026-12-17-cierre-fase1.md."}
+      - {id: f1-politica-firmas, titulo: "Política de firmas estricta: solo nuestra imagen firmada y lo imprescindible para toolbox", estado: hecho, fecha: 2026-12-17, nota: "Comprobado en VM: imágenes ajenas rechazadas, nuestra actualización aceptada con firma. Informe docs/pruebas/2026-12-17-cierre-fase1.md."}
+      - {id: f1-sin-contrasenas, titulo: "Ninguna contraseña en el repo (disco de pruebas solo con clave SSH)", estado: hecho, fecha: 2026-12-17, nota: "Regla en CLAUDE.md, comprobación en CI y disco de pruebas probado solo con clave SSH."}
+      - {id: f1-sin-asistente-repetido, titulo: "Primer arranque sin preguntas repetidas (plasma-setup desactivado)", estado: hecho, fecha: 2026-12-17, nota: "Comprobado instalando desde la ISO: el primer arranque va directo al inicio de sesión."}
+      - {id: f1-marca-instalador, titulo: "Logotipo y nombre SOIA en el instalador", estado: hecho, fecha: 2026-12-17, nota: "Logotipo provisional; comprobado en la ISO nueva."}
+      - {id: f1-informe-hardware, titulo: "Comando soia-informe-hardware y guía de prueba en hardware real", estado: hecho, fecha: 2026-12-17, nota: "Probado en VM: sin números de serie, MAC ni nombres. Guía docs/pruebas/hardware-real.md."}
+      - {id: f1-prueba-hardware-real, titulo: "Prueba superada en hardware real (Jorge)", estado: pendiente, nota: "Guía: docs/pruebas/hardware-real.md.", responsable: Jorge, suplente: Manu}
+      - {id: f1-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: hecho, fecha: 2026-12-17, nota: "ISO de image-builder instalada dos veces en VM; retirados la ISO antigua y --force-repo (sin GPG)."}
+      - {id: f1-iso-sin-geolocalizacion, titulo: "Instalador sin geolocalización (inst.geoloc=0)", estado: hecho, fecha: 2026-12-17, nota: "Anaconda consultaba geoip.fedoraproject.org; comprobado sin conexiones con captura de tráfico."}
+      - {id: f1-preinstalacion-sin-red, titulo: "Las aplicaciones se instalan aunque el primer arranque sea sin red", estado: hecho, fecha: 2026-12-17, nota: "Sin red el servicio falla a propósito y reintenta cada 15 min; comprobado en VM (prueba 4.6)."}
 
   - id: f2
     nombre: "IA local"
@@ -76,13 +85,13 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: pendiente}
-      - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: pendiente}
-      - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: pendiente}
-      - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: pendiente}
-      - {id: f2-app-chat, titulo: "Aplicación de chat", estado: pendiente}
-      - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: pendiente}
-      - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: pendiente}
+      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
+      - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: pendiente, responsable: Jorge, suplente: Ramirazo}
+      - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: pendiente, responsable: Ramirazo, suplente: Jorge, depende: [f2-detector-hardware]}
+      - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
+      - {id: f2-app-chat, titulo: "Aplicación de chat", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f2-llamacpp-servicio]}
+      - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
+      - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-llamacpp-servicio, f2-detector-hardware, f2-selector-modelo, f2-descargador-modelos, f2-app-chat, f2-carga-bajo-demanda]}
 
   - id: f3
     nombre: "Agente de solo lectura"
@@ -90,12 +99,12 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: pendiente}
-      - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: pendiente}
-      - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: pendiente}
-      - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: pendiente}
-      - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: pendiente}
-      - {id: f3-caso-lento, titulo: "Caso «¿por qué va lento?» funcionando", estado: pendiente}
+      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: pendiente, responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
+      - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: pendiente, responsable: Donovan, suplente: Alejandro}
+      - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas, f2-detector-hardware]}
+      - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas]}
+      - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f3-formato-herramientas]}
+      - {id: f3-caso-lento, titulo: "Caso «¿por qué va lento?» funcionando", estado: pendiente, responsable: Donovan, suplente: Manu, depende: [f3-daemon-agente, f3-herramienta-hardware, f3-herramienta-rendimiento, f3-herramienta-disco, f2-app-chat]}
 
   - id: f4
     nombre: "Agente con acciones"
@@ -103,14 +112,14 @@ fases:
     peso: 20
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: pendiente}
-      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: pendiente}
-      - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: pendiente}
-      - {id: f4-historial, titulo: "Historial de acciones visible", estado: pendiente}
-      - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: pendiente}
-      - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: pendiente}
-      - {id: f4-flatpak, titulo: "Instalar aplicaciones Flatpak", estado: pendiente}
-      - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: pendiente}
+      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
+      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f4-motor-permisos, f4-snapshot]}
+      - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: pendiente, responsable: Jorge, suplente: Donovan}
+      - {id: f4-historial, titulo: "Historial de acciones visible", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo, f2-app-chat]}
+      - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
+      - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: pendiente, responsable: Alejandro, suplente: Jorge, depende: [f4-plan-apply-undo]}
+      - {id: f4-flatpak, titulo: "Instalar aplicaciones Flatpak", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
+      - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio, f3-daemon-agente]}
 
   - id: f5
     nombre: "Optimización de hardware"
@@ -118,11 +127,11 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: pendiente}
-      - {id: f5-zram, titulo: "zram", estado: pendiente}
-      - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: pendiente}
-      - {id: f5-modos, titulo: "Modo juego y modo batería", estado: pendiente}
-      - {id: f5-medicion-pc-antiguo, titulo: "Medición antes y después en un PC antiguo real", estado: pendiente}
+      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
+      - {id: f5-zram, titulo: "zram", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
+      - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
+      - {id: f5-modos, titulo: "Modo juego y modo batería", estado: pendiente, responsable: Jorge, suplente: Alejandro, depende: [f5-perfiles]}
+      - {id: f5-medicion-pc-antiguo, titulo: "Medición antes y después en un PC antiguo real", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f5-perfiles, f5-zram, f5-modos]}
 
   - id: f6
     nombre: "Extras"
@@ -130,10 +139,10 @@ fases:
     peso: 10
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f6-voz-entrada, titulo: "Voz de entrada", estado: pendiente}
-      - {id: f6-voz-salida, titulo: "Voz de salida", estado: pendiente}
-      - {id: f6-busqueda-semantica, titulo: "Búsqueda semántica local", estado: pendiente}
-      - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: pendiente}
+      - {id: f6-voz-entrada, titulo: "Voz de entrada", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
+      - {id: f6-voz-salida, titulo: "Voz de salida", estado: pendiente, responsable: Ramirazo, suplente: Alejandro}
+      - {id: f6-busqueda-semantica, titulo: "Búsqueda semántica local", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f2-llamacpp-servicio]}
+      - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
 
   - id: f7
     nombre: "Beta pública"
@@ -141,7 +150,7 @@ fases:
     peso: 10
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: pendiente}
-      - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: pendiente}
-      - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente}
-      - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: pendiente}
+      - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: pendiente, responsable: Manu, suplente: Alejandro}
+      - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: pendiente, responsable: Manu, suplente: Alejandro}
+      - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente, responsable: Manu, suplente: Jorge}
+      - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-prueba-sin-internet, f3-caso-lento, f4-plan-apply-undo]}

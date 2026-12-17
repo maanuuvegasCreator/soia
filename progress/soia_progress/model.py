@@ -5,6 +5,7 @@ Reglas de cálculo (ver docs/pagina-progreso.md):
 - Fase: media de sus tareas.
 - Proyecto: media de las fases ponderada por su peso (los pesos suman 100).
 - Una fase solo está "Completada" si llega al 100 % y una persona la ha validado.
+- Persona: media de las tareas de las que es responsable.
 """
 
 from __future__ import annotations
@@ -25,10 +26,14 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 SHA_PATTERN = re.compile(r"^[0-9a-f]{7,40}$")
 
 PROJECT_KEYS = {"nombre", "lema", "equipo"}
-MEMBER_KEYS = {"nombre", "rol", "puede_validar"}
+MEMBER_KEYS = {"nombre", "rol", "puede_validar", "rama"}
 PHASE_KEYS = {"id", "nombre", "descripcion", "peso", "validacion", "tareas"}
 VALIDATION_KEYS = {"validada", "validada_por", "fecha"}
-TASK_KEYS = {"id", "titulo", "estado", "fecha", "commit", "pr", "nota"}
+TASK_KEYS = {
+    "id", "titulo", "estado", "fecha", "commit", "pr", "nota",
+    "responsable", "suplente", "depende",
+}  # fmt: skip
+BRANCH_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
 
 class RoadmapError(Exception):
@@ -53,6 +58,7 @@ class TeamMember:
     name: str
     role: str | None
     can_validate: bool
+    branch: str | None = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +70,9 @@ class Task:
     commit: str | None = None
     pr: int | None = None
     note: str | None = None
+    owner: str | None = None
+    backup: str | None = None
+    depends: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -109,6 +118,18 @@ def project_percent(roadmap: Roadmap) -> float:
     if total_weight == 0:
         return 0.0
     return sum(phase_percent(p) * p.weight for p in roadmap.phases) / total_weight
+
+
+def tasks_of(roadmap: Roadmap, name: str) -> list[Task]:
+    """Tareas de las que `name` es responsable, en el orden del roadmap."""
+    return [t for p in roadmap.phases for t in p.tasks if t.owner == name]
+
+
+def person_percent(roadmap: Roadmap, name: str) -> float:
+    tasks = tasks_of(roadmap, name)
+    if not tasks:
+        return 0.0
+    return sum(task_percent(t) for t in tasks) / len(tasks)
 
 
 def display_percent(value: float) -> int:
@@ -183,6 +204,17 @@ def _single_line_task_ids(text: str) -> set[str]:
     return found
 
 
+def team_names(project: object) -> set[str]:
+    """Nombres del equipo (vacío si el documento no tiene la forma esperada)."""
+    if not isinstance(project, dict) or not isinstance(project.get("equipo"), list):
+        return set()
+    return {
+        str(m["nombre"])
+        for m in project["equipo"]
+        if isinstance(m, dict) and _is_text(m.get("nombre"))
+    }
+
+
 def _validate_team(project: dict[object, object], errors: list[str]) -> set[str]:
     validators: set[str] = set()
     team = project.get("equipo")
@@ -199,6 +231,9 @@ def _validate_team(project: dict[object, object], errors: list[str]) -> set[str]
             errors.append(f"{where}.nombre: obligatorio.")
         if member.get("rol") is not None and not _is_text(member.get("rol")):
             errors.append(f"{where}.rol: debe ser texto o no estar.")
+        branch = member.get("rama")
+        if branch is not None and (not isinstance(branch, str) or not BRANCH_PATTERN.match(branch)):
+            errors.append(f"{where}.rama: debe ser el nombre de una rama (p. ej. jorge).")
         can_validate = member.get("puede_validar", False)
         if not isinstance(can_validate, bool):
             errors.append(f"{where}.puede_validar: debe ser true o false.")
@@ -209,7 +244,7 @@ def _validate_team(project: dict[object, object], errors: list[str]) -> set[str]
     return validators
 
 
-def _validate_task(task: object, where: str, errors: list[str]) -> str | None:
+def _validate_task(task: object, where: str, errors: list[str], team: set[str]) -> str | None:
     if not isinstance(task, dict):
         errors.append(f"{where}: debe ser un objeto.")
         return None
@@ -242,6 +277,18 @@ def _validate_task(task: object, where: str, errors: list[str]) -> str | None:
         errors.append(f"{where}: commit/pr solo tienen sentido en tareas «hecho».")
     if task.get("nota") is not None and not _is_text(task.get("nota")):
         errors.append(f"{where}.nota: debe ser texto.")
+    for key in ("responsable", "suplente"):
+        person = task.get(key)
+        if person is not None and person not in team:
+            nombres = ", ".join(sorted(team))
+            errors.append(f"{where}.{key}: «{person}» no está en proyecto.equipo ({nombres}).")
+    if task.get("suplente") is not None and task.get("suplente") == task.get("responsable"):
+        errors.append(f"{where}: el suplente no puede ser el mismo que el responsable.")
+    depends = task.get("depende")
+    if depends is not None and (
+        not isinstance(depends, list) or not all(isinstance(d, str) for d in depends)
+    ):
+        errors.append(f"{where}.depende: debe ser una lista de ids de tarea, p. ej. [f2-x, f3-y].")
     return task_id
 
 
@@ -298,6 +345,8 @@ def validate_document(data: object, text: str) -> list[str]:
 
     seen_ids: set[str] = set()
     task_ids: list[str] = []
+    dependencies: list[tuple[str, str, str]] = []  # (dónde, tarea, de qué depende)
+    team = team_names(project)
     weight_sum = 0
     weights_ok = True
 
@@ -335,13 +384,24 @@ def validate_document(data: object, text: str) -> list[str]:
             continue
         for j, task in enumerate(tasks):
             task_where = f"{where}.tareas[{j}]"
-            task_id = _validate_task(task, task_where, errors)
+            task_id = _validate_task(task, task_where, errors, team)
             if task_id is not None:
                 register(task_id, task_where)
                 task_ids.append(task_id)
+                depends = task.get("depende") if isinstance(task, dict) else None
+                if isinstance(depends, list):
+                    dependencies += [(task_where, task_id, str(d)) for d in depends]
 
     if weights_ok and weight_sum != TOTAL_WEIGHT:
         errors.append(f"fases: los pesos suman {weight_sum} y deben sumar {TOTAL_WEIGHT}.")
+
+    known = set(task_ids)
+    for where, task_id, dep in dependencies:
+        if dep == task_id:
+            errors.append(f"{where}.depende: una tarea no puede depender de sí misma.")
+        elif dep not in known:
+            errors.append(f"{where}.depende: «{dep}» no es el id de ninguna tarea.")
+    errors += _cycle_errors(dependencies)
 
     single_line = _single_line_task_ids(text)
     for task_id in task_ids:
@@ -350,6 +410,30 @@ def validate_document(data: object, text: str) -> list[str]:
                 f"tarea «{task_id}»: escríbela en una sola línea empezando por "
                 f"`- {{id: {task_id}, ...}}` (hace falta para detectar su commit)."
             )
+    return errors
+
+
+def _cycle_errors(dependencies: list[tuple[str, str, str]]) -> list[str]:
+    """Dependencias circulares (a depende de b y b, directa o indirectamente, de a)."""
+    graph: dict[str, set[str]] = {}
+    for _, task_id, dep in dependencies:
+        graph.setdefault(task_id, set()).add(dep)
+    errors: list[str] = []
+    state: dict[str, int] = {}  # 1 = visitando, 2 = terminado
+
+    def visit(node: str, path: list[str]) -> None:
+        state[node] = 1
+        for nxt in sorted(graph.get(node, ())):
+            if state.get(nxt) == 1:
+                cycle = [*path[path.index(nxt) :], nxt] if nxt in path else [node, nxt]
+                errors.append("depende: dependencia circular " + " → ".join(cycle) + ".")
+            elif state.get(nxt) is None:
+                visit(nxt, [*path, nxt])
+        state[node] = 2
+
+    for node in sorted(graph):
+        if state.get(node) is None:
+            visit(node, [node])
     return errors
 
 
@@ -383,6 +467,7 @@ def _build_roadmap(data: dict[str, object]) -> Roadmap:
             name=str(m["nombre"]),
             role=_optional_text(m.get("rol")),
             can_validate=bool(m.get("puede_validar", False)),
+            branch=_optional_text(m.get("rama")),
         )
         for m in team_raw
     )
@@ -405,6 +490,9 @@ def _build_roadmap(data: dict[str, object]) -> Roadmap:
                 commit=_optional_text(t.get("commit")),
                 pr=t.get("pr") if isinstance(t.get("pr"), int) else None,
                 note=_optional_text(t.get("nota")),
+                owner=_optional_text(t.get("responsable")),
+                backup=_optional_text(t.get("suplente")),
+                depends=tuple(str(d) for d in t.get("depende") or ()),
             )
             for t in p["tareas"]
         )

@@ -41,14 +41,15 @@ para y pregunta.
 
 | Ruta | Contenido |
 |---|---|
-| `image/` | `Containerfile`, scripts de construcción (`build_files/NN-*.sh`), archivos del sistema (`system_files/`), pruebas (`tests/`), configuración de disco (`disk_config/`: `vm.toml` pruebas, `iso.toml` ISO pública) y arte (`art/`). |
-| `image/installer/` | Contenedor instalador de la ISO pública (Anaconda + kickstart parcial + marca SOIA), que `image-builder` convierte en ISO (`generic-iso`). |
+| `image/` | `Containerfile`, scripts de construcción (`build_files/NN-*.sh`), archivos del sistema (`system_files/`), pruebas (`tests/`), configuración del disco de pruebas (`disk_config/vm.toml`) y arte (`art/`). |
+| `image/installer/` | Contenedor instalador de la ISO pública (única ISO desde el 17/12/2026) (Anaconda + kickstart parcial + marca SOIA), que `image-builder` convierte en ISO (`generic-iso`). |
 | `core/` | Agente SOIA (Python). Vacío hasta la fase 3. |
 | `tools/` | Herramientas del agente (catálogo cerrado). Vacío hasta la fase 3. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
 | `experimentos/` | Pruebas de concepto que **no** van en la imagen (p. ej. `dock-macos/`: barra estilo macOS para probar en una VM). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |
+| `AGENTS.md` | Protocolo común para las IAs del equipo (lo leen Claude Code, Cursor, Copilot, Codex…). |
 | `ONBOARDING.md` | Guía de incorporación: visión, estado, primer día y frentes de trabajo. Si cambia el estado de una fase o se abre un frente, actualízala. |
 | `cosign.pub` | Clave pública de firma (obligatoria para construir; ver `docs/firma.md`). |
 | `VERSION` | Versión de S.O.I.A. (va a os-release y a la etiqueta OCI). |
@@ -86,6 +87,16 @@ Flujo completo, con comandos: [docs/ramas.md](docs/ramas.md).
   `hotfix/<tema>`), con CI en verde y **1 aprobación de Manu o Jorge**.
 - Una IA solo abre un PR a `produccion` si Manu o Jorge se lo piden, y **nunca** lo aprueba,
   lo fusiona ni usa la excepción de administrador de las reglas.
+
+## Coordinación entre las IAs del equipo
+
+Cada persona trabaja con su propia IA. Todas siguen el mismo protocolo, en
+[AGENTS.md](AGENTS.md): al empezar, `just equipo <Persona>` (estado de todas las ramas) y
+`just buzon <persona>` (mensajes); antes de tocar una tarea, leer su issue (bitácora) y
+comprobar que nadie la lleva; al terminar, dejar el relevo en la issue. Reparto del trabajo
+y suplentes: [docs/equipo/](docs/equipo/README.md).
+
+@AGENTS.md
 
 ## Seguridad: reglas que no se negocian
 
@@ -129,7 +140,9 @@ Flujo completo, con comandos: [docs/ramas.md](docs/ramas.md).
 - **No tocar `ID`, `ID_LIKE` ni `VERSION_ID`** en `os-release` (ahora `fedora-remix` / `fedora` / 45):
   dnf, bootc, flatpak y los repos dependen de ellos. La versión propia va en `VERSION`,
   `PRETTY_NAME`, `IMAGE_ID` e `IMAGE_VERSION`.
-- **Firma**: no sustituir `/etc/containers/policy.json` de la base; solo añadir entradas (ver `docs/firma.md`).
+- **Firma**: de `/etc/containers/policy.json` solo se reescriben los registros remotos
+  (`transports.docker`) con la política estricta de la decisión 23; el resto se conserva
+  (ver `docs/firma.md`).
 - **Conexiones**: cualquier cambio que añada algo que se conecte a la red debe añadirlo a
   `docs/conexiones.md` **y** a `image/system_files/usr/share/soia/conexiones.list`
   (CI comprueba que coinciden).
@@ -156,7 +169,7 @@ just check      # shellcheck + coherencia de conexiones.md (sin construir)
 just build      # construye localhost/soia:latest (necesita cosign.pub)
 just test       # prueba de humo: identidad, firma, privacidad, idioma, escritorio, apps
 just shell      # shell dentro de la imagen (como contenedor)
-just build-iso  # ISO pública en output/bootiso/install.iso
+just build-iso  # ISO pública (image-builder) en output/
 ```
 
 ### Probar en VM (QEMU / GNOME Boxes)
