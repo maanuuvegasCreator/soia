@@ -52,11 +52,43 @@ void AgentClient::setBusy(bool busy)
 void AgentClient::ask(const QString &text)
 {
     const QString question = text.trimmed();
-    if (m_busy || question.isEmpty()) {
+    if (!question.isEmpty()) {
+        send(QStringLiteral("peticion"), question);
+    }
+}
+
+void AgentClient::confirm(const QString &proposalId)
+{
+    send(QStringLiteral("confirmar"), proposalId);
+}
+
+void AgentClient::reject(const QString &proposalId)
+{
+    send(QStringLiteral("cancelar"), proposalId);
+}
+
+void AgentClient::undo(const QString &entryId)
+{
+    send(QStringLiteral("deshacer"), entryId);
+}
+
+void AgentClient::requestHistory()
+{
+    send(QStringLiteral("historial"), true);
+}
+
+void AgentClient::clearHistory()
+{
+    send(QStringLiteral("borrar_historial"), true);
+}
+
+void AgentClient::send(const QString &key, const QJsonValue &value)
+{
+    if (m_busy) {
         return;
     }
     QJsonObject request;
-    request.insert(QStringLiteral("peticion"), question);
+    request.insert(key, value);
     QByteArray line = QJsonDocument(request).toJson(QJsonDocument::Compact);
     line.append('\n');
     if (line.size() > MaxRequest) {
@@ -76,7 +108,7 @@ void AgentClient::ask(const QString &text)
     m_socket->connectToServer(socketPath());
 }
 
-void AgentClient::cancel()
+void AgentClient::abort()
 {
     finish();
 }

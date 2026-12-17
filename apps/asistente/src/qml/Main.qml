@@ -1,5 +1,6 @@
-// Ventana del Asistente SOIA (f2-app-chat). Solo muestra y envía preguntas al agente:
-// no ejecuta nada ni habla con la red (principios 2 y 3).
+// Ventana del Asistente SOIA (f2-app-chat). Muestra la conversación y envía al agente lo que
+// escribe el usuario y los botones que pulsa (confirmar, no, deshacer). No ejecuta nada ni
+// habla con la red (principios 2 y 3): todo cambio lo hace el agente tras la confirmación.
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -15,37 +16,76 @@ Kirigami.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 20
     minimumHeight: Kirigami.Units.gridUnit * 20
 
+    // Cada mensaje: autor (usuario|asistente|propuesta|error), texto, detalle, y los ids para
+    // los botones: propuesta (pendiente de confirmar) o entrada (se puede deshacer).
+    function add(autor, texto, detalle, propuesta, entrada) {
+        conversation.append({
+            autor: autor,
+            texto: texto,
+            detalle: detalle || "",
+            propuesta: propuesta || "",
+            entrada: entrada || ""
+        });
+    }
+
     function send() {
         const text = input.text.trim();
         if (text.length === 0 || agent.busy)
             return;
-        conversation.append({ autor: "usuario", texto: text, detalle: "" });
+        add("usuario", text);
         input.text = "";
         agent.ask(text);
     }
 
+    function proposalText(pendiente) {
+        let lines = [pendiente.resumen];
+        for (const cambio of pendiente.cambios || [])
+            lines.push("• " + cambio);
+        return lines.join("\n");
+    }
+
+    function proposalDetail(pendiente) {
+        let lines = [];
+        if (pendiente.aviso)
+            lines.push(i18n("Atención: %1", pendiente.aviso));
+        if (pendiente.deshacer)
+            lines.push(i18n("Cómo se deshace: %1", pendiente.deshacer));
+        return lines.join("\n");
+    }
+
     function addReply(reply) {
+        if (reply.hecho) {
+            const puede = reply.hecho.se_puede_deshacer;
+            add("asistente", reply.respuesta, "", "", puede ? reply.hecho.id : "");
+            return;
+        }
+        if (reply.deshecho) {
+            add("asistente", reply.respuesta);
+            return;
+        }
         const acciones = reply.acciones || [];
         let detalle = "";
         if (acciones.length > 0)
             detalle = i18n("Ha consultado: %1", acciones.map(a => a.herramienta).join(", "));
         if (reply.error)
             detalle = (detalle ? detalle + "\n" : "") + i18n("Detalle: %1", reply.error);
-        conversation.append({ autor: reply.error ? "error" : "asistente", texto: reply.respuesta || "", detalle: detalle });
-        // Los cambios en el sistema llegan con la fase 4 (permisos, confirmar y deshacer).
-        if (reply.pendiente)
-            conversation.append({
-                autor: "aviso",
-                texto: i18n("Propone un cambio: %1. Esta versión todavía no aplica cambios; llegará con la confirmación y el deshacer.", reply.pendiente.resumen),
-                detalle: ""
-            });
+        if (reply.pendiente) {
+            add("propuesta", proposalText(reply.pendiente), proposalDetail(reply.pendiente), reply.pendiente.id);
+            return;
+        }
+        add(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
+    }
+
+    // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
+    function answered(index) {
+        conversation.setProperty(index, "propuesta", "");
     }
 
     AgentClient {
         id: agent
 
         onReplied: reply => root.addReply(reply)
-        onFailed: message => conversation.append({ autor: "error", texto: message, detalle: "" })
+        onFailed: message => root.add("error", message)
         onBusyChanged: {
             if (!busy)
                 input.forceActiveFocus();
@@ -56,10 +96,21 @@ Kirigami.ApplicationWindow {
         id: conversation
     }
 
+    Component {
+        id: historyPage
+
+        Historial {}
+    }
+
     pageStack.initialPage: Kirigami.ScrollablePage {
         title: i18n("Asistente")
 
         actions: [
+            Kirigami.Action {
+                text: i18n("Historial")
+                icon.name: "view-history"
+                onTriggered: root.pageStack.push(historyPage)
+            },
             Kirigami.Action {
                 text: i18n("Nueva conversación")
                 icon.name: "edit-clear-history"
@@ -79,6 +130,22 @@ Kirigami.ApplicationWindow {
 
             delegate: Mensaje {
                 width: ListView.view.width
+                ocupado: agent.busy
+                onConfirmar: {
+                    const id = propuesta;
+                    root.answered(index);
+                    agent.confirm(id);
+                }
+                onRechazar: {
+                    const id = propuesta;
+                    root.answered(index);
+                    agent.reject(id);
+                }
+                onDeshacer: {
+                    const id = entrada;
+                    conversation.setProperty(index, "entrada", "");
+                    agent.undo(id);
+                }
             }
 
             Kirigami.PlaceholderMessage {
@@ -87,7 +154,7 @@ Kirigami.ApplicationWindow {
                 visible: list.count === 0
                 icon.name: "dialog-messages"
                 text: i18n("Pregunta lo que quieras sobre tu equipo")
-                explanation: i18n("Por ejemplo: «¿Por qué va lento?» o «¿Cuánto espacio me queda?». La IA funciona en este equipo: nada de lo que escribes sale de él.")
+                explanation: i18n("Por ejemplo: «¿Por qué va lento?» o «¿Cuánto espacio me queda?». La IA funciona en este equipo: nada de lo que escribes sale de él. Si propone un cambio, no se hace hasta que lo confirmes, y se puede deshacer.")
             }
         }
 
@@ -118,7 +185,7 @@ Kirigami.ApplicationWindow {
                     text: agent.busy ? i18n("Cancelar") : i18n("Enviar")
                     icon.name: agent.busy ? "dialog-cancel" : "document-send"
                     enabled: agent.busy || input.text.trim().length > 0
-                    onClicked: agent.busy ? agent.cancel() : root.send()
+                    onClicked: agent.busy ? agent.abort() : root.send()
                 }
             }
         }

@@ -1,10 +1,13 @@
-// Cliente del agente de SOIA: envía una petición y recibe la respuesta por el socket Unix
+// Cliente del agente de SOIA: envía un mensaje y recibe la respuesta por el socket Unix
 // del agente ($XDG_RUNTIME_DIR/soia/agente.sock). Protocolo: una línea JSON de ida
-// ({"peticion": "..."}) y una de vuelta (respuesta, acciones, pendiente, error).
+// ({"peticion": "..."}, {"confirmar": id}, {"deshacer": id}, {"historial": true}…) y una de
+// vuelta (respuesta, acciones, pendiente, error, y hecho/deshecho/historial). Ver
+// core/soia_core/daemon.py.
 // Solo socket Unix (QLocalSocket): la interfaz no tiene red.
 #pragma once
 
 #include <QByteArray>
+#include <QJsonValue>
 #include <QLocalSocket>
 #include <QObject>
 #include <QString>
@@ -25,9 +28,16 @@ public:
     bool busy() const;
     QString socketPath() const;
 
-    // Envía una pregunta al agente. Ignora la llamada si ya hay una en curso.
+    // Todas ignoran la llamada si ya hay un mensaje en curso.
     Q_INVOKABLE void ask(const QString &text);
-    Q_INVOKABLE void cancel();
+    // Fase 4: solo se envían cuando el usuario pulsa el botón correspondiente.
+    Q_INVOKABLE void confirm(const QString &proposalId);
+    Q_INVOKABLE void reject(const QString &proposalId);
+    Q_INVOKABLE void undo(const QString &entryId);
+    Q_INVOKABLE void requestHistory();
+    Q_INVOKABLE void clearHistory();
+    // Deja de esperar la respuesta en curso.
+    Q_INVOKABLE void abort();
 
 Q_SIGNALS:
     void busyChanged();
@@ -37,6 +47,7 @@ Q_SIGNALS:
     void failed(const QString &message);
 
 private:
+    void send(const QString &key, const QJsonValue &value);
     void setBusy(bool busy);
     void finish();
     void onReadyRead();
