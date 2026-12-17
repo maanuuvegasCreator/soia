@@ -87,3 +87,6 @@ local    soia-agente.service                # sin red: PrivateNetwork=yes, solo 
 local    soia-ia-llama.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
 local    soia-ia-llama.socket               # socket Unix /run/soia-ia/llama.sock (nunca TCP); arranca el motor bajo demanda
 local    soia-ia-proxy.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
+local    soia-ia-voz.service                # voz: sin red, PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
+local    soia-ia-voz.socket                 # socket Unix /run/soia-ia/voz.sock (nunca TCP); arranca la voz bajo demanda
+local    soia-ia-voz-proxy.service          # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX

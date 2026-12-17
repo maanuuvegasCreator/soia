@@ -4,6 +4,8 @@
     python -m soia_core esquema   [--herramientas DIR]   # JSON Schema para llama.cpp
     python -m soia_core hardware                         # detector de hardware (JSON)
     python -m soia_core modelo [--catalogo F]            # qué nivel de modelo cabe (JSON)
+    python -m soia_core voz [--catalogo F]               # qué voz cabe (JSON)
+    python -m soia_core decir "texto" [--salida F.wav]   # lo dice en voz alta (o a un WAV)
     python -m soia_core agente [--socket S] [--motor M]  # daemon del agente (socket Unix)
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
 
@@ -46,6 +48,16 @@ def main(argv: list[str] | None = None) -> int:
     hardware.add_argument("--raiz", type=Path, default=Path("/"), help=argparse.SUPPRESS)
     modelo = sub.add_parser("modelo", help="qué nivel de modelo cabe en este equipo (JSON)")
     modelo.add_argument("--catalogo", type=Path, default=None, help="modelos.toml")
+    voz = sub.add_parser("voz", help="qué voz cabe en este equipo (JSON)")
+    voz.add_argument("--catalogo", type=Path, default=None, help="voz.toml")
+    decir = sub.add_parser("decir", help="lee un texto en voz alta (- o nada: entrada estándar)")
+    decir.add_argument("texto", nargs="*")
+    decir.add_argument("--socket", type=Path, default=None, help="socket del servicio de voz")
+    decir.add_argument("--catalogo", type=Path, default=None, help="voz.toml")
+    decir.add_argument("--salida", type=Path, default=None, help="guardar en un WAV")
+    decir.add_argument(
+        "--texto", dest="texto_solo", action="store_true", help="solo mostrar lo que diría"
+    )
     agente = sub.add_parser("agente", help="arranca el daemon del agente")
     agente.add_argument("--socket", type=Path, default=None, help="socket del agente")
     agente.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
@@ -70,6 +82,10 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(json.dumps(select(detect(), tiers).to_dict(), ensure_ascii=False, indent=2))
         return 0
+    if args.command in ("voz", "decir"):
+        from .voice import voice_command
+
+        return voice_command(args)
     if args.command == "preguntar":
         from .daemon import ask, default_socket
 

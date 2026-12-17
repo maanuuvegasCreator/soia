@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Lee un texto en voz alta con la voz de S.O.I.A. (f6-voz-salida, decisión 42).
+# No usa la red: pide el audio al servicio de voz por /run/soia-ia/voz.sock y lo reproduce con
+# PipeWire. Antes pasa a palabras cifras, unidades, siglas y Markdown.
+#   soia-decir "Tienes 3,5 GB libres."      soia-decir < respuesta.txt
+#   soia-decir --texto "La CPU al 87 %"     (solo muestra lo que diría)
+#   soia-decir --salida prueba.wav "Hola"   (lo guarda en vez de reproducirlo)
+set -euo pipefail
+PYTHONPATH=/usr/share/soia/core exec /usr/bin/python3 -P -m soia_core decir "$@"

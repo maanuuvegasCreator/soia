@@ -1,0 +1,38 @@
+[Unit]
+Description=SOIA: puente a la voz (la para tras 10 minutos sin uso)
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# La voz arranca con la primera petición y se para cuando este puente sale (StopWhenUnneeded).
+Requires=soia-ia-voz.service
+After=soia-ia-voz.service
+PartOf=soia-ia.target
+
+[Service]
+Type=notify
+# El mismo puente que el motor del chat (75-ia.sh); el audio pasa por él según se genera.
+ExecStart=/usr/libexec/soia/soia-ia-proxyd --exit-idle-time=10min /run/soia-ia-voz-motor/voz.sock
+
+# --- Aislamiento: solo conecta dos sockets Unix locales, sin red (principio 2) ---
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=

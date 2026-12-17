@@ -98,6 +98,16 @@ check() {
     check "Descargador: verifica la firma (sin --insecure-policy) y el SHA256" 'f=/usr/libexec/soia/soia-modelos; ! grep -q -- "--insecure-policy" "$f" && grep -q "sha256sum -c" "$f"'
     check "Descargador: el selector responde con el catálogo de la imagen" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core modelo | jq -e ".motivo | type == \"string\""'
 
+    echo "== Voz de salida (sin red)"
+    check "Servicio de voz: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-voz.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict ProtectHome=yes NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
+    check "Servicio de voz: solo socket Unix y sin interfaz web" 'u=/usr/lib/systemd/system/soia-ia-voz.service; grep -q -- "--host /run/soia-ia-voz-motor/voz.sock" "$u" && grep -q -- "--no-webui" "$u"'
+    check "Puente de la voz: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-voz-proxy.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
+    check "Voz bajo demanda: socket Unix habilitado y se descarga tras 10 min sin uso" '[ "$(systemctl is-enabled soia-ia-voz.socket 2>/dev/null)" = enabled ] && [ "$(systemctl is-enabled soia-ia-voz.service 2>/dev/null)" = static ] && grep -qx StopWhenUnneeded=yes /usr/lib/systemd/system/soia-ia-voz.service && grep -qx "ListenStream=/run/soia-ia/voz.sock" /usr/lib/systemd/system/soia-ia-voz.socket && grep -q -- "--exit-idle-time=10min" /usr/lib/systemd/system/soia-ia-voz-proxy.service'
+    check "Voz: con la IA apagada no arranca" 'for u in soia-ia-voz.socket soia-ia-voz.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/system/$u" || exit 1; done'
+    check "Voz: carpeta (tmpfiles), catálogo y grabación de referencia" 'grep -q "/var/lib/soia/voz" /usr/lib/tmpfiles.d/soia-ia.conf && test -f /usr/share/soia/voz/serena.wav && PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core voz | jq -e ".motivo | type == \"string\""'
+    check "Voz: cifras y siglas se leen en palabras" '[ "$(soia-decir --texto "Tienes 3,5 GB libres")" = "Tienes tres coma cinco gigas libres." ]'
+    check "Voz: reproductor de PipeWire presente" 'command -v pw-play'
+
     echo "== Agente de IA"
     check "Agente instalado: el catálogo carga con el Python de la imagen" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar'
     check "Agente: detector de hardware funciona" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core hardware | jq -e ".version == 1"'

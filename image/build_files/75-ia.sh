@@ -27,6 +27,8 @@ fi
 # Dónde vive el modelo elegido (lo rellena el descargador; vacío hasta entonces).
 install -d -m 0755 /usr/lib/tmpfiles.d
 printf 'd /var/lib/soia/modelos 0755 root root -\n' > /usr/lib/tmpfiles.d/soia-ia.conf
+# Y la voz (f6-voz-salida): una carpeta por nivel y el enlace «actual» al nivel instalado.
+printf 'd /var/lib/soia/voz 0755 root root -\n' >> /usr/lib/tmpfiles.d/soia-ia.conf
 
 # Carga bajo demanda (f2-carga-bajo-demanda, decisión 39): con el sistema solo se abre el
 # socket; el motor arranca con la primera petición y se para tras 10 minutos sin uso.
@@ -37,7 +39,7 @@ install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia
 
 chmod 0755 /usr/libexec/soia/soia-modelos
 command -v skopeo jq curl
-systemctl enable soia-ia-llama.socket soia-modelos.timer
+systemctl enable soia-ia-llama.socket soia-ia-voz.socket soia-modelos.timer
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
 
@@ -49,3 +51,10 @@ find /usr/share/soia/core /usr/share/soia/tools -name '__pycache__' -prune -exec
 # El catálogo tiene que cargar con el Python de la imagen; si no, no se construye.
 PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar
 systemctl --global enable soia-agente.service
+
+# --- Voz de salida (f6-voz-salida, decisión 42) ---
+# El catálogo de voces tiene que cargar y el reproductor (PipeWire) tiene que estar.
+chmod 0755 /usr/bin/soia-decir
+command -v pw-play
+PYTHONPATH=/usr/share/soia/core python3 -P -c 'from soia_core.voice import load_voice_tiers; load_voice_tiers()'
+test "$(soia-decir --texto 'La CPU al 87 %')" = 'La ce pe u al ochenta y siete por ciento.'
