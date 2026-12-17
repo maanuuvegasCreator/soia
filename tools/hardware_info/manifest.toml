@@ -1,0 +1,5 @@
+nombre = "hardware_info"
+descripcion = "Dice qué hardware tiene el ordenador: procesador, memoria RAM, tarjeta gráfica, espacio libre y si es un portátil. Úsala para preguntas sobre el equipo o para saber si algo cabe."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
