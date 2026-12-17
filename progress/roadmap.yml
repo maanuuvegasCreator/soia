@@ -128,8 +128,8 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
-      - {id: f5-zram, titulo: "zram", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
+      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: en_curso, nota: "La lleva la IA de Manu (decisión 42): soia-perfil.service y perfil ligero con valores de KDE en /run. Probado con pruebas unitarias; falta probarlo en VM.", responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
+      - {id: f5-zram, titulo: "zram", estado: en_curso, nota: "La lleva la IA de Manu: zstd, swappiness 180 y page-cluster 0 (docs/hardware.md). Falta probarlo en VM.", responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
       - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
       - {id: f5-modos, titulo: "Modo juego y modo batería", estado: pendiente, responsable: Jorge, suplente: Alejandro, depende: [f5-perfiles]}
       - {id: f5-medicion-pc-antiguo, titulo: "Medición antes y después en un PC antiguo real", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f5-perfiles, f5-zram, f5-modos]}

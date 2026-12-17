@@ -1,0 +1,40 @@
+[Unit]
+Description=SOIA: perfil del equipo según su hardware (ligero, equilibrado o potente)
+Documentation=https://github.com/maanuuvegasCreator/soia/blob/main/docs/hardware.md
+# Decide el perfil en cada arranque y deja en /run/soia-perfil los valores por defecto de
+# KDE de ese perfil; el escritorio los lee por detrás de los del usuario (decisión 42).
+# No depende de la IA: es parte del sistema y sigue funcionando con la IA apagada.
+After=local-fs.target
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/usr/share/soia/core
+ExecStart=/usr/bin/python3 -P -m soia_core perfil --aplicar /run/soia-perfil
+RuntimeDirectory=soia-perfil
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+UMask=0022
+
+# --- Aislamiento: solo lee /proc, /sys y /etc/soia/perfil, sin red ---
+DynamicUser=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictRealtime=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

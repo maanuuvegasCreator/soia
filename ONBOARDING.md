@@ -134,7 +134,7 @@ Informes de las pruebas en [docs/pruebas/](docs/pruebas/) (el último:
 | Ruta | Qué hay | Cuándo la tocarás |
 |---|---|---|
 | `image/Containerfile` | Definición de la imagen (mínima; delega en los scripts) | Casi nunca |
-| `image/build_files/NN-*.sh` | Un script por área: 10 identidad, 20 firma, 30 privacidad, 35 actualizaciones, 40 idioma, 50 escritorio, 60 apps, 70 herramientas | Al cambiar el sistema. **Un área nueva = un script nuevo** |
+| `image/build_files/NN-*.sh` | Un script por área: 10 identidad, 20 firma, 30 privacidad, 35 actualizaciones, 40 idioma, 50 escritorio, 60 apps, 70 herramientas, 75 IA, 77 asistente, 80 hardware | Al cambiar el sistema. **Un área nueva = un script nuevo** |
 | `image/system_files/` | Archivos que se copian tal cual sobre `/` (servicios systemd, configuración de KDE, comandos `soia-*`) | Al añadir configuración o servicios |
 | `image/tests/smoke.sh` | Prueba de humo de la imagen | Cada vez que cambies la imagen: añade su comprobación |
 | `image/installer/` | Contenedor instalador de la ISO pública (Anaconda + marca SOIA) | Al tocar la instalación |
