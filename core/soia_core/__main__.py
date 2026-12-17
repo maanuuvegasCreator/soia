@@ -7,6 +7,8 @@
     python -m soia_core perfil [--aplicar DIR]           # perfil del equipo (fase 5, JSON)
     python -m soia_core voz [--catalogo F]               # qué voz cabe (JSON)
     python -m soia_core decir "texto" [--salida F.wav]   # lo dice en voz alta (o a un WAV)
+    python -m soia_core escucha [--catalogo F]           # qué modelo de escucha cabe (JSON)
+    python -m soia_core escuchar [--archivo F]           # graba y escribe lo que se dice
     python -m soia_core agente [--socket S] [--motor M]  # daemon del agente (socket Unix)
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
     python -m soia_core confirmar|cancelar|deshacer ID   # fase 4: lo mismo que los botones
@@ -39,6 +41,13 @@ def _load(directory: Path) -> Catalog | None:
         return None
 
 
+def _seconds(value: str) -> float:
+    seconds = float(value)
+    if not 1 <= seconds <= 120:
+        raise argparse.ArgumentTypeError("entre 1 y 120 segundos")
+    return seconds
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="soia_core", description="Agente de S.O.I.A.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -65,6 +74,16 @@ def main(argv: list[str] | None = None) -> int:
     decir.add_argument(
         "--texto", dest="texto_solo", action="store_true", help="solo mostrar lo que diría"
     )
+    escucha = sub.add_parser("escucha", help="qué modelo de escucha cabe en este equipo (JSON)")
+    escucha.add_argument("--catalogo", type=Path, default=None, help="escucha.toml")
+    escuchar = sub.add_parser("escuchar", help="graba el micrófono y escribe lo que se dice")
+    escuchar.add_argument("--archivo", type=Path, default=None, help="transcribir un audio")
+    escuchar.add_argument("--fuente", default=None, help="micrófono (nodo de PipeWire)")
+    escuchar.add_argument(
+        "--segundos", type=_seconds, default=30.0, help="máximo de grabación (1-120)"
+    )
+    escuchar.add_argument("--socket", type=Path, default=None, help="socket del servicio")
+    escuchar.add_argument("--catalogo", type=Path, default=None, help="escucha.toml")
     agente = sub.add_parser("agente", help="arranca el daemon del agente")
     agente.add_argument("--socket", type=Path, default=None, help="socket del agente")
     agente.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
@@ -129,6 +148,10 @@ def main(argv: list[str] | None = None) -> int:
         from .voice import voice_command
 
         return voice_command(args)
+    if args.command in ("escucha", "escuchar"):
+        from .listen import listen_command
+
+        return listen_command(args)
     if args.command == "instalador":
         from .installer import InstallerError, listener_from_systemd
         from .installer import serve as serve_installer

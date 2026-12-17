@@ -23,6 +23,7 @@ import base64
 import http.client
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -31,7 +32,7 @@ import wave
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from .hardware import Hardware, detect
 from .speech_text import split_sentences, to_speech
@@ -100,17 +101,17 @@ class VoiceSelection:
         }
 
 
-def _sha256(value: object, where: str) -> str:
+def catalog_sha256(value: object, where: str) -> str:
     text = str(value).lower()
     if len(text) != 64 or any(c not in "0123456789abcdef" for c in text):
         raise VoiceError(f"SHA256 no válido en {where}.")
     return text
 
 
-def _file(raw: object, where: str) -> VoiceFile:
+def catalog_file(raw: object, where: str) -> VoiceFile:
     if not isinstance(raw, dict):
         raise VoiceError(f"{where}: falta el archivo.")
-    return VoiceFile(int(raw["tamano"]), _sha256(raw["sha256"], where))
+    return VoiceFile(int(raw["tamano"]), catalog_sha256(raw["sha256"], where))
 
 
 def load_voice_tiers(path: Path = DEFAULT_CATALOG) -> list[VoiceTier]:
@@ -131,13 +132,13 @@ def load_voice_tiers(path: Path = DEFAULT_CATALOG) -> list[VoiceTier]:
                 revision=str(raw["revision"]),
                 license=str(raw["licencia"]),
                 attribution=str(raw["atribucion"]),
-                model=_file(raw.get("modelo"), f"{tier_id}.modelo"),
-                mmproj=_file(raw.get("mmproj"), f"{tier_id}.mmproj"),
+                model=catalog_file(raw.get("modelo"), f"{tier_id}.modelo"),
+                mmproj=catalog_file(raw.get("mmproj"), f"{tier_id}.mmproj"),
                 gpu_only=raw.get("solo_gpu", False) is True,
                 voice=str(raw["voz"]) if "voz" in raw else None,
                 reference=Path(reference) if reference else None,
                 reference_sha256=(
-                    _sha256(raw["referencia_sha256"], f"{tier_id}.referencia")
+                    catalog_sha256(raw["referencia_sha256"], f"{tier_id}.referencia")
                     if reference
                     else None
                 ),
@@ -157,23 +158,43 @@ def load_voice_tiers(path: Path = DEFAULT_CATALOG) -> list[VoiceTier]:
     return sorted(tiers, key=lambda t: t.memory_mib)
 
 
-def select_voice(
+class CatalogTier(Protocol):
+    """Lo que el selector necesita de un nivel (de voz o de escucha)."""
+
+    @property
+    def id(self) -> str: ...
+    @property
+    def memory_mib(self) -> int: ...
+    @property
+    def gpu_only(self) -> bool: ...
+    @property
+    def size_mib(self) -> int: ...
+
+
+T = TypeVar("T", bound=CatalogTier)
+
+
+def pick_tier(
     hw: Hardware,
-    tiers: list[VoiceTier],
-    chat_vram_mib: int = 0,
-    downloaded: frozenset[str] = frozenset(),
-) -> VoiceSelection:
-    """La mejor voz que cabe. `chat_vram_mib`: VRAM que ya ocupa el modelo del chat."""
+    tiers: list[T],
+    reserved_vram_mib: int,
+    downloaded: frozenset[str],
+    what: str,
+    reserved_by: str,
+) -> tuple[T | None, str]:
+    """El nivel más grande que cabe: en la GPU, en la VRAM que dejan libre los demás modelos
+    (`reserved_vram_mib`, por `reserved_by`); en CPU, en la cuarta parte de la RAM. Y en el
+    disco, salvo que ya esté descargado."""
     vram = hw.best_vram_mib
-    free_vram = vram - chat_vram_mib
+    free_vram = vram - reserved_vram_mib
     cpu_budget = hw.ram_mib // CPU_SHARE
 
-    def fits(tier: VoiceTier) -> bool:
+    def fits(tier: T) -> bool:
         if tier.gpu_only:
             return vram > 0 and tier.memory_mib <= free_vram
         return tier.memory_mib <= cpu_budget
 
-    def on_disk(tier: VoiceTier) -> bool:
+    def on_disk(tier: T) -> bool:
         free = hw.disk_free_mib
         return tier.id in downloaded or free is None or free >= tier.size_mib + DISK_MARGIN_MIB
 
@@ -181,14 +202,25 @@ def select_voice(
     for tier in sorted(fitting, key=lambda t: t.memory_mib, reverse=True):
         if on_disk(tier):
             where = (
-                f"{free_vram} MiB de VRAM libres tras el modelo del chat"
+                f"{free_vram} MiB de VRAM libres tras {reserved_by}"
                 if tier.gpu_only
                 else f"la cuarta parte de {hw.ram_mib} MiB de RAM"
             )
-            return VoiceSelection(tier, tier.gpu_only, f"La mejor voz que cabe en {where}.")
+            return tier, f"La mejor {what} que cabe en {where}."
     if fitting:
-        return VoiceSelection(None, False, "Cabe en memoria, pero no hay espacio en el disco.")
-    return VoiceSelection(None, False, f"No cabe ninguna voz en {hw.ram_mib} MiB de RAM.")
+        return None, "Cabe en memoria, pero no hay espacio en el disco."
+    return None, f"No cabe ninguna {what} en {hw.ram_mib} MiB de RAM."
+
+
+def select_voice(
+    hw: Hardware,
+    tiers: list[VoiceTier],
+    chat_vram_mib: int = 0,
+    downloaded: frozenset[str] = frozenset(),
+) -> VoiceSelection:
+    """La mejor voz que cabe. `chat_vram_mib`: VRAM que ya ocupa el modelo del chat."""
+    tier, reason = pick_tier(hw, tiers, chat_vram_mib, downloaded, "voz", "el modelo del chat")
+    return VoiceSelection(tier, tier is not None and tier.gpu_only, reason)
 
 
 def choose(
@@ -226,10 +258,21 @@ def active_tier(tiers: list[VoiceTier], voice_dir: Path = VOICE_DIR) -> VoiceTie
     raise VoiceError(f"La voz instalada («{name}») no está en el catálogo.")
 
 
+# Pocket TTS no conoce «¿» ni «¡» y, con «?» al final, se inventa una sílaba: comprobado con la
+# escucha (f6-voz-entrada), «¿Cuánto espacio…?» se oía «Inconto espacio… Inca». Sin esos signos
+# suena limpio y la frase sigue sonando a pregunta. «!» al final no le afecta.
+_POCKET_MARKS = str.maketrans({"\u00bf": None, "\u00a1": None, "?": "."})
+
+
+def pocket_text(text: str) -> str:
+    """La frase sin los signos que Pocket TTS lee mal."""
+    return re.sub(r"\.{2,}", ".", " ".join(text.translate(_POCKET_MARKS).split()))
+
+
 def tts_request(tier: VoiceTier, text: str) -> dict[str, object]:
     """Cuerpo de la petición a `/tts` de llama-server para una frase."""
     body: dict[str, object] = {
-        "input": text,
+        "input": pocket_text(text) if tier.voice is not None else text,
         "lang": "es",
         "seed": SEED,
         "stream": True,
@@ -247,7 +290,7 @@ def tts_request(tier: VoiceTier, text: str) -> dict[str, object]:
     return body
 
 
-class _UnixConnection(http.client.HTTPConnection):
+class UnixHTTPConnection(http.client.HTTPConnection):
     """HTTP sobre un socket Unix (nunca TCP)."""
 
     def __init__(self, path: Path, timeout: float) -> None:
@@ -275,7 +318,7 @@ class VoiceClient:
 
     def synthesize(self, body: dict[str, object]) -> Iterator[bytes]:
         """PCM de 16 bits, mono, a 24 kHz, a trozos según llega."""
-        conn = _UnixConnection(self.socket_path, self.timeout)
+        conn = UnixHTTPConnection(self.socket_path, self.timeout)
         try:
             conn.request(
                 "POST",

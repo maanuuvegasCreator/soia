@@ -126,6 +126,23 @@ def test_tts_request() -> None:
     assert base64.b64decode(str(body["speaker_ref_b64"])) == REFERENCE.read_bytes()
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("¿Quieres que lo instale?", "Quieres que lo instale."),
+        ("¡Hecho!", "Hecho!"),
+        ("¿¿De verdad??", "De verdad."),
+        ("Listo.", "Listo."),
+        ("¿Y ahora...?", "Y ahora."),
+    ],
+)
+def test_pocket_reads_questions_without_marks(text: str, expected: str) -> None:
+    """Pocket se inventa sílabas con «¿», «¡» y «?» (lo oyó la escucha); Qwen3-TTS no los pierde."""
+    assert tts_request(tiers()["basico"], text)["input"] == expected
+    alto = dataclasses.replace(tiers()["alto"], reference=REFERENCE)
+    assert tts_request(alto, text)["input"] == text
+
+
 class _FakeClient:
     """Devuelve 0,1 s de audio por frase, en trozos impares (como llega por la red)."""
 

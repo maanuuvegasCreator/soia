@@ -2,7 +2,8 @@
 # Interruptor de la IA de S.O.I.A. (f4-interruptor-ia, principio 5).
 #
 #   soia-ia estado     ¿está encendida o apagada?
-#   soia-ia apagar     la apaga entera: motor, voz, descargas de modelos y agente de cada usuario.
+#   soia-ia apagar     la apaga entera: motor, voz, escucha, descargas de modelos y agente de cada
+#                      usuario.
 #                      No arranca más hasta encenderla (también tras reiniciar o actualizar).
 #   soia-ia encender   la vuelve a encender.
 #
@@ -14,6 +15,7 @@ set -euo pipefail
 MARCA=/etc/soia/ia-desactivada
 SISTEMA=(soia-ia.target soia-ia-llama.socket soia-ia-proxy.service soia-ia-llama.service
     soia-ia-voz.socket soia-ia-voz-proxy.service soia-ia-voz.service
+    soia-ia-escucha.socket soia-ia-escucha-proxy.service soia-ia-escucha.service
     soia-modelos.timer soia-modelos.service soia-instalador.socket soia-instalador.service)
 
 estado() {
