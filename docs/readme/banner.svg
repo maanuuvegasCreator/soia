@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-labelledby="t d">
+  <title id="t">S.O.I.A.</title>
+  <desc id="d">Sistema operativo libre con IA local y privada</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1e3a"/>
+      <stop offset="1" stop-color="#0f766e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.5" r="0.45">
+      <stop offset="0" stop-color="#5eead4" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#5eead4" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="round"><rect width="1200" height="340" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="1200" height="340" fill="url(#bg)"/>
+    <rect width="1200" height="340" fill="url(#glow)"/>
+    <g fill="none" stroke="#ffffff">
+      <circle cx="935" cy="170" r="110" stroke-opacity="0.30" stroke-width="1.5"/>
+      <circle cx="935" cy="170" r="170" stroke-opacity="0.20" stroke-width="1.5"/>
+      <circle cx="935" cy="170" r="235" stroke-opacity="0.12" stroke-width="1.5"/>
+    </g>
+    <g>
+      <circle cx="935" cy="0" r="6" fill="#ccfbf1"/>
+      <animateTransform attributeName="transform" type="rotate" from="0 935 170" to="360 935 170" dur="24s" repeatCount="indefinite"/>
+    </g>
+    <circle cx="935" cy="60" r="5" fill="#ccfbf1" opacity="0.9">
+      <animateTransform attributeName="transform" type="rotate" from="0 935 170" to="-360 935 170" dur="16s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <circle cx="118" cy="132" r="42" fill="none" stroke="#ffffff" stroke-width="7"/>
+  <text x="186" y="160" font-family="'Segoe UI', 'Noto Sans', Ubuntu, Cantarell, 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="600" fill="#ffffff" letter-spacing="2">S.O.I.A.</text>
+  <text x="80" y="228" font-family="'Segoe UI', 'Noto Sans', Ubuntu, Cantarell, 'Helvetica Neue', Arial, sans-serif" font-size="30" fill="#e6fffb">Sistema operativo libre con IA local y privada</text>
+  <text x="80" y="276" font-family="'Segoe UI', 'Noto Sans', Ubuntu, Cantarell, 'Helvetica Neue', Arial, sans-serif" font-size="20" fill="#99f6e4" letter-spacing="0.5">Fedora KDE  ·  Asistente que funciona sin internet  ·  Sin telemetría  ·  En español</text>
+</svg>

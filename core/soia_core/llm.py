@@ -56,6 +56,10 @@ class LlamaClient:
                 "response_format": {"type": "json_schema", "json_schema": {"schema": schema}},
                 "temperature": 0.2,
                 "stream": False,
+                # Qwen3: sin el modo «pensar». La gramática ya obliga a contestar solo con el
+                # JSON; así la plantilla de chat coincide con lo que espera el modelo. Las
+                # plantillas que no conocen esta opción la ignoran.
+                "chat_template_kwargs": {"enable_thinking": False},
             }
         )
         connection = _UnixConnection(self.socket_path, self.timeout)

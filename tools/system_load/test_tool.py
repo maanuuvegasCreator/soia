@@ -59,3 +59,9 @@ def test_measure_ranks_processes_without_command_lines(
     assert data["mas_memoria"][0]["programa"] == "kwin_wayland"
     assert data["carga_media_1_5_15_min"] == [1.5, 1.0, 0.5]
     assert "secreto" not in str(data) and "/home" not in str(data)
+
+
+def test_own_ai_process_is_explained() -> None:
+    module = _module()
+    assert "nota" in module._entry("llama-server", "memoria_mib", 4800)
+    assert "nota" not in module._entry("firefox", "memoria_mib", 900)

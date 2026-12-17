@@ -114,6 +114,16 @@ check() {
     check "Agente: servicio de usuario sin red" 'u=/usr/lib/systemd/user/soia-agente.service; grep -qx PrivateNetwork=yes "$u" && grep -qx RestrictAddressFamilies=AF_UNIX "$u"'
     check "Agente: habilitado para todos los usuarios" '[ "$(systemctl --global is-enabled soia-agente.service 2>/dev/null)" = enabled ]'
 
+    echo "== Interruptor de la IA (principio 5)"
+    check "soia-ia: la IA está encendida por defecto" 'soia-ia estado | grep -q encendida'
+    check "soia-ia: todas las unidades respetan el apagado" 'for u in system/soia-ia.target system/soia-ia-llama.socket system/soia-ia-llama.service system/soia-modelos.service user/soia-agente.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/$u" || exit 1; done'
+    check "soia-ia: cambiarlo pide contraseña de administrador (polkit)" 'grep -q "<allow_active>auth_admin_keep</allow_active>" /usr/share/polkit-1/actions/org.soia.ia.policy'
+
+    echo "== Asistente (app de chat)"
+    check "Asistente instalado y su interfaz carga" 'QT_QPA_PLATFORM=offscreen soia-asistente --comprobar'
+    check "Asistente en el menú y con atajo Meta+I" 'grep -qx "Exec=soia-asistente" /usr/share/applications/org.soia.Asistente.desktop && grep -qx "X-KDE-Shortcuts=Meta+I" /usr/share/kglobalaccel/org.soia.Asistente.desktop'
+    check "Asistente: sin bibliotecas que falten" '! ldd /usr/bin/soia-asistente | grep -q "not found"'
+
     echo "== Aplicaciones"
     check "Flatpak entiende preinstall (≥ 1.18)" 'flatpak preinstall --help >/dev/null'
     check "preinstall.d: Firefox, LibreOffice y VLC (stable)" 'f=/usr/share/flatpak/preinstall.d/soia.preinstall; for a in org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC; do grep -qx "\[Flatpak Preinstall $a\]" "$f" || exit 1; done; [ "$(grep -cx "Branch=stable" "$f")" = 3 ]'
@@ -131,6 +141,12 @@ check() {
     echo "== Informe de hardware"
     check "soia-informe-hardware se ejecuta y no deja MACs ni el usuario" 'test -x /usr/bin/soia-informe-hardware && HOME=/tmp/h && mkdir -p /tmp/h && soia-informe-hardware >/dev/null 2>&1 && test -s /tmp/h/informe-hardware-soia.txt && ! grep -qE "([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}" /tmp/h/informe-hardware-soia.txt && grep -q "Procesador" /tmp/h/informe-hardware-soia.txt'
     check "smartctl disponible" 'command -v smartctl'
+
+    echo "== Optimización según el hardware (fase 5)"
+    check "zram con zstd (ajuste de SOIA sobre zram-generator)" 'grep -qx "compression-algorithm = zstd" /usr/lib/systemd/zram-generator.conf.d/50-soia.conf'
+    check "sysctl para zram (swappiness 180, page-cluster 0)" 'grep -qx "vm.swappiness = 180" /usr/lib/sysctl.d/60-soia-zram.conf && grep -qx "vm.page-cluster = 0" /usr/lib/sysctl.d/60-soia-zram.conf'
+    check "soia-perfil.service habilitado y sin red" '[ "$(systemctl is-enabled soia-perfil.service)" = enabled ] && grep -qx "PrivateNetwork=yes" /usr/lib/systemd/system/soia-perfil.service'
+    check "Perfil ligero: valores de KDE en /run y escritorio que los lee" 'd=$(mktemp -d) && echo ligero > "$d/p" && PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core perfil --forzar "$d/p" --aplicar "$d" >/dev/null && grep -q "only basic indexing=true" "$d/xdg/baloofilerc" && grep -q /run/soia-perfil/xdg /etc/xdg/plasma-workspace/env/soia-perfil.sh'
 
     echo "== Base"
     check "bootc presente" 'command -v bootc'

@@ -4,10 +4,13 @@
     python -m soia_core esquema   [--herramientas DIR]   # JSON Schema para llama.cpp
     python -m soia_core hardware                         # detector de hardware (JSON)
     python -m soia_core modelo [--catalogo F]            # qué nivel de modelo cabe (JSON)
+    python -m soia_core perfil [--aplicar DIR]           # perfil del equipo (fase 5, JSON)
     python -m soia_core voz [--catalogo F]               # qué voz cabe (JSON)
     python -m soia_core decir "texto" [--salida F.wav]   # lo dice en voz alta (o a un WAV)
     python -m soia_core agente [--socket S] [--motor M]  # daemon del agente (socket Unix)
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
+    python -m soia_core confirmar|cancelar|deshacer ID   # fase 4: lo mismo que los botones
+    python -m soia_core historial [--borrar]             # historial de acciones del asistente
 
 Se ejecuta desde la carpeta core/ (o con PYTHONPATH=core).
 """
@@ -48,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     hardware.add_argument("--raiz", type=Path, default=Path("/"), help=argparse.SUPPRESS)
     modelo = sub.add_parser("modelo", help="qué nivel de modelo cabe en este equipo (JSON)")
     modelo.add_argument("--catalogo", type=Path, default=None, help="modelos.toml")
+    perfil = sub.add_parser("perfil", help="perfil del equipo según su hardware (JSON)")
+    perfil.add_argument("--aplicar", type=Path, default=None, help="escribe el perfil en DIR")
+    perfil.add_argument("--forzar", type=Path, default=None, help=argparse.SUPPRESS)
     voz = sub.add_parser("voz", help="qué voz cabe en este equipo (JSON)")
     voz.add_argument("--catalogo", type=Path, default=None, help="voz.toml")
     decir = sub.add_parser("decir", help="lee un texto en voz alta (- o nada: entrada estándar)")
@@ -65,6 +71,17 @@ def main(argv: list[str] | None = None) -> int:
     preguntar = sub.add_parser("preguntar", help="envía una petición al daemon (pruebas)")
     preguntar.add_argument("texto")
     preguntar.add_argument("--socket", type=Path, default=None)
+    for name, help_text in (
+        ("confirmar", "confirma una acción pendiente (id)"),
+        ("cancelar", "descarta una acción pendiente (id)"),
+        ("deshacer", "deshace una acción del historial (id)"),
+    ):
+        cmd = sub.add_parser(name, help=help_text)
+        cmd.add_argument("id")
+        cmd.add_argument("--socket", type=Path, default=None)
+    historial = sub.add_parser("historial", help="muestra (o borra) el historial de acciones")
+    historial.add_argument("--borrar", action="store_true")
+    historial.add_argument("--socket", type=Path, default=None)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
@@ -82,6 +99,29 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(json.dumps(select(detect(), tiers).to_dict(), ensure_ascii=False, indent=2))
         return 0
+    if args.command == "perfil":
+        from .profile import OVERRIDE_FILE, ProfileError, apply, decide, read_override
+
+        try:
+            profile = decide(detect(), read_override(args.forzar or OVERRIDE_FILE))
+        except ProfileError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        if args.aplicar is not None:
+            apply(profile, args.aplicar)
+        print(json.dumps(profile.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+    if args.command in ("confirmar", "cancelar", "deshacer", "historial"):
+        from .daemon import default_socket, send
+
+        message: dict[str, object]
+        if args.command == "historial":
+            message = {"borrar_historial": True} if args.borrar else {"historial": True}
+        else:
+            message = {args.command: args.id}
+        reply = send(args.socket or default_socket(), message)
+        print(json.dumps(reply, ensure_ascii=False, indent=2))
+        return 0 if reply.get("error") is None else 1
     if args.command in ("voz", "decir"):
         from .voice import voice_command
 

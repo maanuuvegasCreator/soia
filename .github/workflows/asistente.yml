@@ -1,0 +1,52 @@
+---
+# Asistente SOIA (apps/asistente): compila la app en la misma imagen base que el sistema y
+# comprueba que la interfaz carga sin pantalla y que no usa la red. Es rápido (unos minutos):
+# sirve para iterar sin esperar a la construcción completa de la imagen.
+name: Asistente
+
+on:
+  push:
+    paths:
+      - "apps/asistente/**"
+      - ".github/workflows/asistente.yml"
+  pull_request:
+    paths:
+      - "apps/asistente/**"
+      - ".github/workflows/asistente.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asistente-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    name: Compilar y comprobar el asistente
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sin red
+        run: bash apps/asistente/tests/sin-red.sh
+
+      - name: Compilar en la imagen base y cargar la interfaz
+        run: |
+          base="$(sed -n 's/^ARG BASE_IMAGE=//p' image/Containerfile):$(sed -n 's/^ARG BASE_TAG=//p' image/Containerfile)"
+          mkdir -p salida
+          podman run --rm -v "${PWD}/apps/asistente:/src:ro,Z" -v "${PWD}/salida:/out:Z" "${base}" bash /src/compilar.sh /src
+
+      # Para probar un cambio de la interfaz en una VM sin esperar a la imagen: el binario
+      # lleva el QML dentro y funciona copiado a cualquier carpeta del sistema SOIA.
+      - name: Guardar la app compilada (pruebas, 3 días)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: soia-asistente
+          path: salida/usr/bin/soia-asistente
+          retention-days: 3
+          if-no-files-found: error

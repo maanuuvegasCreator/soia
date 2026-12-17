@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lee un texto en voz alta con la voz de S.O.I.A. (f6-voz-salida, decisión 42).
+# Lee un texto en voz alta con la voz de S.O.I.A. (f6-voz-salida, decisión 43).
 # No usa la red: pide el audio al servicio de voz por /run/soia-ia/voz.sock y lo reproduce con
 # PipeWire. Antes pasa a palabras cifras, unidades, siglas y Markdown.
 #   soia-decir "Tienes 3,5 GB libres."      soia-decir < respuesta.txt

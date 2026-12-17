@@ -38,8 +38,9 @@ test:
 
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
-    shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-decir image/system_files/usr/libexec/soia/* .github/scripts/*.sh
+    shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh apps/asistente/*.sh apps/asistente/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia image/system_files/usr/bin/soia-decir image/system_files/usr/libexec/soia/* image/system_files/etc/xdg/plasma-workspace/env/*.sh .github/scripts/*.sh
     bash image/tests/check-conexiones.sh
+    bash apps/asistente/tests/sin-red.sh
     python3 image/tests/check_iso_publica.py
 
 # Abrir una shell dentro de la imagen (como contenedor, sin arrancar el sistema)
@@ -103,6 +104,10 @@ run-vm:
 # Regenerar el fondo de pantalla (requiere Pillow)
 fondo:
     python3 image/art/generar_fondo.py
+
+# Regenerar las imágenes del README (banner, demo, recorrido y galería; requiere Pillow)
+readme-imagenes:
+    python3 docs/readme/generar.py
 
 # Estado de TODO el equipo (todas las ramas): lo primero que mira una persona o una IA al
 # empezar (ver AGENTS.md). Ej.: `just equipo`, `just equipo Jorge`.

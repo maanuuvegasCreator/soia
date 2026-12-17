@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Interruptor de la IA de S.O.I.A. (f4-interruptor-ia, principio 5).
+#
+#   soia-ia estado     ¿está encendida o apagada?
+#   soia-ia apagar     la apaga entera: motor, voz, descargas de modelos y agente de cada usuario.
+#                      No arranca más hasta encenderla (también tras reiniciar o actualizar).
+#   soia-ia encender   la vuelve a encender.
+#
+# Apagar deja la marca /etc/soia/ia-desactivada, que todas las unidades de la IA comprueban
+# (ConditionPathExists=!), y para lo que esté en marcha. El sistema sigue siendo un Fedora
+# KDE completo. Cambiarlo pide la contraseña de administrador (polkit, vía pkexec).
+set -euo pipefail
+
+MARCA=/etc/soia/ia-desactivada
+SISTEMA=(soia-ia.target soia-ia-llama.socket soia-ia-proxy.service soia-ia-llama.service
+    soia-ia-voz.socket soia-ia-voz-proxy.service soia-ia-voz.service
+    soia-modelos.timer soia-modelos.service)
+
+estado() {
+    if [[ -e "${MARCA}" ]]; then
+        echo "La IA está apagada."
+    else
+        echo "La IA está encendida."
+    fi
+}
+
+# El agente es un servicio de cada usuario: se para o arranca en todas las sesiones abiertas.
+agentes() {
+    local accion="$1" usuario
+    while read -r usuario; do
+        [[ -n "${usuario}" ]] || continue
+        systemctl --user -M "${usuario}@" "${accion}" soia-agente.service 2>/dev/null || true
+    done < <(loginctl list-users --no-legend 2>/dev/null | awk '$1 >= 1000 {print $2}')
+}
+
+case "${1:-estado}" in
+estado)
+    estado
+    ;;
+apagar | encender)
+    if [[ "${EUID}" -ne 0 ]]; then
+        exec pkexec /usr/bin/soia-ia "$1"
+    fi
+    if [[ "$1" == apagar ]]; then
+        install -d -m 0755 /etc/soia
+        printf 'Apagada con «soia-ia apagar» el %s.\n' "$(date -Is)" > "${MARCA}"
+        systemctl stop "${SISTEMA[@]}" 2>/dev/null || true
+        agentes stop
+    else
+        rm -f "${MARCA}"
+        systemctl start soia-ia.target soia-modelos.timer
+        agentes start
+    fi
+    estado
+    ;;
+*)
+    echo "Uso: soia-ia [estado|apagar|encender]" >&2
+    exit 2
+    ;;
+esac

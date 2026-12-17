@@ -85,13 +85,13 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: en_curso, nota: "La lleva la IA de Manu (issue #7).", responsable: Ramirazo, suplente: Jorge}
+      - {id: f2-llamacpp-servicio, titulo: "llama.cpp como servicio sin acceso a red", estado: hecho, fecha: 2026-12-17, nota: "Probado en VM con Qwen3-4B (informe docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Ramirazo, suplente: Jorge}
       - {id: f2-detector-hardware, titulo: "Detector de hardware", estado: hecho, fecha: 2026-12-17, nota: "core/soia_core/hardware.py y python -m soia_core hardware (JSON sin identificadores); 42 pruebas pasadas en SOIA (Python 3.15). Se instala en la imagen con f3-daemon-agente.", responsable: Jorge, suplente: Ramirazo}
       - {id: f2-selector-modelo, titulo: "Selector de modelo por niveles", estado: hecho, fecha: 2026-12-17, nota: "Niveles Qwen3 (1.7B, 4B, 8B, 14B solo con GPU) en /usr/share/soia/modelos.toml y python -m soia_core modelo; 13 pruebas.", responsable: Ramirazo, suplente: Jorge, depende: [f2-detector-hardware]}
-      - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: en_curso, responsable: Ramirazo, suplente: Jorge, nota: "La lleva la IA de Manu. Escrito (soia-modelos, modelos.yml); falta publicar los modelos y probarlo en VM."}
-      - {id: f2-app-chat, titulo: "Aplicación de chat", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f2-llamacpp-servicio]}
-      - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: en_curso, nota: "La lleva la IA de Manu. Activación por socket (decisión 39), probada en VM con unidades en /etc: 8 s en frío, se descarga sola sin uso. Falta probarla con la imagen publicada.", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
-      - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-llamacpp-servicio, f2-detector-hardware, f2-selector-modelo, f2-descargador-modelos, f2-app-chat, f2-carga-bajo-demanda]}
+      - {id: f2-descargador-modelos, titulo: "Descargador de modelos con verificación de hash", estado: hecho, fecha: 2026-12-17, responsable: Ramirazo, suplente: Jorge, nota: "Probado en VM: modelo firmado y verificado, 2,5 GB en 1 min 41 s (docs/pruebas/2026-12-17-ia-local-en-vm.md)."}
+      - {id: f2-app-chat, titulo: "Aplicación de chat", estado: hecho, fecha: 2026-12-17, nota: "apps/asistente (Qt 6 + Kirigami, Meta+I). Comprobada en el escritorio de la VM, también solo con teclado y sin red (docs/pruebas/2026-12-17-ia-local-en-vm.md (sección 6)).", responsable: Alejandro, suplente: Donovan, depende: [f2-llamacpp-servicio]}
+      - {id: f2-carga-bajo-demanda, titulo: "Carga y descarga del modelo bajo demanda", estado: hecho, fecha: 2026-12-17, nota: "Activación por socket (decisión 39), probada en VM con la imagen publicada: carga en 5,5 s y se descarga sola tras 10 min sin uso (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
+      - {id: f2-prueba-sin-internet, titulo: "Prueba sin internet superada", estado: hecho, fecha: 2026-12-17, nota: "Superada en VM por línea de órdenes y con la app, con la red apagada (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Manu, suplente: Jorge, depende: [f2-llamacpp-servicio, f2-detector-hardware, f2-selector-modelo, f2-descargador-modelos, f2-app-chat, f2-carga-bajo-demanda]}
 
   - id: f3
     nombre: "Agente de solo lectura"
@@ -99,12 +99,12 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: en_curso, nota: "La lleva la IA de Manu (issue #14): código y pruebas hechos; falta probarlo en la VM con un modelo real.", responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
+      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: hecho, fecha: 2026-12-17, nota: "Probado en VM con Qwen3-4B (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
       - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: hecho, fecha: 2026-12-17, nota: "core/soia_core: manifiesto, permisos, plan/apply/undo, JSON Schema para el modelo y validación de su respuesta; 38 pruebas y CI propio. Niveles de permiso pendientes de que Manu los confirme (decisión 38).", responsable: Donovan, suplente: Alejandro}
-      - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: en_curso, nota: "La lleva la IA de Manu.", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas, f2-detector-hardware]}
-      - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: en_curso, nota: "La lleva la IA de Manu.", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas]}
-      - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: en_curso, nota: "La lleva la IA de Manu.", responsable: Donovan, suplente: Alejandro, depende: [f3-formato-herramientas]}
-      - {id: f3-caso-lento, titulo: "Caso «¿por qué va lento?» funcionando", estado: pendiente, responsable: Donovan, suplente: Manu, depende: [f3-daemon-agente, f3-herramienta-hardware, f3-herramienta-rendimiento, f3-herramienta-disco, f2-app-chat]}
+      - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: hecho, fecha: 2026-12-17, nota: "Probada en VM con el modelo real (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas, f2-detector-hardware]}
+      - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: hecho, fecha: 2026-12-17, nota: "Probada en VM con el modelo real (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas]}
+      - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: hecho, fecha: 2026-12-17, nota: "Probada en VM con el modelo real (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Alejandro, depende: [f3-formato-herramientas]}
+      - {id: f3-caso-lento, titulo: "Caso «¿por qué va lento?» funcionando", estado: hecho, fecha: 2026-12-17, nota: "Funciona en VM con Qwen3-4B: consulta system_load y explica la causa con datos reales (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Manu, depende: [f3-daemon-agente, f3-herramienta-hardware, f3-herramienta-rendimiento, f3-herramienta-disco, f2-app-chat]}
 
   - id: f4
     nombre: "Agente con acciones"
@@ -112,15 +112,15 @@ fases:
     peso: 20
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
-      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f4-motor-permisos, f4-snapshot]}
-      - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: pendiente, responsable: Jorge, suplente: Donovan}
-      - {id: f4-historial, titulo: "Historial de acciones visible", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo, f2-app-chat]}
-      - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
-      - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: pendiente, responsable: Alejandro, suplente: Jorge, depende: [f4-plan-apply-undo]}
+      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: hecho, fecha: 2026-12-17, nota: "Decisión 40. Comprobado en VM con la imagen publicada: el modelo solo propone, nada cambia hasta confirmar y el nivel sistema se rechaza (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
+      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: en_curso, nota: "La lleva la IA de Manu. Ciclo completo comprobado en VM con la imagen publicada para cambios de usuario (docs/pruebas/2026-12-17-ia-local-en-vm.md). Falta el nivel sistema (depende de f4-snapshot).", responsable: Donovan, suplente: Alejandro, depende: [f4-motor-permisos, f4-snapshot]}
+      - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: en_curso, nota: "La lleva la IA de Manu. Hecho para cambios de usuario (Plan.undo_data, guardado antes de apply). Falta el punto de restauración para el nivel sistema.", responsable: Jorge, suplente: Donovan}
+      - {id: f4-historial, titulo: "Historial de acciones visible", estado: hecho, fecha: 2026-12-17, nota: "Historial en core (0600, borrable) y página Historial con Deshacer, comprobados en el escritorio (docs/pruebas/2026-12-17-ia-local-en-vm.md (sección 6)).", responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo, f2-app-chat]}
+      - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: hecho, fecha: 2026-12-17, nota: "tools/color_scheme. Comprobada en VM con la imagen publicada: propuesta, confirmar (BreezeDark) y deshacer (BreezeLight) (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
+      - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: hecho, fecha: 2026-12-17, nota: "tools/power_profile. Comprobada desde la sesión del escritorio: confirmar y deshacer (docs/pruebas/2026-12-17-ia-local-en-vm.md (sección 6)).", responsable: Alejandro, suplente: Jorge, depende: [f4-plan-apply-undo]}
       - {id: f4-flatpak, titulo: "Instalar aplicaciones Flatpak", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
-      - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio, f3-daemon-agente]}
-      - {id: f4-memoria-preferencias, titulo: "Memoria de preferencias del usuario (local, visible y borrable)", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
+      - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: hecho, fecha: 2026-12-17, nota: "soia-ia apagar|encender|estado (decisión 41). Comprobado en VM con la imagen publicada: apagada se paran motor, socket, descargador y agente, y no vuelven a arrancar (docs/pruebas/2026-12-17-ia-local-en-vm.md).", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio, f3-daemon-agente]}
+      - {id: f4-memoria-preferencias, titulo: "Memoria de preferencias del usuario (local, visible y borrable)", estado: hecho, fecha: 2026-12-17, nota: "memory.py, remember_preference y la página «Lo que recuerdo» (Olvidar), comprobados en el escritorio (docs/pruebas/2026-12-17-ia-local-en-vm.md (sección 6)).", responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
 
   - id: f5
     nombre: "Optimización de hardware"
@@ -128,10 +128,10 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
-      - {id: f5-zram, titulo: "zram", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
+      - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: hecho, fecha: 2026-12-17, nota: "Decisión 42. Servicio, valores de KDE y carga en la sesión de Plasma comprobados en VM (docs/pruebas/2026-12-17-fase5-en-vm.md).", responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
+      - {id: f5-zram, titulo: "zram", estado: hecho, fecha: 2026-12-17, nota: "zstd, swappiness 180 y page-cluster 0, comprobado en VM (docs/pruebas/2026-12-17-fase5-en-vm.md).", responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
       - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
-      - {id: f5-modos, titulo: "Modo juego y modo batería", estado: pendiente, responsable: Jorge, suplente: Alejandro, depende: [f5-perfiles]}
+      - {id: f5-modos, titulo: "Modo juego y modo batería", estado: en_curso, nota: "La lleva la IA de Manu: herramienta device_mode (energía + Baloo en pausa, reversible). Pruebas unitarias hechas; falta probarla en el escritorio.", responsable: Jorge, suplente: Alejandro, depende: [f5-perfiles]}
       - {id: f5-medicion-pc-antiguo, titulo: "Medición antes y después en un PC antiguo real", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f5-perfiles, f5-zram, f5-modos]}
 
   - id: f6
@@ -141,7 +141,7 @@ fases:
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
       - {id: f6-voz-entrada, titulo: "Voz de entrada", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
-      - {id: f6-voz-salida, titulo: "Voz de salida", estado: en_curso, nota: "La lleva la IA de Ramirazo (issue #34). Voz por niveles con llama.cpp (propuesta de decisión 42): Pocket TTS «lola» en cualquier equipo y Qwen3-TTS 0.6B «Serena» con GPU. Hecho y probado en VM (docs/pruebas/2026-12-17-voz-salida.md): servicio sin red bajo demanda, catálogo y selector, texto a palabras (cifras, siglas, Markdown) y soia-decir, que se oye en la sesión del usuario. Falta publicar los modelos firmados y su descargador (hoy se colocan a mano) y que el CI construya la imagen y pase la prueba de humo.", responsable: Ramirazo, suplente: Alejandro}
+      - {id: f6-voz-salida, titulo: "Voz de salida", estado: en_curso, nota: "La lleva la IA de Ramirazo (issue #34). Voz por niveles con llama.cpp (propuesta de decisión 43): Pocket TTS «lola» en cualquier equipo y Qwen3-TTS 0.6B «Serena» con GPU. Hecho y probado en VM (docs/pruebas/2026-12-17-voz-salida.md): servicio sin red bajo demanda, catálogo y selector, texto a palabras (cifras, siglas, Markdown) y soia-decir, que se oye en la sesión del usuario. Falta publicar los modelos firmados y su descargador (hoy se colocan a mano) y que el CI construya la imagen y pase la prueba de humo.", responsable: Ramirazo, suplente: Alejandro}
       - {id: f6-busqueda-semantica, titulo: "Búsqueda semántica local", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f2-llamacpp-servicio]}
       - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
       - {id: f6-sugerencias-uso, titulo: "Sugerencias aprendidas del uso del equipo (en local)", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-historial, f6-automatizaciones]}
@@ -153,6 +153,7 @@ fases:
     peso: 10
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
+      - {id: f7-readme-comercial, titulo: "README principal con demo animada del asistente, recorrido y capturas reales", estado: hecho, fecha: 2026-12-17, responsable: Manu}
       - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: pendiente, responsable: Manu, suplente: Alejandro}
       - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: pendiente, responsable: Manu, suplente: Alejandro}
       - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente, responsable: Manu, suplente: Jorge}

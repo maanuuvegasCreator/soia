@@ -37,7 +37,7 @@ printf 'd /var/lib/soia/voz 0755 root root -\n' >> /usr/lib/tmpfiles.d/soia-ia.c
 # conectar con el socket del motor (sin aviso: es un «dontaudit»; comprobado en VM).
 install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia-proxyd
 
-chmod 0755 /usr/libexec/soia/soia-modelos
+chmod 0755 /usr/libexec/soia/soia-modelos /usr/bin/soia-ia
 command -v skopeo jq curl
 systemctl enable soia-ia-llama.socket soia-ia-voz.socket soia-modelos.timer
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
@@ -52,7 +52,7 @@ find /usr/share/soia/core /usr/share/soia/tools -name '__pycache__' -prune -exec
 PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar
 systemctl --global enable soia-agente.service
 
-# --- Voz de salida (f6-voz-salida, decisión 42) ---
+# --- Voz de salida (f6-voz-salida, decisión 43) ---
 # El catálogo de voces tiene que cargar y el reproductor (PipeWire) tiene que estar.
 chmod 0755 /usr/bin/soia-decir
 command -v pw-play
