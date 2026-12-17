@@ -2,6 +2,8 @@
 
 **Sistema operativo libre con IA local y privada.**
 
+prueba
+
 S.O.I.A. es un escritorio basado en **Fedora Atomic KDE** (Kinoite) que se distribuye como
 imagen [bootc](https://bootc-dev.github.io/bootc/), siguiendo el modelo de
 [Universal Blue](https://universal-blue.org/). Su objetivo es integrar un asistente de IA que
