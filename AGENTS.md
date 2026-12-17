@@ -92,7 +92,8 @@ reparto tiene suplentes, pero nadie es dueño exclusivo):
 ## Lo que ninguna IA hace nunca
 
 - Marcar una fase como validada (`validacion`): solo Manu o Jorge, a mano.
-- Aprobar o fusionar un PR a `produccion`, ni abrirlo sin que Manu o Jorge lo pidan.
+- Abrir o fusionar un PR a `produccion` sin que Manu o Jorge lo pidan, o fusionarlo sin el CI en
+  verde (nunca con la excepción de administrador).
 - Escribir contraseñas, claves o tokens en el repositorio, en issues o en commits.
 - Crear herramientas del agente para `bootc switch`/`rebase` o para tocar `policy.json` o
   claves de firma.

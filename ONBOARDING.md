@@ -222,13 +222,13 @@ gh pr create --base main --head donovan --fill
 ```mermaid
 flowchart LR
     personal["Tu rama<br/>(manu, jorge, ramirazo,<br/>donovan, alejandro)"] -->|PR| main["main<br/>integración"]
-    main -->|"PR de promoción<br/>aprueban Manu o Jorge"| produccion["produccion<br/>lo que reciben los usuarios"]
+    main -->|"PR de promoción<br/>CI en verde"| produccion["produccion<br/>lo que reciben los usuarios"]
 ```
 
 - Trabajas en **tu rama** y llevas tus cambios a `main` con un **pull request**.
 - `main` integra el trabajo de todos: el CI construye y prueba, pero **no publica**.
 - `produccion` es lo que llega a los equipos instalados. Solo se llega desde `main`, con el
-  CI en verde y la aprobación de Manu o Jorge.
+  CI en verde, cuando Manu o Jorge deciden promocionar.
 
 Guía completa con todos los comandos: **[docs/ramas.md](docs/ramas.md)**.
 

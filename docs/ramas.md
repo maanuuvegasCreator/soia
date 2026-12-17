@@ -5,14 +5,14 @@ llega un cambio a `main` y cómo llega después a `produccion`, que es la única
 publica lo que reciben los equipos instalados.
 
 > **Resumen en una línea:** cada persona trabaja en su rama → PR a `main` (integración) →
-> cuando `main` está probada, PR de `main` a `produccion` con la aprobación de Manu o
+> cuando `main` está probada, PR de `main` a `produccion` cuando lo decidan Manu o
 > Jorge → se publica la imagen firmada, la ISO y la página de progreso.
 
 ## Ramas
 
 | Rama | Para qué sirve | Quién escribe | Qué hace el CI |
 |---|---|---|---|
-| `produccion` | Lo que reciben los usuarios. Solo cambios importantes, ya integrados y probados. | Nadie directamente: solo por PR desde `main` (o `hotfix/…`), con 1 aprobación. | Construye, prueba, **publica en GHCR y firma** (`:latest`), genera la ISO y los discos, y publica la página de progreso. Se reconstruye cada día. |
+| `produccion` | Lo que reciben los usuarios. Solo cambios importantes, ya integrados y probados. | Nadie directamente: solo por PR desde `main` (o `hotfix/…`), con el CI en verde. | Construye, prueba, **publica en GHCR y firma** (`:latest`), genera la ISO y los discos, y publica la página de progreso. Se reconstruye cada día. |
 | `main` | Integración: donde se juntan los cambios de todos. Rama por defecto del repositorio. | PR desde las ramas personales. El push directo no está bloqueado, pero se reserva a Manu y Jorge para casos puntuales. | Construye y prueba. **No publica nada.** |
 | `manu` | Trabajo de Manu. | Manu | Construye y prueba en cada push. |
 | `jorge` | Trabajo de Jorge. | Jorge | Construye y prueba en cada push. |
@@ -28,7 +28,7 @@ flowchart LR
     ramirazo[ramirazo] --> main
     donovan[donovan] --> main
     alejandro[alejandro] --> main
-    main -->|"PR de promoción<br/>1 aprobación + CI en verde"| produccion
+    main -->|"PR de promoción<br/>CI en verde"| produccion
     hotfix["hotfix/…"] -.->|urgencias| produccion
     produccion -->|"imagen firmada :latest<br/>ISO · página de progreso"| usuarios[(Equipos instalados)]
 ```
@@ -95,8 +95,9 @@ Es el paso que hace llegar los cambios a los usuarios: al fusionarse, el CI publ
 imagen firmada como `ghcr.io/<propietario>/soia:latest` y los equipos instalados la
 descargan en su siguiente actualización automática. Por eso tiene reglas más estrictas.
 
-**Quién:** la abre cualquiera; la **aprueba Manu o Jorge**, y no puede aprobarla quien la
-abrió.
+**Quién:** la **deciden Manu o Jorge**, y la abre y fusiona cualquiera de ellos (o su IA, si
+se lo piden). Desde el 17/12/2026 no hace falta aprobación de otra persona (decisión 32):
+la garantía es el CI en verde y la lista de comprobación de abajo.
 
 **Cuándo:** cuando `main` tiene cambios que merecen llegar a los usuarios y están probados.
 Antes de abrirla:
@@ -116,8 +117,7 @@ gh pr create --base produccion --head main \
   --body "Cambios desde la última promoción: …"
 ```
 
-GitHub lista en el PR todos los commits que entran. Cuando tiene la aprobación y el CI está
-en verde, se fusiona con **"Create a merge commit"** (es el único método permitido en
+GitHub lista en el PR todos los commits que entran. Cuando el CI está en verde, se fusiona con **"Create a merge commit"** (es el único método permitido en
 `produccion`).
 
 **Después:** comprueba en *Actions → Construir imagen* (rama `produccion`) que se publicó y
@@ -141,7 +141,7 @@ git push origin hotfix/arranque
 gh pr create --base produccion --head hotfix/arranque --label hotfix
 ```
 
-Mismas reglas que una promoción (aprobación + CI en verde). Al fusionarlo, **lleva el
+Mismas reglas que una promoción (CI en verde). Al fusionarlo, **lleva el
 arreglo también a `main`** para que la siguiente promoción no lo deshaga:
 
 ```bash
@@ -155,7 +155,7 @@ Configuradas en GitHub (*Settings → Rules → Rulesets*):
 
 | Regla | Ramas | Qué impide |
 |---|---|---|
-| **Proteger produccion** | `produccion` | Push directo, reescribir la historia (*force push*) y borrarla. Exige PR con **1 aprobación**, conversaciones resueltas, fusión con *merge commit* y tres comprobaciones en verde: `Origen del PR a produccion`, `Lint` y `Construir, probar, publicar y firmar`. Una aprobación se anula si después se sube otro commit. |
+| **Proteger produccion** | `produccion` | Push directo, reescribir la historia (*force push*) y borrarla. Exige PR (sin aprobación obligatoria desde el 17/12/2026), conversaciones resueltas, fusión con *merge commit* y tres comprobaciones en verde: `Origen del PR a produccion`, `Lint` y `Construir, probar, publicar y firmar`. |
 | **Proteger main** | `main` | Reescribir la historia y borrarla. |
 | **Ramas personales** | `manu`, `jorge`, `ramirazo`, `donovan`, `alejandro` | Borrarlas. Sí se puede reescribir su historia (`git push --force-with-lease`), pero solo lo hace su dueño. |
 
@@ -184,8 +184,8 @@ reciben los usuarios. Lo que está solo en `main` todavía no aparece.
 
 | Persona | Rama | Cuenta de GitHub | Acceso |
 |---|---|---|---|
-| Manu | `manu` | `maanuuvegasCreator` | Administrador. Aprueba promociones. |
-| Jorge | `jorge` | `JorgeAlonso39` | Escritura. Aprueba promociones. |
+| Manu | `manu` | `maanuuvegasCreator` | Administrador. Decide y fusiona promociones. |
+| Jorge | `jorge` | `JorgeAlonso39` | Escritura. Decide y fusiona promociones. |
 | Donovan | `donovan` | `Donovan04` | Invitación enviada (pendiente de aceptar). |
 | Ramirazo | `ramirazo` | pendiente | Hay que invitarle como colaborador. |
 | Alejandro | `alejandro` | pendiente | Hay que invitarle como colaborador. |
@@ -202,7 +202,7 @@ reciben los usuarios. Lo que está solo en `main` todavía no aparece.
 | Síntoma | Qué pasa y qué hacer |
 |---|---|
 | Mi PR a `produccion` falla en *Origen del PR a produccion* | Viene de tu rama personal. Ciérralo y ábrelo contra `main`. |
-| El botón de fusionar de `produccion` está gris | Falta la aprobación, alguna comprobación no está en verde o hay conversaciones sin resolver. GitHub dice cuál. |
+| El botón de fusionar de `produccion` está gris | Alguna comprobación no está en verde o hay conversaciones sin resolver. GitHub dice cuál. |
 | `git push` a `produccion` rechazado | Es lo esperado: a `produccion` solo se llega por PR. |
 | Conflictos al abrir el PR a `main` | Trae `main` a tu rama (`git merge origin/main`), resuelve los conflictos en tu equipo, haz commit y push. El PR se actualiza solo. |
 | Mi rama tiene commits de otros que ya están en `main` | Es normal tras `git merge origin/main`; el PR solo muestra lo que `main` aún no tiene. |
