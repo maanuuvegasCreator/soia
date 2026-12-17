@@ -10,3 +10,14 @@ Categories=Qt;KDE;Utility;
 Keywords=IA;asistente;chat;ayuda;soia;
 StartupNotify=true
 X-KDE-Shortcuts=Meta+I
+Actions=apagar-ia;encender-ia;
+
+[Desktop Action apagar-ia]
+Name=Apagar la IA
+Exec=soia-ia apagar
+Icon=system-shutdown
+
+[Desktop Action encender-ia]
+Name=Encender la IA
+Exec=soia-ia encender
+Icon=system-run

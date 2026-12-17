@@ -119,7 +119,7 @@ fases:
       - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
       - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: pendiente, responsable: Alejandro, suplente: Jorge, depende: [f4-plan-apply-undo]}
       - {id: f4-flatpak, titulo: "Instalar aplicaciones Flatpak", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
-      - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio, f3-daemon-agente]}
+      - {id: f4-interruptor-ia, titulo: "Interruptor para apagar la IA", estado: en_curso, nota: "La lleva la IA de Manu: soia-ia apagar|encender (decisión 41). Falta probarlo en VM.", responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio, f3-daemon-agente]}
       - {id: f4-memoria-preferencias, titulo: "Memoria de preferencias del usuario (local, visible y borrable)", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
 
   - id: f5

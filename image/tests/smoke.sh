@@ -104,6 +104,11 @@ check() {
     check "Agente: servicio de usuario sin red" 'u=/usr/lib/systemd/user/soia-agente.service; grep -qx PrivateNetwork=yes "$u" && grep -qx RestrictAddressFamilies=AF_UNIX "$u"'
     check "Agente: habilitado para todos los usuarios" '[ "$(systemctl --global is-enabled soia-agente.service 2>/dev/null)" = enabled ]'
 
+    echo "== Interruptor de la IA (principio 5)"
+    check "soia-ia: la IA está encendida por defecto" 'soia-ia estado | grep -q encendida'
+    check "soia-ia: todas las unidades respetan el apagado" 'for u in system/soia-ia.target system/soia-ia-llama.socket system/soia-ia-llama.service system/soia-modelos.service user/soia-agente.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/$u" || exit 1; done'
+    check "soia-ia: cambiarlo pide contraseña de administrador (polkit)" 'grep -q "<allow_active>auth_admin_keep</allow_active>" /usr/share/polkit-1/actions/org.soia.ia.policy'
+
     echo "== Asistente (app de chat)"
     check "Asistente instalado y su interfaz carga" 'QT_QPA_PLATFORM=offscreen soia-asistente --comprobar'
     check "Asistente en el menú y con atajo Meta+I" 'grep -qx "Exec=soia-asistente" /usr/share/applications/org.soia.Asistente.desktop && grep -qx "X-KDE-Shortcuts=Meta+I" /usr/share/kglobalaccel/org.soia.Asistente.desktop'

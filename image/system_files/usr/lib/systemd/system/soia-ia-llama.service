@@ -8,6 +8,8 @@ PartOf=soia-ia.target
 # petición a /run/soia-ia/llama.sock (soia-ia-llama.socket → soia-ia-proxy.service) y se para
 # solo, liberando la memoria del modelo, cuando el proxy sale tras 10 minutos sin uso.
 StopWhenUnneeded=yes
+# Apagada con «soia-ia apagar» (principio 5): no arranca hasta volver a encenderla.
+ConditionPathExists=!/etc/soia/ia-desactivada
 
 [Service]
 Type=simple

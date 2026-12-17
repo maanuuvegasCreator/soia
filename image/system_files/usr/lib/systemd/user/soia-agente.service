@@ -4,6 +4,8 @@ Documentation=file:///usr/share/doc/soia/conexiones.md
 # Escucha a la interfaz en $XDG_RUNTIME_DIR/soia/agente.sock y habla con el motor de IA
 # (soia-ia-llama.service) por /run/soia-ia/llama.sock. Nunca ejecuta texto del modelo:
 # solo llamadas validadas a herramientas del catálogo (/usr/share/soia/tools).
+# Apagada con «soia-ia apagar» (principio 5): no arranca hasta volver a encenderla.
+ConditionPathExists=!/etc/soia/ia-desactivada
 
 [Service]
 Type=simple
