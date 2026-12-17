@@ -1,0 +1,11 @@
+nombre = "system_load"
+descripcion = "Mide ahora mismo cuánto se usa el procesador y la memoria, y qué programas consumen más. Úsala cuando el ordenador va lento o para saber qué está gastando recursos."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
+
+[argumentos.cuantos]
+tipo = "entero"
+descripcion = "Cuántos programas listar en cada clasificación (por defecto 5)."
+minimo = 1
+maximo = 10

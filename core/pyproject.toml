@@ -31,5 +31,7 @@ files = ["soia_core", "tests"]
 exclude = ["tests/fixtures/"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "../tools"]
 pythonpath = ["."]
+# Cada herramienta tiene su test_tool.py: se importan por ruta para que no choquen.
+addopts = "--import-mode=importlib"

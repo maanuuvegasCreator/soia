@@ -12,7 +12,9 @@ biblioteca estándar del Python de la imagen.
 | `soia_core/tool.py` | La interfaz `plan()` / `apply()` / `undo()` y la comprobación de que lo que cambia algo sabe deshacerse. |
 | `soia_core/catalog.py` | Carga el catálogo, rechaza lo prohibido (cambiar el origen del sistema o las firmas, ejecutar texto), genera el **JSON Schema que restringe al modelo** y lee su respuesta como datos (`parse_call`). |
 | `soia_core/hardware.py` | Detector de hardware (`f2-detector-hardware`): CPU y sus extensiones (AVX2, AVX-512), RAM, GPUs (fabricante, integrada o dedicada, VRAM si el controlador la publica), disco libre y si es portátil. Solo lee `/proc` y `/sys`; sin números de serie, MAC ni nombres. |
-| `python -m soia_core` | `comprobar` (valida `tools/`), `esquema` (el JSON Schema para llama.cpp) y `hardware` (el detector, en JSON). |
+| `soia_core/models.py` | Selector de modelo (`f2-selector-modelo`): con el detector, el mayor nivel de `/usr/share/soia/modelos.toml` que cabe (VRAM dedicada, o la mitad de la RAM), con espacio en disco; el 14B solo con GPU. |
+| `soia_core/llm.py`, `agent.py`, `daemon.py` | Daemon del agente (`f3-daemon-agente`): motor por socket Unix, ciclo con salida restringida y socket de la sesión para la interfaz. |
+| `python -m soia_core` | `comprobar`, `esquema`, `hardware`, `modelo`, `agente` y `preguntar`. |
 
 ## Qué falta (siguientes tareas)
 

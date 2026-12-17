@@ -120,7 +120,8 @@ buzon persona:
 
 # Agente y catálogo de herramientas: lint, tipos, pruebas y validación del catálogo de tools/
 core-test:
-    cd core && ruff check . && ruff format --check . && mypy && python3 -m pytest && python3 -m soia_core comprobar
+    cd core && ruff check . ../tools && ruff format --check . ../tools && mypy && python3 -m pytest && python3 -m soia_core comprobar
+    cd core && for tool in ../tools/*/tool.py; do MYPYPATH=. mypy --strict --platform linux --python-version 3.11 "$tool"; done
 
 # Validar progress/roadmap.yml
 progress-check:

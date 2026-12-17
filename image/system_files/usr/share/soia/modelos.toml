@@ -1,0 +1,47 @@
+# Niveles de modelo de IA de S.O.I.A. (f2-selector-modelo).
+#
+# El selector (python -m soia_core modelo) elige el MAYOR nivel que cabe en el equipo:
+# en la VRAM dedicada si hay GPU dedicada; si no, en la mitad de la RAM (la otra mitad es
+# para el sistema y las aplicaciones). A cada modelo se le suma un margen para el contexto.
+# `solo_gpu = true`: demasiado lento en CPU para un asistente; solo con GPU dedicada.
+#
+# Todos son modelos Qwen3 oficiales (licencia Apache-2.0). El SHA256 es el de Hugging Face;
+# el descargador (f2-descargador-modelos) los publica como artefactos OCI firmados con
+# nuestra clave y comprueba este SHA256 antes de activarlos (decisión 35).
+
+[[nivel]]
+id = "basico"
+nombre = "Qwen3 1.7B"
+archivo = "Qwen3-1.7B-Q8_0.gguf"
+tamano = 1834426016
+sha256 = "061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a"
+origen = "https://huggingface.co/Qwen/Qwen3-1.7B-GGUF"
+licencia = "Apache-2.0"
+
+[[nivel]]
+id = "medio"
+nombre = "Qwen3 4B"
+archivo = "Qwen3-4B-Q4_K_M.gguf"
+tamano = 2497280256
+sha256 = "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5"
+origen = "https://huggingface.co/Qwen/Qwen3-4B-GGUF"
+licencia = "Apache-2.0"
+
+[[nivel]]
+id = "alto"
+nombre = "Qwen3 8B"
+archivo = "Qwen3-8B-Q4_K_M.gguf"
+tamano = 5027783488
+sha256 = "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+origen = "https://huggingface.co/Qwen/Qwen3-8B-GGUF"
+licencia = "Apache-2.0"
+
+[[nivel]]
+id = "maximo"
+nombre = "Qwen3 14B"
+archivo = "Qwen3-14B-Q4_K_M.gguf"
+tamano = 9001752960
+sha256 = "500a8806e85ee9c83f3ae08420295592451379b4f8cf2d0f41c15dffeb6b81f0"
+origen = "https://huggingface.co/Qwen/Qwen3-14B-GGUF"
+licencia = "Apache-2.0"
+solo_gpu = true

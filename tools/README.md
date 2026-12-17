@@ -41,13 +41,16 @@ obligatorio = false
 from collections.abc import Mapping
 from soia_core.tool import Outcome, Plan
 
+
 def plan(args: Mapping[str, object]) -> Plan:
     """Qué va a hacer, SIN efectos. Es lo que se enseña para confirmar."""
     return Plan(summary="Cambiar el tema a oscuro.", changes=("Tema: Breeze oscuro",))
 
+
 def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
     """Lo hace. Si cambia algo, guarda ANTES el estado anterior y lo devuelve."""
     return Outcome(result={...}, undo_data={...})
+
 
 def undo(undo_data: Mapping[str, object]) -> None:
     """Deshace un apply() con los datos que devolvió."""
