@@ -104,6 +104,10 @@ run-vm:
 fondo:
     python3 image/art/generar_fondo.py
 
+# Regenerar las imágenes del README (banner, demo, recorrido y galería; requiere Pillow)
+readme-imagenes:
+    python3 docs/readme/generar.py
+
 # Estado de TODO el equipo (todas las ramas): lo primero que mira una persona o una IA al
 # empezar (ver AGENTS.md). Ej.: `just equipo`, `just equipo Jorge`.
 equipo persona="":
