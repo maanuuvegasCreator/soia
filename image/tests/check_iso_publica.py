@@ -8,6 +8,8 @@ La ISO se genera con osbuild/image-builder a partir del contenedor instalador
 - algún archivo del contenedor instalador lleva una clave SSH, sudo sin contraseña o sshd;
 - alguna entrada del menú de la ISO (image/installer/iso.yaml) no lleva inst.geoloc=0
   (privacidad: Anaconda no consulta geoip.fedoraproject.org);
+- el kickstart no tiene el %post que marca el sistema como ostree-image-signed
+  (`bootc switch --mutate-in-place ... --enforce-container-sigpolicy`, docs/firma.md);
 - algún .toml de image/disk_config contiene una contraseña (regla del proyecto: nunca
   contraseñas en el repo, ni siquiera de prueba).
 
@@ -40,6 +42,23 @@ def kickstart_problems(contents: str) -> list[str]:
         if re.search(pattern, contents, re.MULTILINE):
             found.append(message)
     return found
+
+
+# El %post que deja el sistema instalado como ostree-image-signed (docs/firma.md).
+SIGNATURE_POST = re.compile(
+    r"^%post --erroronfail\n(?:#.*\n)*"
+    r"bootc switch --mutate-in-place --transport registry --enforce-container-sigpolicy "
+    r"@SOIA_IMAGE_REPO@:latest\n%end",
+    re.MULTILINE,
+)
+
+
+def signature_problems(contents: str) -> list[str]:
+    if SIGNATURE_POST.search(contents):
+        return []
+    return [
+        "falta el %post que exige la firma (bootc switch --enforce-container-sigpolicy)"
+    ]
 
 
 def installer_problems(files: dict[str, str]) -> list[str]:
@@ -83,9 +102,10 @@ def passwords_in(folder: Path) -> list[str]:
 
 
 def main() -> int:
+    kickstart = KICKSTART.read_text(encoding="utf-8")
     errors = [
         f"{KICKSTART}: {e}"
-        for e in kickstart_problems(KICKSTART.read_text(encoding="utf-8"))
+        for e in kickstart_problems(kickstart) + signature_problems(kickstart)
     ]
     files = {
         str(f): f.read_text(encoding="utf-8")
@@ -104,7 +124,7 @@ def main() -> int:
         print(
             "OK    ISO pública: sin usuarios, claves SSH, sshd ni sudo de pruebas; sin geolocalización;"
         )
-        print("      ningún .toml con contraseñas")
+        print("      exige la firma (%post); ningún .toml con contraseñas")
     return 1 if errors else 0
 
 

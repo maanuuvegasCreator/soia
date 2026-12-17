@@ -11,8 +11,8 @@ y el sistema instalado **solo acepta actualizaciones firmadas con nuestra clave*
 | Clave pública | `cosign.pub` en la raíz del repo → en la imagen: `/etc/pki/containers/soia.pub` | Verifica las firmas. |
 | Política | `/etc/containers/policy.json` (registros remotos reescritos por `image/build_files/20-firma.sh`) | `default: reject`; para `ghcr.io/<propietario>/soia` exige `sigstoreSigned` con nuestra clave. Detalle en "Qué se acepta y qué no" (decisión 23). |
 | Adjuntos sigstore | `/etc/containers/registries.d/soia.yaml` | `use-sigstore-attachments: true` para que se descarguen las firmas junto con la imagen. |
-| Instalación | `/usr/lib/bootc/install/20-soia.toml` | `enforce-container-sigpolicy = true`: los sistemas instalados con `bootc install` quedan marcados para verificar siempre. |
-| ISO | Kickstart parcial (`image/installer/interactive-defaults.ks`) | Instala la imagen que va dentro de la ISO y deja el sistema apuntando a `ghcr.io/<propietario>/soia` (`bootc --target-imgref`); desde ahí, cada actualización pasa por la política anterior. |
+| Instalación | `/usr/lib/bootc/install/20-soia.toml` | `enforce-container-sigpolicy = true`: los sistemas instalados con `bootc install` **ejecutado desde nuestra imagen** (disco de pruebas) quedan marcados para verificar siempre. |
+| ISO | Kickstart parcial (`image/installer/interactive-defaults.ks`) | Instala la imagen que va dentro de la ISO y deja el sistema apuntando a `ghcr.io/<propietario>/soia` (`bootc --target-imgref`); desde ahí, cada actualización pasa por la política anterior. Su `%post` (`bootc switch --mutate-in-place --enforce-container-sigpolicy`) marca además el origen como `ostree-image-signed`: Anaconda ejecuta `bootc install` desde el contenedor instalador, que no lleva `20-soia.toml`, y sin el `%post` el sistema queda como `ostree-unverified-registry` (visto en VM el 17/12/2026). `image/tests/check_iso_publica.py` falla en CI si falta. |
 
 `bootc` aplica `policy.json` en cada descarga, así que con la política anterior un
 `bootc upgrade` hacia una imagen `soia` sin firmar o firmada con otra clave **falla**.

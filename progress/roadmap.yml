@@ -78,6 +78,7 @@ fases:
       - {id: f1-migrar-generador-iso, titulo: "Migrar el generador de ISO (bootc-image-builder → osbuild/image-builder)", estado: hecho, fecha: 2026-12-17, nota: "ISO de image-builder instalada dos veces en VM; retirados la ISO antigua y --force-repo (sin GPG)."}
       - {id: f1-iso-sin-geolocalizacion, titulo: "Instalador sin geolocalización (inst.geoloc=0)", estado: hecho, fecha: 2026-12-17, nota: "Anaconda consultaba geoip.fedoraproject.org; comprobado sin conexiones con captura de tráfico."}
       - {id: f1-preinstalacion-sin-red, titulo: "Las aplicaciones se instalan aunque el primer arranque sea sin red", estado: hecho, fecha: 2026-12-17, nota: "Sin red el servicio falla a propósito y reintenta cada 15 min; comprobado en VM (prueba 4.6)."}
+      - {id: f1-iso-origen-firmado, titulo: "La ISO deja el sistema como ostree-image-signed (%post del kickstart)", estado: en_curso, nota: "La ISO de image-builder dejaba ostree-unverified-registry (las actualizaciones sí pasaban por policy.json, pero sin el cerrojo de enforce-container-sigpolicy). %post añadido y exigido en CI; comprobado a mano en VM. Falta reconstruir la ISO e instalar: rpm-ostree status debe decir ostree-image-signed."}
 
   - id: f2
     nombre: "IA local"
