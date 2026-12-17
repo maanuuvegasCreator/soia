@@ -7,6 +7,8 @@
 //   sin crear objetos). Solo se redibuja cuando el cursor se mueve encima del Dock.
 // - Los iconos se rasterizan UNA vez al tamaño máximo y la GPU los escala (propiedad
 //   `scale`): aumentar no vuelve a dibujar ningún SVG.
+// - El aumento y el rebote avanzan por fotogramas dibujados, con un paso máximo: un
+//   fotograma que llega tarde no provoca saltos. Solo corren mientras hay animación.
 // - El rebote es una sola animación de la ventana (no una por icono), y solo corre
 //   mientras una aplicación arranca.
 // - Sin desenfoque, sombras ni capas (layer.enabled): un rectángulo translúcido.
@@ -68,33 +70,57 @@ Window {
     readonly property int zoomInDuration: Kirigami.Units.longDuration
     readonly property int zoomOutDuration: Math.round(Kirigami.Units.longDuration * 1.25)
 
-    NumberAnimation {
-        id: zoomAnimation
-        target: dock
-        property: "zoom"
-        easing.type: Easing.OutCubic
-        onFinished: dock.schedulePublish()
-    }
+    // --- Animaciones guiadas por fotogramas ---
+    // El aumento y el rebote avanzan una vez por fotograma (FrameAnimation, al ritmo de la
+    // pantalla) y como mucho maxStepMs por fotograma. Si un fotograma llega tarde (al crecer
+    // la ventana, o por la gráfica), la animación se retrasa una pizca en vez de dar un salto.
+    // FrameAnimation solo corre mientras hay algo animándose.
+    readonly property int maxStepMs: 20
+
+    property real zoomFrom: 0
+    property real zoomTo: 0
+    property real zoomProgress: 1        // 0..1; 1 = sin animación de aumento en curso
+    property int zoomDuration: 0
 
     // --- Rebote al abrir una aplicación ---
     // Vive en la ventana y no en el icono: Plasma sustituye el lanzador por la app que
     // arranca y luego por su ventana (cada paso es un icono nuevo), y el rebote debe seguir.
     property string bounceKey: ""
     property real bounceY: 0
+    property real bouncePhase: 0         // ms dentro del salto actual
     property real bounceStarted: 0
     readonly property int hopHeight: Math.round(iconSize * 0.6)
-    readonly property int hopDuration: Kirigami.Units.longDuration > 0 ? 200 : 0
+    readonly property int hopDuration: Kirigami.Units.longDuration > 0 ? 400 : 0
     readonly property int maxBounceMs: 8000
+
+    readonly property bool animating: zoomProgress < 1 || bounceKey !== ""
+
+    function startZoom(target) {
+        const full = target > zoom ? zoomInDuration : zoomOutDuration;
+        // Si se invierte a medias, solo se recorre lo que falta.
+        const duration = Math.round(full * Math.abs(target - zoom));
+        if (duration <= 0) {
+            zoom = target;
+            zoomProgress = 1;
+            schedulePublish();
+            return;
+        }
+        zoomFrom = zoom;
+        zoomTo = target;
+        zoomDuration = duration;
+        zoomProgress = 0;
+    }
 
     function startBounce(key) {
         if (hopDuration <= 0 || key === "") {
             return;
         }
-        bounceKey = key;
         bounceStarted = Date.now();
-        if (!bounceAnimation.running) {
-            bounceAnimation.start();
+        if (bounceKey === key) {
+            return;                      // ya está rebotando: sigue el salto en curso
         }
+        bounceKey = key;
+        bouncePhase = 0;
     }
 
     // ¿Sigue arrancando la app? (alguno de sus iconos es una tarea "de arranque").
@@ -108,46 +134,45 @@ Window {
         return false;
     }
 
-    SequentialAnimation {
-        id: bounceAnimation
-        NumberAnimation {
-            target: dock
-            property: "bounceY"
-            from: 0
-            to: -dock.hopHeight
-            duration: dock.hopDuration
-            easing.type: Easing.OutQuad
-        }
-        NumberAnimation {
-            target: dock
-            property: "bounceY"
-            from: -dock.hopHeight
-            to: 0
-            duration: dock.hopDuration
-            easing.type: Easing.InQuad
-        }
-        // Como macOS: un salto como mínimo y más mientras la app siga arrancando.
-        onFinished: {
-            if (dock.isStarting(dock.bounceKey) && Date.now() - dock.bounceStarted < dock.maxBounceMs) {
-                bounceAnimation.start();
-            } else {
-                dock.bounceKey = "";
+    // Un paso de animación por fotograma; elapsedMs es el tiempo desde el anterior.
+    function step(elapsedMs) {
+        const dt = Math.min(elapsedMs, maxStepMs);
+
+        if (zoomProgress < 1) {
+            zoomProgress = Math.min(1, zoomProgress + dt / zoomDuration);
+            const p = zoomProgress;
+            // Entrada: arranca rápido y frena (responde al instante). Salida: suave en los
+            // dos extremos.
+            const eased = zoomTo > zoomFrom ? 1 - (1 - p) * (1 - p)
+                                            : (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p));
+            zoom = zoomFrom + (zoomTo - zoomFrom) * eased;
+            if (zoomProgress >= 1) {
+                schedulePublish();
             }
+        }
+
+        if (bounceKey !== "") {
+            bouncePhase += dt;
+            if (bouncePhase >= hopDuration) {
+                // Como macOS: un salto como mínimo y más mientras la app siga arrancando.
+                if (isStarting(bounceKey) && Date.now() - bounceStarted < maxBounceMs) {
+                    bouncePhase -= hopDuration;
+                } else {
+                    bounceKey = "";
+                    bouncePhase = 0;
+                }
+            }
+            const t = bouncePhase / hopDuration;
+            bounceY = bounceKey === "" ? 0 : -hopHeight * 4 * t * (1 - t);   // parábola
         }
     }
 
-    onHoveringChanged: {
-        zoomAnimation.stop();
-        const duration = hovering ? zoomInDuration : zoomOutDuration;
-        if (duration <= 0) {
-            zoom = hovering ? 1 : 0;
-            publishGeometry();
-            return;
-        }
-        zoomAnimation.to = hovering ? 1 : 0;
-        zoomAnimation.duration = duration;
-        zoomAnimation.start();
+    FrameAnimation {
+        running: dock.animating          // en reposo no se ejecuta nada por fotograma
+        onTriggered: dock.step(frameTime * 1000)
     }
+
+    onHoveringChanged: startZoom(hovering ? 1 : 0)
     onHeightChanged: schedulePublish()
     onCountChanged: schedulePublish()
 

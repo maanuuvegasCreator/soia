@@ -131,8 +131,12 @@ VirtualBox con aceleración 3D).
   hueco con dos senos por evento de ratón, sin crear objetos.
 - **Entrada y salida** con una sola animación de la intensidad (0 → 1), con las duraciones de
   Plasma: si el usuario desactiva las animaciones, el Dock también.
+- **Animaciones guiadas por fotogramas** (`FrameAnimation`): el aumento y el rebote avanzan
+  una vez por fotograma, al ritmo de la pantalla, y como mucho 20 ms por fotograma. Así un
+  fotograma que llega tarde retrasa la animación en vez de hacerla saltar (ver abajo).
 - **Iconos rasterizados una vez** al tamaño máximo y escalados por la GPU (`scale`).
-- **Rebote** mientras la app arranca (`IsStartup`), un salto como mínimo y como máximo 8 s.
+- **Rebote** mientras la app arranca (`IsStartup`): saltos en parábola de 400 ms, uno como
+  mínimo y como máximo 8 s.
   Es una sola animación de la ventana, porque Plasma sustituye el icono del lanzador por el
   de la app que arranca y luego por el de su ventana.
 - **Lámpara mágica:** cada icono publica su posición (`requestPublishDelegateGeometry`) al
@@ -160,6 +164,39 @@ ventanas. Ratón movido con un dispositivo uinput cada 16 ms (60 Hz).
   0,00 ms, dibujarla 0,01 ms; el tiempo se va en el intercambio de búferes con la GPU virtual
   (1,3 ms de media). En un equipo real con GPU ese coste es menor [E].
 - Fuera de la VM, el cálculo de la curva: 100 000 eventos con 12 iconos en 4 ms (Node.js).
+
+### Fluidez de las animaciones (medido el 17/12/26)
+
+Hora de cada fotograma dibujado por el Dock (registro temporal en la VM, 4 entradas y 4
+salidas del ratón):
+
+| Motor de animación | Intervalo entre fotogramas | Mayor salto de intensidad en un fotograma |
+|---|---|---|
+| `NumberAnimation` (reloj de Qt), primera versión | 16 ms con uno de 28–36 ms cada 3 | **0,42** al entrar (golpe visible) |
+| Paso por fotograma con `update()` manual | 12–16 ms (hasta ~80 fps: fotogramas que la pantalla no muestra) | 0,18 |
+| **`FrameAnimation` con paso máximo de 20 ms** (actual) | **16 ms constantes** (60 Hz) | 0,19 al entrar, 0,13 al salir |
+
+- El golpe venía de que la ventana del Dock crece al entrar el ratón: la gráfica tarda unos
+  30 ms en preparar la superficie nueva y la animación por reloj saltaba ese hueco de golpe.
+- El rebote también va a 16 ms constantes (51 fotogramas en 800 ms, dos saltos).
+- En reposo no corre nada: hilo de dibujo de plasmashell 0,0 % y hilo principal 0,0–0,1 %
+  (20 s). Entrar y salir del Dock 8 veces en 5,5 s: plasmashell 2,9 %, KWin 4,0 %.
+
+### Animaciones de ventanas (abrir, cerrar, minimizar) en la VM
+
+Son efectos de KWin (`scale`, Lámpara mágica), no del Dock. Medido en la VM:
+
+- **Dentro de la VM gastan poco:** minimizar y restaurar Dolphin 4 veces en 5,5 s deja KWin
+  en un 5–6 %. Quitar el desenfoque (`blur`) no cambia nada; la Lámpara mágica gasta algo
+  más que *Squash* (6 % frente a 4,7 %). Quitar el cursor que rebota al abrir una app
+  (`startupfeedback`) tampoco cambia nada.
+- **El freno está fuera:** el proceso de VirtualBox en Windows pasa del 20 % al 65 % de un
+  núcleo mientras duran esas animaciones (gráfica VMSVGA con 3D sobre una RTX 3060,
+  VirtualBox 7.0.6). Los tirones que se ven al abrir y cerrar ventanas en la VM vienen de
+  emular la gráfica, no de S.O.I.A.
+- Por eso no se han cambiado los efectos de KWin: la fluidez real de abrir, cerrar y
+  minimizar hay que juzgarla en un equipo de verdad (tarea `f1-prueba-hardware-real`).
+  Una versión más nueva de VirtualBox podría ir mejor [E].
 
 ### Lo que falta
 
