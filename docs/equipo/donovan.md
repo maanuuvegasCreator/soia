@@ -18,8 +18,7 @@ git merge origin/main
 ```
 
 Lee [ONBOARDING.md](../../ONBOARDING.md) (sobre todo el *Frente C*),
-[core/README.md](../../core/README.md) y [tools/README.md](../../tools/README.md), y
-añádete al equipo en [roadmap.yml](../../progress/roadmap.yml) como primer PR.
+[core/README.md](../../core/README.md) y [tools/README.md](../../tools/README.md).
 Puedes trabajar en cualquier Linux con Python, contra un `llama-server` local, **sin
 construir la imagen**.
 
@@ -63,6 +62,16 @@ construir la imagen**.
 - **Jorge:** el detector y las instantáneas.
 - **Alejandro:** construye herramientas con tu formato y la interfaz que usa tu daemon.
   Acordad pronto la API entre interfaz y agente.
+
+## Tu progreso y tu IA
+
+- **La página de progreso** (<https://maanuuvegascreator.github.io/soia/>) tiene tu ficha
+  con tu porcentaje, lo que puedes empezar ya, lo bloqueado y a qué espera. Cuenta también
+  lo que llevas en tu rama aunque no esté integrado, y se actualiza sola en cada push.
+- **Si trabajas con una IA** (Claude Code, Cursor, Copilot…), sigue el protocolo de
+  [AGENTS.md](../../AGENTS.md): al empezar, `just equipo <TuNombre>` y `just buzon <tunombre>`;
+  antes de una tarea, su *issue* (es la bitácora compartida); al terminar, el relevo en la
+  issue. Así ninguna IA repite lo que ya ha hecho otra.
 
 ## Cómo marcar el progreso
 

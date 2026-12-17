@@ -104,6 +104,20 @@ run-vm:
 fondo:
     python3 image/art/generar_fondo.py
 
+# Estado de TODO el equipo (todas las ramas): lo primero que mira una persona o una IA al
+# empezar (ver AGENTS.md). Ej.: `just equipo`, `just equipo Jorge`.
+equipo persona="":
+    git fetch --quiet --prune origin
+    cd progress && python3 -m soia_progress equipo {{ if persona != "" { "--persona " + persona } else { "" } }}
+
+# Mensajes pendientes para una persona (o su IA): issues abiertas con la etiqueta
+# «para: <persona>» y sus tareas en curso. Necesita `gh` con sesión iniciada. Ej.: `just buzon jorge`.
+buzon persona:
+    @echo "== Mensajes para {{ persona }} (etiqueta «para: {{ lowercase(persona) }}»)"
+    gh issue list --state open --label "para: {{ lowercase(persona) }}"
+    @echo "== Tareas de {{ persona }} (etiqueta «persona: {{ lowercase(persona) }}»)"
+    gh issue list --state open --label "persona: {{ lowercase(persona) }}"
+
 # Validar progress/roadmap.yml
 progress-check:
     cd progress && python3 -m soia_progress check

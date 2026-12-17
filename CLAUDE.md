@@ -48,6 +48,7 @@ para y pregunta.
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |
+| `AGENTS.md` | Protocolo común para las IAs del equipo (lo leen Claude Code, Cursor, Copilot, Codex…). |
 | `ONBOARDING.md` | Guía de incorporación: visión, estado, primer día y frentes de trabajo. Si cambia el estado de una fase o se abre un frente, actualízala. |
 | `cosign.pub` | Clave pública de firma (obligatoria para construir; ver `docs/firma.md`). |
 | `VERSION` | Versión de S.O.I.A. (va a os-release y a la etiqueta OCI). |
@@ -85,6 +86,16 @@ Flujo completo, con comandos: [docs/ramas.md](docs/ramas.md).
   `hotfix/<tema>`), con CI en verde y **1 aprobación de Manu o Jorge**.
 - Una IA solo abre un PR a `produccion` si Manu o Jorge se lo piden, y **nunca** lo aprueba,
   lo fusiona ni usa la excepción de administrador de las reglas.
+
+## Coordinación entre las IAs del equipo
+
+Cada persona trabaja con su propia IA. Todas siguen el mismo protocolo, en
+[AGENTS.md](AGENTS.md): al empezar, `just equipo <Persona>` (estado de todas las ramas) y
+`just buzon <persona>` (mensajes); antes de tocar una tarea, leer su issue (bitácora) y
+comprobar que nadie la lleva; al terminar, dejar el relevo en la issue. Reparto del trabajo
+y suplentes: [docs/equipo/](docs/equipo/README.md).
+
+@AGENTS.md
 
 ## Seguridad: reglas que no se negocian
 
