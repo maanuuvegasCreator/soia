@@ -1,0 +1,16 @@
+[Unit]
+Description=SOIA: socket del instalador de aplicaciones del asistente (Flatpak)
+Documentation=https://github.com/maanuuvegasCreator/soia/blob/main/docs/arquitectura.md file:///usr/share/doc/soia/conexiones.md
+PartOf=soia-ia.target
+# Apagada con «soia-ia apagar» (principio 5): no arranca hasta volver a encenderla.
+ConditionPathExists=!/etc/soia/ia-desactivada
+
+[Socket]
+# Solo un socket Unix local. Lo usa el agente de cada usuario (herramienta install_app);
+# quién pregunta lo sabe el instalador por el socket y lo autoriza polkit.
+ListenStream=/run/soia-instalador.sock
+SocketMode=0666
+RemoveOnStop=yes
+
+[Install]
+WantedBy=soia-ia.target

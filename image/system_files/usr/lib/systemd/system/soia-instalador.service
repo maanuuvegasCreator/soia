@@ -1,0 +1,42 @@
+[Unit]
+Description=SOIA: instalador de aplicaciones del asistente (Flatpak, desde Flathub)
+Documentation=https://github.com/maanuuvegasCreator/soia/blob/main/docs/arquitectura.md file:///usr/share/doc/soia/conexiones.md
+# Decisión 43: el agente no tiene red; este servicio aparte es el único que la usa, y solo
+# para ejecutar `flatpak install|uninstall --system flathub <id>` con argumentos fijos sobre
+# un identificador validado, si polkit autoriza a quien lo pide. Lo arranca su socket y
+# termina a los 2 minutos sin peticiones.
+Requires=soia-instalador.socket
+PartOf=soia-ia.target
+ConditionPathExists=!/etc/soia/ia-desactivada
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=/usr/share/soia/core
+# flatpak (como root) no debe escribir en /root: su HOME es un directorio de ejecución.
+Environment=HOME=/run/soia-instalador
+RuntimeDirectory=soia-instalador
+ExecStart=/usr/bin/python3 -P -m soia_core instalador
+Nice=10
+IOSchedulingClass=idle
+
+# --- Aislamiento ---
+# Con red (la de flatpak hacia Flathub, igual que soia-flatpak-actualizar.service), pero
+# solo puede escribir en las aplicaciones del sistema. Sin RestrictNamespaces ni un
+# CapabilityBoundingSet vacío: flatpak usa bubblewrap (espacios de nombres) para los
+# disparadores de la instalación.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ProtectSystem=strict
+ReadWritePaths=/var/lib/flatpak
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native

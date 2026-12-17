@@ -37,7 +37,9 @@ install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia
 
 chmod 0755 /usr/libexec/soia/soia-modelos /usr/bin/soia-ia
 command -v skopeo jq curl
-systemctl enable soia-ia-llama.socket soia-modelos.timer
+# El instalador de aplicaciones del asistente (f4-flatpak, decisión 43) también arranca
+# solo con la primera petición: con el sistema solo se abre su socket.
+systemctl enable soia-ia-llama.socket soia-modelos.timer soia-instalador.socket
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
 

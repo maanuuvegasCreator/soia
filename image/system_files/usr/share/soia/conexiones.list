@@ -35,6 +35,7 @@ red      soia-flatpak-preinstall.timer      # aplicaciones que vienen con el sis
 red      soia-flatpak-preinstall.service
 red      soia-modelos.timer                 # modelo de IA del equipo (solo si falta)
 red      soia-modelos.service
+red      soia-instalador.service            # aplicaciones que pide la persona al asistente (decisión 43)
 
 # --- Red básica ----------------------------------------------------------------------
 red      NetworkManager.service
@@ -87,3 +88,4 @@ local    soia-agente.service                # sin red: PrivateNetwork=yes, solo 
 local    soia-ia-llama.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
 local    soia-ia-llama.socket               # socket Unix /run/soia-ia/llama.sock (nunca TCP); arranca el motor bajo demanda
 local    soia-ia-proxy.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
+local    soia-instalador.socket             # socket Unix /run/soia-instalador.sock (nunca TCP); arranca soia-instalador.service
