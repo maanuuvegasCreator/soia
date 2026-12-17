@@ -2,7 +2,7 @@
 Destino del PR (docs/ramas.md):
   - Desde tu rama personal → base `main`.
   - Promoción `main` → `produccion`: título "Promoción a producción: AAAA-MM-DD", etiqueta
-    "promoción", 1 aprobación de Manu o Jorge. Publica la imagen para todos los usuarios.
+    "promoción", CI en verde; la deciden Manu o Jorge. Publica la imagen para todos los usuarios.
   - Urgencia `hotfix/<tema>` → `produccion`: etiqueta "hotfix"; después llévalo a main.
 -->
 

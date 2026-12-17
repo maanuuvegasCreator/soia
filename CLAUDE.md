@@ -84,9 +84,10 @@ Flujo completo, con comandos: [docs/ramas.md](docs/ramas.md).
 - `main` es **integración**: el CI construye y prueba, pero **no publica**.
 - `produccion` es **lo que reciben los usuarios**: es la única rama que publica la imagen
   firmada en GHCR, la ISO y la página de progreso. Solo se llega por PR desde `main` (o desde
-  `hotfix/<tema>`), con CI en verde y **1 aprobación de Manu o Jorge**.
-- Una IA solo abre un PR a `produccion` si Manu o Jorge se lo piden, y **nunca** lo aprueba,
-  lo fusiona ni usa la excepción de administrador de las reglas.
+  `hotfix/<tema>`) y con el CI en verde. Desde el 17/12/2026 no exige aprobación (decisión 32).
+- Una IA abre y fusiona un PR a `produccion` **solo si Manu o Jorge se lo piden**, con el CI
+  en verde y la lista de comprobación de [docs/ramas.md](docs/ramas.md#promoción-a-produccion)
+  cumplida. **Nunca** usa la excepción de administrador para saltarse el CI.
 
 ## Coordinación entre las IAs del equipo
 
