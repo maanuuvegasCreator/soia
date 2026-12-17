@@ -1,0 +1,52 @@
+[Unit]
+Description=SOIA: motor de IA local (llama.cpp), sin acceso a red
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Solo arranca si hay un modelo instalado (lo pone el descargador de modelos, f2-descargador-modelos).
+ConditionPathExists=/var/lib/soia/modelos/actual.gguf
+PartOf=soia-ia.target
+
+[Service]
+Type=simple
+# Escucha SOLO en un socket Unix (llama-server usa AF_UNIX si --host acaba en .sock).
+# Sin interfaz web y sin poder descargar nada (compilado sin OpenSSL, decisión 34).
+ExecStart=/usr/lib/soia/llama/bin/llama-server \
+    --host /run/soia-ia/llama.sock \
+    --model /var/lib/soia/modelos/actual.gguf \
+    --no-webui \
+    --ctx-size 4096
+RuntimeDirectory=soia-ia
+RuntimeDirectoryMode=0755
+# El socket lo usa la sesión del usuario (el agente): accesible para los usuarios locales.
+UMask=0000
+Restart=on-failure
+RestartSec=5s
+
+# --- Aislamiento (principio 2: la IA no tiene red; lo impone systemd, no el programa) ---
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# Aceleración con la GPU (Vulkan): solo los nodos de render de /dev/dri.
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+SupplementaryGroups=render video
+
+[Install]
+WantedBy=soia-ia.target

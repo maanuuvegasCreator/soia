@@ -99,7 +99,7 @@ fases:
     peso: 15
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: pendiente, responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
+      - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: en_curso, nota: "La lleva la IA de Manu (issue #14): código y pruebas hechos; falta probarlo en la VM con un modelo real.", responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
       - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: hecho, fecha: 2026-12-17, nota: "core/soia_core: manifiesto, permisos, plan/apply/undo, JSON Schema para el modelo y validación de su respuesta; 38 pruebas y CI propio. Niveles de permiso pendientes de que Manu los confirme (decisión 38).", responsable: Donovan, suplente: Alejandro}
       - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas, f2-detector-hardware]}
       - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas]}
