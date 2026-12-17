@@ -56,7 +56,7 @@ jobs:
           command -v shellcheck >/dev/null || sudo apt-get install -y shellcheck
           shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh .github/scripts/*.sh \
             apps/asistente/*.sh apps/asistente/tests/*.sh \
-            image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia \
+            image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia image/system_files/usr/bin/soia-decir \
             image/system_files/usr/libexec/soia/* image/system_files/etc/xdg/plasma-workspace/env/*.sh
 
       - name: conexiones.md y conexiones.list coinciden
