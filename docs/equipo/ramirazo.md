@@ -40,15 +40,15 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) (sobre todo el *Frente B*).
   - El agente habla con él **por socket Unix** (principio 2). Comprueba si `llama-server`
     admite escuchar en un socket Unix; si no, propón la alternativa en
     [arquitectura.md](../arquitectura.md) antes de programar.
-  - **Decisiones que propones a Manu:** ¿llama.cpp del paquete de Fedora o compilado por
-    nosotros? ¿Aceleración Vulkan como primera opción?
+  - **Decidido (decisión 34):** llama.cpp se **compila** en la construcción de la imagen, en
+    una versión fijada y verificada, con **Vulkan** y CPU (no el paquete de Fedora).
   - **Dónde se toca:** un script nuevo `image/build_files/NN-ia.sh`, la unidad en
     `image/system_files/usr/lib/systemd/system/` y una comprobación en
     `image/tests/smoke.sh` (más `systemd-analyze security`).
 - **`f2-selector-modelo`:** niveles de modelo Qwen en formato GGUF según la RAM, la VRAM y la
   CPU (AVX2 o AVX-512) que da el detector de Jorge.
-- **`f2-descargador-modelos`:** propón primero si los modelos van **dentro de la imagen** o
-  como **artefacto aparte firmado**. Lo descarga el sistema, **nunca el agente**
+- **`f2-descargador-modelos`:** **decidido (decisión 35):** cada nivel de modelo es un
+  **artefacto OCI firmado** en GHCR, y la política de firmas exige nuestra firma. Lo descarga el sistema, **nunca el agente**
   (principio 2), y cualquier conexión nueva va a `conexiones.md` y `conexiones.list`.
 - **`f4-interruptor-ia`:** principio 5. Una opción es un `soia-ia.target` que agrupe todos los
   servicios de IA; con la IA apagada, el sistema es un Fedora KDE normal.

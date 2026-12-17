@@ -100,7 +100,7 @@ fases:
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
       - {id: f3-daemon-agente, titulo: "Daemon del agente", estado: pendiente, responsable: Donovan, suplente: Ramirazo, depende: [f3-formato-herramientas]}
-      - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: pendiente, responsable: Donovan, suplente: Alejandro}
+      - {id: f3-formato-herramientas, titulo: "Formato de herramientas y salida restringida por gramática", estado: en_curso, nota: "La lleva la IA de Manu (issue #15).", responsable: Donovan, suplente: Alejandro}
       - {id: f3-herramienta-hardware, titulo: "Herramienta de hardware", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas, f2-detector-hardware]}
       - {id: f3-herramienta-rendimiento, titulo: "Herramienta de rendimiento", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f3-formato-herramientas]}
       - {id: f3-herramienta-disco, titulo: "Herramienta de disco", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f3-formato-herramientas]}
