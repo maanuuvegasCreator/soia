@@ -113,7 +113,7 @@ El proyecto avanza por fases. La fuente única de verdad es
 | **2 · IA local** | llama.cpp como servicio sin red, modelo elegido según el hardware, app de chat | **En curso**: motor sin red, selector y descargador firmados, probados en VM con Qwen3-4B; falta probar la app en el escritorio y la prueba sin internet |
 | **3 · Agente de solo lectura** | El asistente consulta el equipo con herramientas de solo lectura | **Hecha** (17/12/2026): «¿por qué va lento?», disco y hardware funcionan en VM con el modelo real |
 | **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | **En curso**: propuesta → confirmar → deshacer, historial, memoria e interruptor escritos y probados en parte; faltan Flatpak y el punto de restauración del sistema |
-| **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | Sin empezar |
+| **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | **En curso**: zram con zstd, perfil del equipo y modos juego/batería escritos ([docs/hardware.md](docs/hardware.md)); falta probarlos en VM y decidir los drivers de NVIDIA |
 | **6 · Extras** | Voz, búsqueda semántica, automatizaciones | Sin empezar |
 | **7 · Beta pública** | Web, documentación para usuarios, primeros 100 usuarios | Sin empezar |
 
