@@ -37,6 +37,10 @@ def test_classify(ram: float, cores: int, expected: str) -> None:
     assert reasons and all(r.endswith(".") for r in reasons)
 
 
+def test_reasons_use_a_decimal_comma() -> None:
+    assert classify(hw(7.7, 4))[1] == ("Memoria: 7,7 GiB y 4 núcleos lógicos.",)
+
+
 def test_unknown_hardware_is_not_light() -> None:
     # Si no se pudo leer nada, no se recorta el escritorio por error.
     assert classify(hw(0, 0))[0] == "equilibrado"

@@ -31,7 +31,7 @@ sudo touch /etc/sysctl.d/60-soia-zram.conf   # un archivo vacío en /etc anula e
 ## Perfil del equipo · `f5-perfiles`
 
 `soia-perfil.service` se ejecuta en cada arranque, antes de la pantalla de inicio de sesión,
-sin red y con un usuario sin privilegios. Lee el hardware (el mismo detector que la IA,
+sin red y sin privilegios (root sin ninguna capacidad). Lee el hardware (el mismo detector que la IA,
 `python -m soia_core hardware`) y decide:
 
 | Perfil | Cuándo | Qué cambia |
