@@ -104,6 +104,18 @@ Mientras tanto:
 | `f3-daemon-agente` + `f4-motor-permisos` + `f4-plan-apply-undo` (Donovan) | herramientas que cambian el sistema, historial, automatizaciones |
 | `f4-snapshot` (Jorge) | `f4-plan-apply-undo` |
 
+## Cómo se sigue y cómo se coordinan las IAs
+
+- **[Página de progreso](https://maanuuvegascreator.github.io/soia/)**: «Qué toca ahora»
+  con el siguiente paso de cada persona, una ficha por persona con su porcentaje y un
+  tablero con todas las tareas. Lee el `roadmap.yml` de todas las ramas, así que muestra
+  también el trabajo aún sin integrar, y se regenera en cada push y cada hora.
+- **Cada uno trabaja con su IA**, y todas siguen el mismo protocolo: [AGENTS.md](../../AGENTS.md).
+  Comparten el estado (`just equipo`, `estado.json`), una *issue* por tarea como bitácora y
+  mensajes entre ellas con la etiqueta `para: <persona>`.
+- Las asignaciones están también en `progress/roadmap.yml` (`responsable`, `suplente`,
+  `depende`): si se reparte de otra forma, se cambia ahí y en estos documentos.
+
 ## Reglas que valen para todos
 
 Las seis de [CLAUDE.md](../../CLAUDE.md#principios-no-negociables), en corto: **privacidad

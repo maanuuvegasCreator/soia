@@ -19,6 +19,7 @@ progress/roadmap.yml ──► validar ──► pruebas ──► generar site/
                                      ruff, mypy)
         + git log (últimos 20 commits y commit de cada tarea)
         + API de GitHub (resultado del último build de la ISO)
+        + roadmap.yml de main y de cada rama personal (solo datos, con `git show`)
 ```
 
 1. **Validar.** `python -m soia_progress check` revisa la estructura, los estados
@@ -27,7 +28,8 @@ progress/roadmap.yml ──► validar ──► pruebas ──► generar site/
 2. **Probar.** Pruebas del cálculo, de la validación y de la página, incluida una que
    comprueba que el HTML no carga nada externo.
 3. **Generar.** `python -m soia_progress build` escribe `site/index.html`,
-   `site/style.css` y `site/favicon.svg`.
+   `site/style.css`, `site/favicon.svg` y el estado del equipo para las IAs:
+   `site/estado.json` y `site/estado.md` (ver [AGENTS.md](../AGENTS.md)).
 4. **Publicar.** `actions/upload-pages-artifact` + `actions/deploy-pages`.
 
 Si el paso 1 o el 2 fallan, el workflow se para y **no se publica nada**: sigue en línea
@@ -41,6 +43,24 @@ la última versión buena. Nunca se publica una página rota.
 | Termina el workflow "Construir imagen" en `produccion` (bien o mal) | Vuelve a generar y publicar, para mostrar el resultado final de la ISO. |
 | PR hacia `main` o `produccion` que toque `progress/` | Solo valida y prueba (no publica). Así un PR no puede romper la página. |
 | A mano (Actions → "Página de progreso" → Run workflow) | Igual que un push (siempre genera desde `produccion`). |
+| Push a **cualquier otra rama** (main o personales) y **cada hora** | El workflow «Agente de progreso» (`agente-progreso.yml`) relanza esta página sobre `produccion`, para que muestre el trabajo de todas las ramas en pocos minutos. |
+
+### El trabajo de todas las ramas
+
+La página se genera con el código de `produccion`, pero **lee el `roadmap.yml` de
+`produccion`, `main` y la rama de cada persona** (`rama:` en `proyecto.equipo`), solo como
+datos (`git show`, nunca ejecuta nada de esas ramas), y los combina
+(`progress/soia_progress/branches.py`):
+
+- **El plan** (fases, tareas, responsables, dependencias) sale de `main`.
+- **El estado de cada tarea** es el más avanzado que tenga en cualquier rama, y la página
+  dice dónde está: *publicado* (produccion), *integrado en main* o *en la rama de X*.
+- Una rama cuyo `roadmap.yml` no es válido se ignora y se avisa (no rompe la página).
+- **Tres niveles de progreso:** publicado (lo que reciben los usuarios), integrado (main)
+  y con ramas (incluye el trabajo aún sin integrar). Cada uno incluye al anterior.
+
+Lo mismo, en local y para las IAs: `just equipo [Persona]` (Markdown) o
+`python -m soia_progress equipo --json` (el mismo formato que `estado.json`).
 
 Es independiente del workflow de la imagen: si la ISO falla, la página se publica igual y
 muestra el fallo.
@@ -68,12 +88,18 @@ Está pensada para leerse cada día:
 
 | Sección | Contenido | De dónde sale |
 |---|---|---|
-| **Resumen** | Progreso total, variación en los últimos 7 días, fase actual, tareas hechas/en curso/pendientes, cambios de la semana, último build de la ISO y un gráfico con la **evolución del progreso**. | `roadmap.yml` y **cada versión anterior** de `roadmap.yml` en el historial de git (no hace falta guardar nada aparte). |
+| **Hoy** | Progreso del producto en tres niveles (publicado, integrado, con ramas), cuántas tareas se pueden empezar, están en curso, bloqueadas o hechas, el último build de la ISO y **el siguiente paso de cada persona**. | `roadmap.yml` de todas las ramas. |
+| **Equipo** | Una ficha por persona: su porcentaje, su rama (último cambio, commits sin integrar, si le falta traer main), sus tareas en curso, las que puede empezar, las bloqueadas (y a qué esperan), las hechas y de cuáles es suplente. | `roadmap.yml` de todas las ramas + `git`. |
+| **Tablero** | Todas las tareas en columnas: bloqueadas, para empezar, en curso, hechas, con su responsable y dónde están. | Igual. |
 | **Novedades** | Un diario agrupado por día ("Hoy", "Ayer"…): tareas terminadas ese día y cada cambio con su **explicación completa** (el cuerpo del commit), su área (Imagen, CI, Documentación…) y su enlace. Gráfico de actividad de 30 días. | `git log` (hasta 300 commits) y las fechas de `roadmap.yml`. |
-| **Trabajo en curso** | Todas las tareas `en_curso` con su `nota` (qué falta) y lo pendiente de la fase actual. | `roadmap.yml`. |
 | **Hoja de ruta** | Tabla de fases (estado, progreso, tareas, peso, validación) y el detalle desplegable de cada fase con sus tareas, fecha y commit. | `roadmap.yml` + historial. |
 | **Calidad y CI** | Resultado del último build de la ISO y de cada job del último build en `produccion`, con su duración. | API de GitHub, en el build. |
+| **Para las IAs** | El protocolo de coordinación (resumen de AGENTS.md) y los enlaces a `estado.json` / `estado.md`. | Texto fijo. |
 | **Metodología** | Cómo se calcula, privacidad y equipo. | Texto fijo + `roadmap.yml`. |
+
+La evolución del progreso publicado y el gráfico de actividad están en **Novedades**. Sin
+datos de ramas (`build --no-branches`) se muestra el resumen clásico en lugar de Hoy,
+Equipo y Tablero.
 
 Por eso conviene escribir **commits con cuerpo**: la primera línea es el título del cambio y
 el resto aparece en "Novedades" como explicación (los párrafos y las listas con `- ` se
@@ -146,6 +172,12 @@ Campos de una tarea:
 | `fecha` | Si está `hecho` | `AAAA-MM-DD`, el día en que se terminó. |
 | `commit` / `pr` | No | Solo en tareas `hecho`. Normalmente no hace falta (ver abajo). |
 | `nota` | No | Texto corto; útil en `en_curso` para decir qué falta. |
+| `responsable` | No | Persona de `proyecto.equipo` que lleva la tarea (cuenta en su porcentaje). |
+| `suplente` | No | Persona que puede cubrirla. Distinta del responsable. |
+| `depende` | No | Lista de ids de tareas que tienen que estar hechas antes: `[f2-llamacpp-servicio]`. Sin ciclos. |
+
+Cada persona de `proyecto.equipo` puede llevar `rama:` (su rama personal): la página la lee
+para mostrar su trabajo aunque no esté integrado.
 
 **Cada tarea va en una sola línea** empezando por `- {id: ...,`. El validador lo exige
 porque así el generador puede encontrar en el historial de git **el commit que pasó la
@@ -206,6 +238,8 @@ python -m http.server --bind 127.0.0.1 --directory ../site 8000
 ```
 
 `--offline` no consulta la API de GitHub (el bloque de la ISO dirá "No consultado").
+Las ramas se leen de tu copia local (`git fetch origin` antes para verlas al día). Para
+previsualizar cambios del plan que aún no están en main, añade `--plan-local`.
 Para verlo con datos reales, quita `--offline` y añade
 `--workflow build.yml --job "ISO pública"`; con un repositorio público no hace falta token.
 

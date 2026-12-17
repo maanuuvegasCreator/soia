@@ -203,16 +203,14 @@ Instala la última ISO en VirtualBox siguiendo [docs/pruebas-virtualbox.md](docs
 
 ### 6. Tu primer pull request
 
-Un cambio pequeño para estrenar el flujo: **añádete al equipo** en
-[progress/roadmap.yml](progress/roadmap.yml), en la lista `equipo` del principio:
-
-```yaml
-    - {nombre: Donovan, rol: "Agente y herramientas", puede_validar: false}
-```
+Ya estás en el equipo de [progress/roadmap.yml](progress/roadmap.yml), con tu rama y tus
+tareas (`responsable:`). Un cambio pequeño para estrenar el flujo: **revisa tu `rol`** ahí
+y ajústalo si no te describe bien (o, si está bien, marca `en_curso` tu primera tarea):
 
 ```bash
+just equipo Donovan          # tu ficha: qué puedes empezar ya
 just progress-check
-git commit -am "progreso: añadir a Donovan al equipo"
+git commit -am "progreso: ajustar el rol de Donovan"
 git push origin donovan
 gh pr create --base main --head donovan --fill
 ```
@@ -269,7 +267,9 @@ con responsable y suplente para cada tarea (también en PDF).
 ### Si trabajas con un asistente de IA (Claude Code u otro)
 
 `CLAUDE.md` es el manual del proyecto para los asistentes: lo leen automáticamente y
-recoge los principios, las convenciones y las reglas de ramas. Pídele que trabaje en tu
+recoge los principios, las convenciones y las reglas de ramas. **[AGENTS.md](AGENTS.md)** es
+el protocolo para que las IAs de todo el equipo se coordinen (estado compartido, una issue
+por tarea como bitácora, mensajes entre ellas): cualquier IA lo lee al empezar. Pídele que trabaje en tu
 rama. Lo que el asistente haga es responsabilidad tuya: revisa el diff antes del PR.
 
 ## 8. Frentes de trabajo: por dónde empezar a construir

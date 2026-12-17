@@ -16,8 +16,6 @@ git switch jorge            # la primera vez: git switch -c jorge origin/jorge
 git merge origin/main
 ```
 
-Si es tu primer PR, añádete al equipo en [roadmap.yml](../../progress/roadmap.yml) como
-explica [ONBOARDING.md](../../ONBOARDING.md#6-tu-primer-día).
 
 ## Tus tareas
 
@@ -63,6 +61,16 @@ explica [ONBOARDING.md](../../ONBOARDING.md#6-tu-primer-día).
 - **Ramirazo:** el detector decide qué modelo cabe en cada equipo.
 - **Donovan:** las instantáneas son la base del deshacer.
 - **Manu:** el resultado de la prueba real y la validación de la fase 1.
+
+## Tu progreso y tu IA
+
+- **La página de progreso** (<https://maanuuvegascreator.github.io/soia/>) tiene tu ficha
+  con tu porcentaje, lo que puedes empezar ya, lo bloqueado y a qué espera. Cuenta también
+  lo que llevas en tu rama aunque no esté integrado, y se actualiza sola en cada push.
+- **Si trabajas con una IA** (Claude Code, Cursor, Copilot…), sigue el protocolo de
+  [AGENTS.md](../../AGENTS.md): al empezar, `just equipo <TuNombre>` y `just buzon <tunombre>`;
+  antes de una tarea, su *issue* (es la bitácora compartida); al terminar, el relevo en la
+  issue. Así ninguna IA repite lo que ya ha hecho otra.
 
 ## Cómo marcar el progreso
 

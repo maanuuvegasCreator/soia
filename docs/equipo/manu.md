@@ -71,6 +71,16 @@ frescos: son lo que leerá el resto del equipo el primer día.
 - **Jorge:** es tu suplente en todo y el otro que valida y promociona.
 - **Todos:** te traen sus propuestas de decisión.
 
+## Tu progreso y tu IA
+
+- **La página de progreso** (<https://maanuuvegascreator.github.io/soia/>) tiene tu ficha
+  con tu porcentaje, lo que puedes empezar ya, lo bloqueado y a qué espera. Cuenta también
+  lo que llevas en tu rama aunque no esté integrado, y se actualiza sola en cada push.
+- **Si trabajas con una IA** (Claude Code, Cursor, Copilot…), sigue el protocolo de
+  [AGENTS.md](../../AGENTS.md): al empezar, `just equipo <TuNombre>` y `just buzon <tunombre>`;
+  antes de una tarea, su *issue* (es la bitácora compartida); al terminar, el relevo en la
+  issue. Así ninguna IA repite lo que ya ha hecho otra.
+
 ## Cómo marcar el progreso
 
 Al terminar una tarea, ponla en `estado: hecho` con `fecha` en
