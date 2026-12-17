@@ -82,9 +82,9 @@ check() {
     check "Inicio de sesión (Plasma Login Manager) con fondo SOIA" 'test -f /usr/lib/systemd/system/plasmalogin.service && grep -qx "Image=file:///usr/share/wallpapers/SOIA/" /usr/lib/plasmalogin/plasmalogin.conf.d/50-soia.conf'
 
     echo "== IA local (motor llama.cpp, sin red)"
-    check "llama-server instalado y ejecutable" '/usr/lib/soia/llama/bin/llama-server --version'
-    check "llama-server sin bibliotecas que falten" '! ldd /usr/lib/soia/llama/bin/llama-server /usr/lib/soia/llama/lib/*.so | grep -q "not found"'
-    check "llama-server sin OpenSSL (no puede descargar nada)" '! ldd /usr/lib/soia/llama/bin/llama-server /usr/lib/soia/llama/lib/*.so | grep -q libssl'
+    check "llama-server instalado y ejecutable" '/usr/libexec/soia/llama-server --version'
+    check "llama-server sin bibliotecas que falten" '! ldd /usr/libexec/soia/llama-server /usr/lib/soia/llama/lib/*.so | grep -q "not found"'
+    check "llama-server sin OpenSSL (no puede descargar nada)" '! ldd /usr/libexec/soia/llama-server /usr/lib/soia/llama/lib/*.so | grep -q libssl'
     check "Backend Vulkan presente" 'ls /usr/lib/soia/llama/lib/libggml-vulkan*.so'
     check "Servicio de IA: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-llama.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict ProtectHome=yes NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
     check "Servicio de IA: solo socket Unix y sin interfaz web" 'u=/usr/lib/systemd/system/soia-ia-llama.service; grep -q -- "--host /run/soia-ia/llama.sock" "$u" && grep -q -- "--no-webui" "$u"'

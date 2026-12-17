@@ -8,16 +8,21 @@ set -euxo pipefail
 # Bibliotecas de ejecución: cargador de Vulkan (aceleración con GPU) y OpenMP (CPU).
 rpm -q vulkan-loader libgomp || dnf5 install -y vulkan-loader libgomp
 
-install -d /usr/lib/soia
+# Bibliotecas y backends en /usr/lib/soia/llama/lib. El ejecutable va en /usr/libexec/soia:
+# ahí SELinux lo etiqueta como bin_t y el servicio pasa al dominio de servicios
+# (unconfined_service_t). Desde /usr/lib (lib_t) se quedaba en init_t, que no puede mapear
+# el modelo de /var/lib («denied { map }», comprobado en VM el 17/12/2026).
+install -d /usr/lib/soia /usr/libexec/soia
 cp -a /ctx/llama /usr/lib/soia/llama
-chmod 0755 /usr/lib/soia/llama/bin/llama-server
+install -m 0755 /usr/lib/soia/llama/bin/llama-server /usr/libexec/soia/llama-server
+rm -rf /usr/lib/soia/llama/bin
 
 # Todas las bibliotecas que necesita están en la imagen (también los backends dinámicos).
-if ldd /usr/lib/soia/llama/bin/llama-server /usr/lib/soia/llama/lib/*.so | grep "not found"; then
+if ldd /usr/libexec/soia/llama-server /usr/lib/soia/llama/lib/*.so | grep "not found"; then
     echo "ERROR: a llama.cpp le faltan bibliotecas en la imagen." >&2
     exit 1
 fi
-/usr/lib/soia/llama/bin/llama-server --version
+/usr/libexec/soia/llama-server --version
 
 # Dónde vive el modelo elegido (lo rellena el descargador; vacío hasta entonces).
 install -d -m 0755 /usr/lib/tmpfiles.d
