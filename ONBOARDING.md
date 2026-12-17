@@ -110,9 +110,9 @@ El proyecto avanza por fases. La fuente única de verdad es
 |---|---|---|
 | **0 · Cimientos** | Repositorio, CI, imagen mínima, documentación | Hecha (salvo cerrar la organización de ramas) |
 | **1 · ISO base SOIA** | Imagen firmada, sin conexiones sin documentar, en español, instalable | **Casi cerrada**: probada en VM (17/12/2026); solo falta la prueba en hardware real (Jorge) |
-| **2 · IA local** | llama.cpp como servicio sin red, modelo elegido según el hardware, app de chat | Sin empezar |
-| **3 · Agente de solo lectura** | El asistente consulta el equipo con herramientas de solo lectura | Sin empezar |
-| **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | Sin empezar |
+| **2 · IA local** | llama.cpp como servicio sin red, modelo elegido según el hardware, app de chat | **En curso**: motor sin red, selector y descargador firmados, probados en VM con Qwen3-4B; falta probar la app en el escritorio y la prueba sin internet |
+| **3 · Agente de solo lectura** | El asistente consulta el equipo con herramientas de solo lectura | **Hecha** (17/12/2026): «¿por qué va lento?», disco y hardware funcionan en VM con el modelo real |
+| **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | **En curso**: propuesta → confirmar → deshacer, historial, memoria e interruptor escritos y probados en parte; faltan Flatpak y el punto de restauración del sistema |
 | **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | Sin empezar |
 | **6 · Extras** | Voz, búsqueda semántica, automatizaciones | Sin empezar |
 | **7 · Beta pública** | Web, documentación para usuarios, primeros 100 usuarios | Sin empezar |
@@ -139,8 +139,9 @@ Informes de las pruebas en [docs/pruebas/](docs/pruebas/) (el último:
 | `image/tests/smoke.sh` | Prueba de humo de la imagen | Cada vez que cambies la imagen: añade su comprobación |
 | `image/installer/` | Contenedor instalador de la ISO pública (Anaconda + marca SOIA) | Al tocar la instalación |
 | `image/disk_config/` | `vm.toml` (disco de pruebas; la ISO pública sale de `image/installer/`) | Raramente |
-| `core/` | El agente (Python). **Vacío: empieza en la fase 3** | Frente "agente" |
-| `tools/` | Catálogo de herramientas. **Vacío: empieza en la fase 3** | Frente "agente" |
+| `core/` | El agente (Python, solo biblioteca estándar): catálogo, daemon, ejecutor, historial y memoria | Frente "agente" |
+| `tools/` | Catálogo de herramientas (`manifest.toml` + `tool.py` + pruebas) | Frente "agente" |
+| `apps/asistente/` | App de chat (Qt 6 + Kirigami, atajo Meta+I) | Frente "interfaz" |
 | `progress/` | `roadmap.yml` y el generador de la página de progreso | Al terminar cualquier tarea |
 | `docs/` | Arquitectura, ramas, firma, conexiones, apps, guías de prueba | Siempre que cambie algo que haya que explicar |
 | `.github/workflows/` | CI: construir, probar, publicar, página de progreso | Solo si tocas el CI |
@@ -300,9 +301,9 @@ Poner el modelo a funcionar dentro del sistema, sin red.
 | `f2-selector-modelo` | Niveles de modelo Qwen (GGUF) según el hardware. Aceleración Vulkan como primera opción. |
 | `f2-carga-bajo-demanda` | Que el modelo no ocupe memoria cuando no se usa. |
 
-**Decisiones abiertas antes de programar:** ¿los modelos van dentro de la imagen o como
-artefacto aparte firmado? ¿llama.cpp sale del paquete de Fedora o hay que compilarlo?
-Cualquier descarga de modelos la hace el sistema de paquetes o un descargador verificado,
+**Decisiones tomadas:** llama.cpp se compila en la imagen (decisión 34) y los modelos van
+como artefacto firmado aparte en GHCR (decisión 35); se cargan bajo demanda por socket
+(decisión 39). Cualquier descarga de modelos la hace el sistema de paquetes o un descargador verificado,
 **nunca el agente** (principio 2).
 **Se toca:** un script nuevo `image/build_files/NN-ia.sh`, servicios en
 `image/system_files/usr/lib/systemd/system/`, la prueba de humo y `docs/arquitectura.md`.
@@ -326,11 +327,12 @@ con una herramienta de ejemplo y su prueba.
 
 ### Frentes siguientes
 
-- **Agente con acciones (fase 4):** motor de permisos, ciclo plan → confirmar → apply →
-  undo, instantánea antes de cada cambio, historial visible, interruptor para apagar la
-  IA. Depende del frente C.
-- **Interfaz (app de chat, plasmoide o KRunner):** pendiente de decidir la tecnología.
-  Depende de los frentes B y C.
+- **Agente con acciones (fase 4):** ya hay motor de permisos (decisión 40), ciclo
+  propuesta → confirmar → deshacer, historial, memoria de preferencias e interruptor
+  `soia-ia apagar|encender` (decisión 41). Faltan las acciones de nivel sistema (Flatpak,
+  punto de restauración). Ver [tools/README.md](tools/README.md).
+- **Interfaz:** decidida (decisión 36): app Kirigami en `apps/asistente/`, atajo Meta+I.
+  Ver [apps/asistente/README.md](apps/asistente/README.md).
 - **Optimización de hardware (fase 5):** perfiles, zram, drivers de GPU, modos juego y
   batería. Depende del detector de hardware del frente B.
 
