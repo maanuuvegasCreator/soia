@@ -43,7 +43,7 @@ fases:
       - {id: f0-ramas, titulo: "Ramas por persona y rama produccion que publica (reglas, CI y guía)", estado: hecho, fecha: 2026-12-17, pr: 1, nota: "Primera promoción (PR #2): produccion publicó y firmó la imagen, generó las ISO y el disco de pruebas y la página. Reconstrucción diaria probada a mano: reconstruye produccion sin ISO."}
       - {id: f0-onboarding, titulo: "Guía de incorporación al equipo (ONBOARDING.md)", estado: hecho, fecha: 2026-12-16}
       - {id: f0-seguridad-repo, titulo: "Seguridad del repositorio y de la página (secretos, reglas de main, workflows externos)", estado: hecho, fecha: 2026-12-16}
-      - {id: f0-pagina-equipo, titulo: "Página de progreso por persona con el trabajo de todas las ramas (Agente de progreso)", estado: en_curso, nota: "Generada y probada en local (85 pruebas); falta verla publicada tras promocionar a produccion.", responsable: Manu, suplente: Jorge}
+      - {id: f0-pagina-equipo, titulo: "Página de progreso por persona con el trabajo de todas las ramas (Agente de progreso)", estado: hecho, fecha: 2026-12-17, pr: 44, nota: "Publicada en GitHub Pages tras la promoción #44: lee las 7 ramas y publica estado.json.", responsable: Manu, suplente: Jorge}
       - {id: f0-coordinacion-ias, titulo: "Coordinación entre las IAs del equipo: AGENTS.md, just equipo, estado.json e issues como bitácora", estado: hecho, fecha: 2026-12-17, nota: "Issues #6-#42 con etiquetas persona y para; just equipo probado con todas las ramas.", responsable: Manu, suplente: Jorge}
 
   - id: f1
