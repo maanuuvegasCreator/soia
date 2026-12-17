@@ -1,0 +1,21 @@
+[Unit]
+Description=SOIA: descargar el modelo de IA que cabe en este equipo (firmado)
+Documentation=file:///usr/share/doc/soia/conexiones.md
+Wants=network-online.target
+After=network-online.target
+# Reintentos ilimitados (cada 15 min) mientras no haya conexión, como la preinstalación.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# Con conexión, no descargar en redes medidas (Metered 2 o 4 = «no»). Sin conexión
+# (State < 70) se deja pasar y ExecStartPre falla a propósito para reintentar en 15 min.
+ExecCondition=/bin/bash -c 'nm() { busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager "$$1" | cut -c 3-; }; [[ "$(nm State)" -lt 70 || "$(nm Metered)" == @(2|4) ]]'
+ExecStartPre=/bin/bash -c '[[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager State | cut -c 3-)" -ge 70 ]]'
+ExecStart=/usr/libexec/soia/soia-modelos
+Restart=on-failure
+RestartSec=15min
+# Un modelo grande puede tardar en bajar con una conexión lenta.
+TimeoutStartSec=6h
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,10 @@
+nombre = "disk_usage"
+descripcion = "Dice cuánto espacio libre queda en cada disco y, si se indica una carpeta de la carpeta personal, qué subcarpetas ocupan más. Úsala cuando falta espacio o el disco está lleno."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
+
+[argumentos.carpeta]
+tipo = "texto"
+descripcion = "Carpeta dentro de la carpeta personal a analizar (p. ej. «Descargas»). Si no se indica, solo se mide el espacio libre."
+max_longitud = 200

@@ -8,22 +8,36 @@ set -euxo pipefail
 # Bibliotecas de ejecución: cargador de Vulkan (aceleración con GPU) y OpenMP (CPU).
 rpm -q vulkan-loader libgomp || dnf5 install -y vulkan-loader libgomp
 
-install -d /usr/lib/soia
+# Bibliotecas y backends en /usr/lib/soia/llama/lib. El ejecutable va en /usr/libexec/soia:
+# ahí SELinux lo etiqueta como bin_t y el servicio pasa al dominio de servicios
+# (unconfined_service_t). Desde /usr/lib (lib_t) se quedaba en init_t, que no puede mapear
+# el modelo de /var/lib («denied { map }», comprobado en VM el 17/12/2026).
+install -d /usr/lib/soia /usr/libexec/soia
 cp -a /ctx/llama /usr/lib/soia/llama
-chmod 0755 /usr/lib/soia/llama/bin/llama-server
+install -m 0755 /usr/lib/soia/llama/bin/llama-server /usr/libexec/soia/llama-server
+rm -rf /usr/lib/soia/llama/bin
 
 # Todas las bibliotecas que necesita están en la imagen (también los backends dinámicos).
-if ldd /usr/lib/soia/llama/bin/llama-server /usr/lib/soia/llama/lib/*.so | grep "not found"; then
+if ldd /usr/libexec/soia/llama-server /usr/lib/soia/llama/lib/*.so | grep "not found"; then
     echo "ERROR: a llama.cpp le faltan bibliotecas en la imagen." >&2
     exit 1
 fi
-/usr/lib/soia/llama/bin/llama-server --version
+/usr/libexec/soia/llama-server --version
 
 # Dónde vive el modelo elegido (lo rellena el descargador; vacío hasta entonces).
 install -d -m 0755 /usr/lib/tmpfiles.d
 printf 'd /var/lib/soia/modelos 0755 root root -\n' > /usr/lib/tmpfiles.d/soia-ia.conf
 
-systemctl enable soia-ia-llama.service
+# Carga bajo demanda (f2-carga-bajo-demanda, decisión 39): con el sistema solo se abre el
+# socket; el motor arranca con la primera petición y se para tras 10 minutos sin uso.
+# El puente es systemd-socket-proxyd copiado a /usr/libexec/soia por lo mismo que el motor:
+# desde su ruta original, con NoNewPrivileges se queda en init_t y SELinux le impide
+# conectar con el socket del motor (sin aviso: es un «dontaudit»; comprobado en VM).
+install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia-proxyd
+
+chmod 0755 /usr/libexec/soia/soia-modelos
+command -v skopeo jq curl
+systemctl enable soia-ia-llama.socket soia-modelos.timer
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
 

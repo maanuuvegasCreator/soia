@@ -33,6 +33,8 @@ proceso  DiscoverNotifie                    # DiscoverNotifier (truncado)
 red      flatpak-add-fedora-repos.service   # versión de ublue: añade Flathub
 red      soia-flatpak-preinstall.timer      # aplicaciones que vienen con el sistema
 red      soia-flatpak-preinstall.service
+red      soia-modelos.timer                 # modelo de IA del equipo (solo si falta)
+red      soia-modelos.service
 
 # --- Red básica ----------------------------------------------------------------------
 red      NetworkManager.service
@@ -83,3 +85,5 @@ local    fedora-atomic-desktop-appstream-cache-refresh.service  # comprobado en 
 local    plasma-setup.service
 local    soia-agente.service                # sin red: PrivateNetwork=yes, solo AF_UNIX (servicio de usuario)
 local    soia-ia-llama.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
+local    soia-ia-llama.socket               # socket Unix /run/soia-ia/llama.sock (nunca TCP); arranca el motor bajo demanda
+local    soia-ia-proxy.service              # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX

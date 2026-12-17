@@ -1,0 +1,2 @@
+# Mismas reglas de ruff que el agente (core/pyproject.toml).
+extend = "../core/pyproject.toml"
