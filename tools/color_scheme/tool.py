@@ -1,0 +1,70 @@
+"""color_scheme: modo claro u oscuro del escritorio (f4-herramienta-apariencia).
+
+Nivel `usuario`: cambia solo la configuración de la persona (~/.config/kdeglobals) con la
+herramienta oficial de KDE, `plasma-apply-colorscheme`, llamada con una lista de argumentos
+fija (nunca un shell). La instantánea es el esquema actual; deshacer lo vuelve a poner.
+"""
+
+from __future__ import annotations
+
+import configparser
+import os
+import re
+import subprocess
+from collections.abc import Mapping
+from pathlib import Path
+
+from soia_core.tool import Outcome, Plan
+
+SCHEMES = {"claro": "BreezeLight", "oscuro": "BreezeDark"}
+DEFAULT_SCHEME = "BreezeLight"  # lo que usa KDE si kdeglobals no dice nada
+APPLY = "/usr/bin/plasma-apply-colorscheme"
+SCHEME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$")  # nunca empieza por «-»
+
+
+def kdeglobals() -> Path:
+    config = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(config) / "kdeglobals"
+
+
+def current_scheme() -> str:
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.optionxform = str  # type: ignore[assignment,method-assign]
+    try:
+        parser.read(kdeglobals(), encoding="utf-8")
+    except (configparser.Error, UnicodeDecodeError):
+        return DEFAULT_SCHEME
+    name = parser.get("General", "ColorScheme", fallback=DEFAULT_SCHEME).strip()
+    return name if SCHEME_NAME.match(name) else DEFAULT_SCHEME
+
+
+def apply_scheme(name: str) -> None:
+    if not SCHEME_NAME.match(name):
+        raise ValueError(f"nombre de esquema de colores no válido: {name!r}")
+    subprocess.run([APPLY, name], check=True, capture_output=True, timeout=30)
+
+
+def plan(args: Mapping[str, object]) -> Plan:
+    mode = str(args["modo"])
+    target = SCHEMES[mode]
+    before = current_scheme()
+    return Plan(
+        summary=f"Poner el escritorio en modo {mode}.",
+        changes=(f"Esquema de colores: {before} → {target}",),
+        undo_data={"esquema": before},
+    )
+
+
+def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
+    mode = str(args["modo"])
+    target = SCHEMES[mode]
+    if current_scheme() == target:
+        return Outcome(result={"modo": mode, "ya_estaba": True})
+    apply_scheme(target)
+    return Outcome(result={"modo": mode, "esquema": target})
+
+
+def undo(undo_data: Mapping[str, object]) -> None:
+    before = str(undo_data["esquema"])
+    if current_scheme() != before:
+        apply_scheme(before)
