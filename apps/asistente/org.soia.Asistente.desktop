@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Asistente SOIA
+GenericName=Asistente de IA local
+Comment=Pregunta sobre tu equipo a la IA local; nada de lo que escribes sale de él
+Exec=soia-asistente
+Icon=dialog-messages
+Terminal=false
+Categories=Qt;KDE;Utility;
+Keywords=IA;asistente;chat;ayuda;soia;
+StartupNotify=true
+X-KDE-Shortcuts=Meta+I

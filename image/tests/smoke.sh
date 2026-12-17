@@ -104,6 +104,11 @@ check() {
     check "Agente: servicio de usuario sin red" 'u=/usr/lib/systemd/user/soia-agente.service; grep -qx PrivateNetwork=yes "$u" && grep -qx RestrictAddressFamilies=AF_UNIX "$u"'
     check "Agente: habilitado para todos los usuarios" '[ "$(systemctl --global is-enabled soia-agente.service 2>/dev/null)" = enabled ]'
 
+    echo "== Asistente (app de chat)"
+    check "Asistente instalado y su interfaz carga" 'QT_QPA_PLATFORM=offscreen soia-asistente --comprobar'
+    check "Asistente en el menú y con atajo Meta+I" 'grep -qx "Exec=soia-asistente" /usr/share/applications/org.soia.Asistente.desktop && grep -qx "X-KDE-Shortcuts=Meta+I" /usr/share/kglobalaccel/org.soia.Asistente.desktop'
+    check "Asistente: sin bibliotecas que falten" '! ldd /usr/bin/soia-asistente | grep -q "not found"'
+
     echo "== Aplicaciones"
     check "Flatpak entiende preinstall (≥ 1.18)" 'flatpak preinstall --help >/dev/null'
     check "preinstall.d: Firefox, LibreOffice y VLC (stable)" 'f=/usr/share/flatpak/preinstall.d/soia.preinstall; for a in org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC; do grep -qx "\[Flatpak Preinstall $a\]" "$f" || exit 1; done; [ "$(grep -cx "Branch=stable" "$f")" = 3 ]'
