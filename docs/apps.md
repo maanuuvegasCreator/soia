@@ -106,8 +106,8 @@ con el texto "Firefox envía datos de diagnóstico e interacción a Mozilla" y, 
 datos de diagnóstico", la casilla de envío aparece **marcada**. Es solo la interfaz: con
 `DisableTelemetry` no se envía nada (ver arriba), pero el mensaje confunde. La política
 `SkipTermsOfUse` quitaría el aviso, a cambio de que S.O.I.A. **declare aceptar las
-condiciones de Mozilla en nombre de cada usuario**. Es una decisión legal pendiente (Manu);
-mientras tanto no se usa.
+condiciones de Mozilla en nombre de cada usuario**. **Decisión 37:** no se usa; el aviso se
+mantiene y se explica aquí.
 
 ### LibreOffice
 

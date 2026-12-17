@@ -1,0 +1,17 @@
+nombre = "echo_text"
+descripcion = "Devuelve el texto que recibe (herramienta de ejemplo, solo lectura)."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
+
+[argumentos.texto]
+tipo = "texto"
+descripcion = "Texto que se devuelve."
+obligatorio = true
+max_longitud = 100
+
+[argumentos.veces]
+tipo = "entero"
+descripcion = "Cuántas veces repetirlo."
+minimo = 1
+maximo = 3

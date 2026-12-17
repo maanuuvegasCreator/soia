@@ -34,9 +34,8 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) y [tools/README.md](../../tools/README.
 
 ### Detalle
 
-- **Lo primero, la decisión de la interfaz:** propón en
-  [arquitectura.md](../arquitectura.md) si el chat es una aplicación Qt/QML, un plasmoide o
-  KRunner (o una combinación), y por qué. Lo decide Manu.
+- **Interfaz decidida (decisión 36):** una aplicación KDE nativa (Kirigami/QML) que se abre
+  con un atajo de teclado y desde el menú; más adelante, integración con KRunner.
 - **`f2-app-chat`:**
   - Puedes empezar ya contra un `llama-server` local. Cuando estén listos, la app pasa a
     hablar con el servicio de Ramirazo y con el agente de Donovan.

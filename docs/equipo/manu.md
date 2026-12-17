@@ -31,14 +31,16 @@ frescos: son lo que leerá el resto del equipo el primer día.
 | 5 | `f7-comunidad` | Canal de comunidad | Existe, con normas y enlazado desde la web | Jorge |
 | 6 | `f7-primeros-usuarios` | Primeros 100 usuarios | 100 instalaciones reales con un canal para que nos cuenten fallos (sin telemetría) | Jorge |
 
-### Decisiones que tienes que tomar (los responsables te las proponen en un PR)
+### Decisiones
+
+**Tomadas el 17/12/2026:** aviso de Firefox (decisión 37: se mantiene), llama.cpp compilado
+con Vulkan (34), modelos como artefactos firmados aparte (35) e interfaz Kirigami con atajo
+(36).
+
+**Pendientes** (los responsables te las proponen en un PR):
 
 | Decisión | Quién la propone | Cuándo hace falta |
 |---|---|---|
-| Aviso de primer inicio de Firefox: activar `SkipTermsOfUse` o no ([informe](../pruebas/2026-12-17-cierre-fase1.md), sección 4) | Tú (ya está analizada) | Antes de la próxima promoción |
-| ¿Los modelos van dentro de la imagen o como artefacto aparte firmado? | Ramirazo | Antes de `f2-descargador-modelos` |
-| ¿llama.cpp del paquete de Fedora o compilado por nosotros? | Ramirazo | Al empezar `f2-llamacpp-servicio` |
-| Tecnología de la interfaz: aplicación Qt/QML, plasmoide o KRunner | Alejandro | Antes de `f2-app-chat` |
 | Niveles de permiso de las herramientas y formato del catálogo | Donovan | Antes de `f3-formato-herramientas` |
 | Cómo se hacen las instantáneas antes de cada cambio | Jorge | Antes de `f4-snapshot` |
 

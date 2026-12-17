@@ -1,0 +1,16 @@
+nombre = "set_greeting"
+descripcion = "Cambia el saludo guardado en un archivo de configuración (ejemplo reversible)."
+permiso = "usuario"
+reversible = true
+deshacer = "Se restaura el saludo anterior."
+
+[argumentos.saludo]
+tipo = "texto"
+descripcion = "El saludo nuevo."
+obligatorio = true
+opciones = ["Hola", "Buenas", "Qué tal"]
+
+[argumentos.archivo]
+tipo = "texto"
+descripcion = "Archivo de configuración (solo en las pruebas)."
+obligatorio = true
