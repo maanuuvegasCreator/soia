@@ -112,9 +112,9 @@ fases:
     peso: 20
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
-      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f4-motor-permisos, f4-snapshot]}
-      - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: pendiente, responsable: Jorge, suplente: Donovan}
+      - {id: f4-motor-permisos, titulo: "Motor de permisos", estado: en_curso, nota: "La lleva la IA de Manu: core/soia_core/executor.py (decisión 40), con pruebas. Falta probarlo en VM con una herramienta real.", responsable: Donovan, suplente: Alejandro, depende: [f3-daemon-agente]}
+      - {id: f4-plan-apply-undo, titulo: "Ciclo plan / apply / undo", estado: en_curso, nota: "La lleva la IA de Manu: confirmar, cancelar y deshacer por el protocolo del agente, con pruebas. Falta la interfaz y probarlo en VM.", responsable: Donovan, suplente: Alejandro, depende: [f4-motor-permisos, f4-snapshot]}
+      - {id: f4-snapshot, titulo: "Instantánea antes de cada cambio", estado: en_curso, nota: "La lleva la IA de Manu. Hecho para cambios de usuario (Plan.undo_data, guardado antes de apply). Falta el punto de restauración para el nivel sistema.", responsable: Jorge, suplente: Donovan}
       - {id: f4-historial, titulo: "Historial de acciones visible", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo, f2-app-chat]}
       - {id: f4-herramienta-apariencia, titulo: "Herramienta de apariencia", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
       - {id: f4-herramienta-energia, titulo: "Herramienta de energía", estado: pendiente, responsable: Alejandro, suplente: Jorge, depende: [f4-plan-apply-undo]}

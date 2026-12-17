@@ -3,14 +3,18 @@
 Cada `tool.py` del catálogo define tres funciones:
 
     def plan(args: Mapping[str, object]) -> Plan
-        Qué va a hacer, SIN efectos: es lo que se enseña al usuario para confirmar.
+        Qué va a hacer, SIN efectos: es lo que se enseña al usuario para confirmar. Si la
+        herramienta cambia algo, `Plan.undo_data` es la instantánea del estado actual
+        (lo que hace falta para volver atrás), leída sin tocar nada.
     def apply(args: Mapping[str, object], plan: Plan) -> Outcome
         Lo hace. Devuelve el resultado y, si cambia algo, los datos para deshacerlo.
     def undo(undo_data: Mapping[str, object]) -> None
         Deshace un `apply` con los datos que devolvió.
 
-Los datos para deshacer se guardan ANTES de actuar (principio 4): `apply` debe leer el estado
-anterior y devolverlo en `Outcome.undo_data`; el ejecutor (fase 4) lo persiste en el historial.
+Los datos para deshacer se guardan ANTES de actuar (principio 4): el ejecutor
+(`executor.py`) calcula el plan justo antes de actuar y anota su `undo_data` en el historial;
+después llama a `apply`. Si `apply` necesita añadir algo que solo sabe al actuar, lo devuelve
+en `Outcome.undo_data`, que sustituye a la instantánea.
 """
 
 from __future__ import annotations
@@ -30,6 +34,8 @@ class Plan:
 
     summary: str
     changes: tuple[str, ...] = ()
+    # Instantánea del estado anterior, para deshacer (f4-snapshot). Sin efectos al leerla.
+    undo_data: dict[str, object] | None = None
 
 
 @dataclass(frozen=True)
@@ -88,13 +94,20 @@ def load_tool_module(manifest: Manifest, path: Path) -> Tool:
     )
 
 
-def check_outcome(tool: Tool, outcome: object) -> Outcome:
+def check_outcome(tool: Tool, outcome: object, plan: Plan | None = None) -> Outcome:
     """Comprueba que `apply` cumple el contrato: si cambia algo, sabe deshacerlo."""
     if not isinstance(outcome, Outcome):
         raise ToolError(f"{tool.name}: apply() debe devolver un Outcome.")
     changes_system = tool.manifest.permission.needs_confirmation
-    if changes_system and tool.manifest.reversible and outcome.undo_data is None:
+    snapshot = plan.undo_data if plan is not None else None
+    if (
+        changes_system
+        and tool.manifest.reversible
+        and outcome.undo_data is None
+        and snapshot is None
+    ):
         raise ToolError(
-            f"{tool.name}: es reversible y cambia algo, así que apply() debe devolver undo_data."
+            f"{tool.name}: es reversible y cambia algo, así que plan() o apply() deben dar "
+            "undo_data."
         )
     return outcome

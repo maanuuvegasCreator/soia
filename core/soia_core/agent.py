@@ -5,9 +5,9 @@
 2. La respuesta se lee como datos y se valida (`parse_call`). Si no es válida, se le dice al
    modelo qué falla y se reintenta; nunca se ejecuta nada que no sea una llamada válida.
 3. Herramientas `leer`: se ejecutan y su resultado vuelve al modelo para que responda.
-   Herramientas que cambian algo (`usuario`, `sistema`): NO se ejecutan aquí; se devuelven
-   como acción pendiente de confirmar, con su plan. Las ejecutará el ejecutor de la fase 4
-   (f4-motor-permisos, f4-plan-apply-undo) tras la confirmación del usuario.
+   Herramientas que cambian algo (`usuario`, `sistema`): NO se ejecutan aquí; quedan como
+   propuesta en el ejecutor (`executor.py`, motor de permisos) y se devuelven como acción
+   pendiente, con su plan y un id. Solo se ejecutan si el usuario la confirma por el socket.
 """
 
 from __future__ import annotations
@@ -16,6 +16,8 @@ import json
 from dataclasses import dataclass
 
 from .catalog import Call, CallError, Catalog, parse_call, response_schema
+from .executor import Executor
+from .history import History
 from .llm import ChatModel, LlmError
 from .manifest import Permission
 from .tool import ToolError
@@ -48,6 +50,7 @@ class Action:
 class Pending:
     """Una acción que cambia algo y espera la confirmación del usuario."""
 
+    id: str
     tool: str
     arguments: dict[str, object]
     summary: str
@@ -75,6 +78,7 @@ class Reply:
                 None
                 if self.pending is None
                 else {
+                    "id": self.pending.id,
                     "herramienta": self.pending.tool,
                     "argumentos": self.pending.arguments,
                     "resumen": self.pending.summary,
@@ -106,9 +110,12 @@ def tools_description(catalog: Catalog) -> str:
 
 
 class Agent:
-    def __init__(self, catalog: Catalog, model: ChatModel) -> None:
+    def __init__(
+        self, catalog: Catalog, model: ChatModel, executor: Executor | None = None
+    ) -> None:
         self.catalog = catalog
         self.model = model
+        self.executor = executor or Executor(catalog, History())
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
 
@@ -148,7 +155,17 @@ class Agent:
             if call.tool is None:
                 return Reply(call.text or "", tuple(actions))
             if call.tool.manifest.permission is not Permission.READ:
-                return Reply(self._pending_text(call), tuple(actions), self._pending(call))
+                try:
+                    pending = self._propose(call)
+                except (ToolError, OSError, ValueError) as exc:
+                    return Reply(
+                        "No puedo preparar ese cambio ahora mismo.", tuple(actions), error=str(exc)
+                    )
+                return Reply(
+                    f"Para hacerlo necesito que lo confirmes: {pending.summary}",
+                    tuple(actions),
+                    pending,
+                )
             if len(actions) >= MAX_STEPS:
                 return Reply("He hecho demasiadas consultas seguidas; para aquí.", tuple(actions))
             try:
@@ -174,12 +191,13 @@ class Agent:
             ]
         return Reply("No he podido terminar la respuesta.", tuple(actions))
 
-    @staticmethod
-    def _pending(call: Call) -> Pending:
+    def _propose(self, call: Call) -> Pending:
         assert call.tool is not None
         plan = call.tool.plan(call.arguments)
+        proposal = self.executor.propose(call, plan)
         manifest = call.tool.manifest
         return Pending(
+            id=proposal.id,
             tool=manifest.name,
             arguments=call.arguments,
             summary=plan.summary,
@@ -188,9 +206,3 @@ class Agent:
             undo_text=manifest.undo_text,
             warning=manifest.warning,
         )
-
-    @staticmethod
-    def _pending_text(call: Call) -> str:
-        assert call.tool is not None
-        plan = call.tool.plan(call.arguments)
-        return f"Para hacerlo necesito que lo confirmes: {plan.summary}"

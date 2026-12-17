@@ -43,17 +43,24 @@ from soia_core.tool import Outcome, Plan
 
 
 def plan(args: Mapping[str, object]) -> Plan:
-    """Qué va a hacer, SIN efectos. Es lo que se enseña para confirmar."""
-    return Plan(summary="Cambiar el tema a oscuro.", changes=("Tema: Breeze oscuro",))
+    """Qué va a hacer, SIN efectos. Es lo que se enseña para confirmar.
+
+    Si cambia algo, undo_data es la instantánea del estado actual (leída sin tocar nada):
+    el ejecutor la guarda en el historial ANTES de llamar a apply()."""
+    return Plan(
+        summary="Cambiar el tema a oscuro.",
+        changes=("Tema: Breeze oscuro",),
+        undo_data={"tema_anterior": ...},
+    )
 
 
 def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
-    """Lo hace. Si cambia algo, guarda ANTES el estado anterior y lo devuelve."""
-    return Outcome(result={...}, undo_data={...})
+    """Lo hace. Si solo al actuar sabe algo más para deshacer, lo devuelve en undo_data."""
+    return Outcome(result={...})
 
 
 def undo(undo_data: Mapping[str, object]) -> None:
-    """Deshace un apply() con los datos que devolvió."""
+    """Vuelve al estado de la instantánea."""
 ```
 
 Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
@@ -67,12 +74,24 @@ Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 | `usuario` | Cambia la configuración del usuario (tema, fondo…) | Sí | Guarda lo necesario para deshacer |
 | `sistema` | Cambia el sistema (instalar un Flatpak, energía…) | Sí, explícita | Punto de restauración |
 
-- Todo lo que cambia algo debe ser **reversible** (`undo_data` en `apply()`); el agente lo
-  comprueba. Lo irreversible solo se admite con permiso `sistema` y un `aviso` de qué se
+- Todo lo que cambia algo debe ser **reversible** (`undo_data` en `plan()` o en `apply()`);
+  el ejecutor lo comprueba. Lo irreversible solo se admite con permiso `sistema` y un `aviso` de qué se
   pierde, que se enseña siempre antes de confirmar.
 - Lo que el modelo contesta se lee como **datos** (JSON) y se valida contra el manifiesto:
   argumentos desconocidos, tipos o valores fuera de rango, herramientas que no existen…
   se rechazan sin ejecutar nada.
+
+## Cómo se ejecuta un cambio (fase 4)
+
+1. El modelo propone la herramienta; el agente **no** la ejecuta: la deja como propuesta en
+   el ejecutor (`core/soia_core/executor.py`) y la interfaz enseña el plan.
+2. Solo si el usuario la confirma (por el socket del agente, que el modelo no puede usar), el
+   ejecutor recalcula el plan con el estado de ese momento, anota la acción y su instantánea
+   en el historial (`~/.local/state/soia/historial.json`, 0600) y llama a `apply()`.
+3. «Deshacer» llama a `undo()` con lo anotado. El historial se puede ver y borrar entero.
+
+Las de nivel `sistema` se rechazan hasta que exista el ejecutor del sistema (con permisos de
+administrador y punto de restauración).
 
 ## Lo que nunca entra en el catálogo
 

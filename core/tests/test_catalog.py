@@ -18,7 +18,7 @@ from soia_core.catalog import (
     response_schema,
 )
 from soia_core.manifest import ManifestError, Permission, parse_manifest, validate_arguments
-from soia_core.tool import Outcome, ToolError, check_outcome
+from soia_core.tool import Outcome, Plan, ToolError, check_outcome
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GOOD = FIXTURES / "buenas"
@@ -201,10 +201,11 @@ def test_reversible_tool_round_trip(tmp_path: Path) -> None:
     )
     assert call.tool is not None and call.tool.manifest.permission.needs_confirmation
     plan = call.tool.plan(call.arguments)
-    outcome = check_outcome(call.tool, call.tool.apply(call.arguments, plan))
+    assert config.read_text(encoding="utf-8") == "Hola"  # plan() no toca nada
+    assert plan.undo_data is not None  # instantánea del estado anterior
+    check_outcome(call.tool, call.tool.apply(call.arguments, plan), plan)
     assert config.read_text(encoding="utf-8") == "Buenas"
-    assert outcome.undo_data is not None
-    call.tool.undo(outcome.undo_data)
+    call.tool.undo(plan.undo_data)
     assert config.read_text(encoding="utf-8") == "Hola"
 
 
@@ -213,6 +214,8 @@ def test_reversible_tool_must_return_undo_data() -> None:
     assert tool is not None
     with pytest.raises(ToolError):
         check_outcome(tool, Outcome(result={}))
+    with pytest.raises(ToolError):
+        check_outcome(tool, Outcome(result={}), Plan(summary="sin instantánea"))
 
 
 # --- Línea de órdenes ---------------------------------------------------------------------------
