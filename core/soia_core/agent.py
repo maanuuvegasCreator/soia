@@ -135,9 +135,7 @@ class Agent:
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
 
-    def run_automation(
-        self, automation_id: str, now: datetime | None = None
-    ) -> dict[str, object]:
+    def run_automation(self, automation_id: str, now: datetime | None = None) -> dict[str, object]:
         """Ejecuta una automatización guardada y actualiza su última ejecución."""
         when = now or datetime.now().astimezone()
         item = self.automations.get(automation_id)

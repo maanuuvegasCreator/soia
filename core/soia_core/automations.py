@@ -168,9 +168,7 @@ class Automations:
         except FileNotFoundError:
             return []
         except (OSError, ValueError) as exc:
-            raise AutomationStoreError(
-                f"no se pueden leer las automatizaciones ({exc})."
-            ) from exc
+            raise AutomationStoreError(f"no se pueden leer las automatizaciones ({exc}).") from exc
         if not isinstance(raw, list):
             raise AutomationStoreError("las automatizaciones no tienen el formato esperado.")
         try:
