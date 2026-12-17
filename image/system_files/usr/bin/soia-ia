@@ -14,7 +14,7 @@ set -euo pipefail
 MARCA=/etc/soia/ia-desactivada
 SISTEMA=(soia-ia.target soia-ia-llama.socket soia-ia-proxy.service soia-ia-llama.service
     soia-ia-voz.socket soia-ia-voz-proxy.service soia-ia-voz.service
-    soia-modelos.timer soia-modelos.service)
+    soia-modelos.timer soia-modelos.service soia-instalador.socket soia-instalador.service)
 
 estado() {
     if [[ -e "${MARCA}" ]]; then

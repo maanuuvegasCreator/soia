@@ -17,7 +17,7 @@ from soia_core.daemon import answer
 from soia_core.executor import Executor, ExecutorError
 from soia_core.history import History
 from soia_core.manifest import Permission
-from soia_core.tool import Outcome, Plan
+from soia_core.tool import Outcome, Plan, Tool
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
 
@@ -102,20 +102,42 @@ def test_proposal_is_used_once_and_can_be_cancelled(tmp_path: Path) -> None:
     assert send(agent, {"confirmar": "no-existe"})["error"] is not None
 
 
-def test_system_level_is_refused_until_there_is_a_system_executor(tmp_path: Path) -> None:
+def _as_system(tool: Tool) -> Tool:
+    return dataclasses.replace(
+        tool, manifest=dataclasses.replace(tool.manifest, permission=Permission.SYSTEM)
+    )
+
+
+def test_system_level_runs_with_a_restore_point(tmp_path: Path) -> None:
     catalog = load_catalog(GOOD)
     tool = catalog.get("set_greeting")
     assert tool is not None
-    system_tool = dataclasses.replace(
-        tool, manifest=dataclasses.replace(tool.manifest, permission=Permission.SYSTEM)
-    )
+    system_tool = _as_system(tool)
     executor = Executor(catalog, History(tmp_path / "h.json"))
     config = tmp_path / "saludo.txt"
     arguments: dict[str, object] = {"saludo": "Buenas", "archivo": str(config)}
     proposal = executor.propose(Call(system_tool, arguments), system_tool.plan(arguments))
-    with pytest.raises(ExecutorError):
+    done = executor.confirm(proposal.id)
+    assert done["estado"] == "hecho" and config.read_text(encoding="utf-8") == "Buenas"
+
+
+def test_system_level_without_restore_point_is_refused(tmp_path: Path) -> None:
+    catalog = load_catalog(GOOD)
+    tool = catalog.get("set_greeting")
+    assert tool is not None
+
+    def no_snapshot(args: Mapping[str, object]) -> Plan:
+        return Plan(summary="Cambiar el saludo.")
+
+    system_tool = dataclasses.replace(_as_system(tool), plan=no_snapshot)
+    executor = Executor(catalog, History(tmp_path / "h.json"))
+    config = tmp_path / "saludo.txt"
+    arguments: dict[str, object] = {"saludo": "Buenas", "archivo": str(config)}
+    proposal = executor.propose(Call(system_tool, arguments), system_tool.plan(arguments))
+    with pytest.raises(ExecutorError, match="volver atrás"):
         executor.confirm(proposal.id)
     assert not config.exists()
+    assert executor.history.entries() == []
 
 
 def test_read_tools_are_never_proposals(tmp_path: Path) -> None:

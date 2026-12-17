@@ -39,7 +39,9 @@ install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia
 
 chmod 0755 /usr/libexec/soia/soia-modelos /usr/bin/soia-ia
 command -v skopeo jq curl
-systemctl enable soia-ia-llama.socket soia-ia-voz.socket soia-modelos.timer
+# El instalador de aplicaciones del asistente (f4-flatpak, decisión 43) y la voz (decisión 44)
+# también arrancan solo con la primera petición: con el sistema solo se abren sus sockets.
+systemctl enable soia-ia-llama.socket soia-ia-voz.socket soia-modelos.timer soia-instalador.socket
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
 
@@ -52,7 +54,7 @@ find /usr/share/soia/core /usr/share/soia/tools -name '__pycache__' -prune -exec
 PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar
 systemctl --global enable soia-agente.service
 
-# --- Voz de salida (f6-voz-salida, decisión 43) ---
+# --- Voz de salida (f6-voz-salida, decisión 44) ---
 # El catálogo de voces tiene que cargar y el reproductor (PipeWire) tiene que estar.
 chmod 0755 /usr/bin/soia-decir
 command -v pw-play

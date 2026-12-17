@@ -1,6 +1,6 @@
 """Texto para hablar (`f6-voz-salida`): la respuesta del asistente en palabras que la voz lee.
 
-La voz (Pocket TTS, decisión 43) no sabe leer cifras, siglas ni Markdown: «3,5 GB» o «87 %» no
+La voz (Pocket TTS, decisión 44) no sabe leer cifras, siglas ni Markdown: «3,5 GB» o «87 %» no
 se entienden. Aquí se convierte todo a palabras, en español de España, antes de sintetizar:
 
 - Markdown fuera (código, enlaces, énfasis, listas, tablas), direcciones web y emojis.

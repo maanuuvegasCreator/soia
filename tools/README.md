@@ -90,8 +90,10 @@ Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
    en el historial (`~/.local/state/soia/historial.json`, 0600) y llama a `apply()`.
 3. «Deshacer» llama a `undo()` con lo anotado. El historial se puede ver y borrar entero.
 
-Las de nivel `sistema` se rechazan hasta que exista el ejecutor del sistema (con permisos de
-administrador y punto de restauración).
+Las de nivel `sistema` (decisión 43) no hacen el cambio desde el agente: piden a un servicio
+del sistema aparte que lo haga (hoy, `soia-instalador` para Flatpak: socket Unix, polkit y una
+orden fija). El ejecutor no las ejecuta si `plan()` no ha devuelto `undo_data`: sin punto de
+restauración no hay cambio.
 
 ## Lo que nunca entra en el catálogo
 

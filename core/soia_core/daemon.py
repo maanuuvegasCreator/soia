@@ -140,6 +140,11 @@ def serve(agent: Agent, path: Path) -> None:
         server.serve_forever()
 
 
+# Confirmar o deshacer puede instalar o quitar una aplicación (soia-instalador): hasta una
+# hora de descarga más margen. Igual que ActionTimeoutMs de la app (agentclient.cpp).
+ACTION_TIMEOUT = 3900.0
+
+
 def ask(path: Path, request: str, timeout: float = 330.0) -> dict[str, object]:
     """Cliente: envía una pregunta al daemon y devuelve su respuesta (pruebas y terminal)."""
     return send(path, {"peticion": request}, timeout)

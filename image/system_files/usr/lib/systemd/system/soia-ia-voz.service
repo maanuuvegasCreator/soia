@@ -1,7 +1,7 @@
 [Unit]
 Description=SOIA: voz de la IA (llama.cpp, texto a voz), sin acceso a red
 Documentation=file:///usr/share/doc/soia/conexiones.md
-# Voz por niveles (f6-voz-salida, decisión 43): /var/lib/soia/voz/actual apunta a la carpeta
+# Voz por niveles (f6-voz-salida, decisión 44): /var/lib/soia/voz/actual apunta a la carpeta
 # del nivel instalado (basico: Pocket TTS; alto: Qwen3-TTS), con modelo.gguf y mmproj.gguf.
 ConditionPathExists=/var/lib/soia/voz/actual/modelo.gguf
 ConditionPathExists=!/etc/soia/ia-desactivada

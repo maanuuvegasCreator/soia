@@ -113,10 +113,14 @@ check() {
     check "Agente: detector de hardware funciona" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core hardware | jq -e ".version == 1"'
     check "Agente: servicio de usuario sin red" 'u=/usr/lib/systemd/user/soia-agente.service; grep -qx PrivateNetwork=yes "$u" && grep -qx RestrictAddressFamilies=AF_UNIX "$u"'
     check "Agente: habilitado para todos los usuarios" '[ "$(systemctl --global is-enabled soia-agente.service 2>/dev/null)" = enabled ]'
+    check "Instalador de aplicaciones: solo el socket se habilita (Unix, nunca TCP)" '[ "$(systemctl is-enabled soia-instalador.socket 2>/dev/null)" = enabled ] && [ "$(systemctl is-enabled soia-instalador.service 2>/dev/null)" = static ] && grep -qx "ListenStream=/run/soia-instalador.sock" /usr/lib/systemd/system/soia-instalador.socket'
+    check "Instalador: solo escribe en las aplicaciones del sistema" 'u=/usr/lib/systemd/system/soia-instalador.service; for k in ProtectSystem=strict ReadWritePaths=/var/lib/flatpak ProtectHome=yes PrivateDevices=yes NoNewPrivileges=yes "SystemCallFilter=@system-service @mount"; do grep -qx "$k" "$u" || exit 1; done'
+    check "Instalador: polkit decide (contraseña salvo administrador en la sesión activa)" 'grep -q "<allow_active>auth_admin_keep</allow_active>" /usr/share/polkit-1/actions/org.soia.instalador.policy && grep -q "org.soia.instalador.gestionar" /usr/share/polkit-1/rules.d/50-soia-instalador.rules'
+    check "Instalador: sin arrancarlo desde su socket no hace nada" '! PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core instalador'
 
     echo "== Interruptor de la IA (principio 5)"
     check "soia-ia: la IA está encendida por defecto" 'soia-ia estado | grep -q encendida'
-    check "soia-ia: todas las unidades respetan el apagado" 'for u in system/soia-ia.target system/soia-ia-llama.socket system/soia-ia-llama.service system/soia-modelos.service user/soia-agente.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/$u" || exit 1; done'
+    check "soia-ia: todas las unidades respetan el apagado" 'for u in system/soia-ia.target system/soia-ia-llama.socket system/soia-ia-llama.service system/soia-modelos.service system/soia-instalador.socket system/soia-instalador.service user/soia-agente.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/$u" || exit 1; done'
     check "soia-ia: cambiarlo pide contraseña de administrador (polkit)" 'grep -q "<allow_active>auth_admin_keep</allow_active>" /usr/share/polkit-1/actions/org.soia.ia.policy'
 
     echo "== Asistente (app de chat)"
