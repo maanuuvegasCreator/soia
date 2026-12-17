@@ -64,15 +64,15 @@ class Profile:
 
 def classify(hw: Hardware) -> tuple[str, tuple[str, ...]]:
     """Elige el perfil y explica por qué, en español."""
-    ram_gib = hw.ram_mib / 1024
+    ram_gib = f"{hw.ram_mib / 1024:.1f}".replace(".", ",")  # coma decimal, en español
     cores = hw.cpu.logical_cores
     if hw.ram_mib and hw.ram_mib < LIGHT_MAX_RAM_MIB:
-        return "ligero", (f"Memoria: {ram_gib:.1f} GiB (menos de 6).",)
+        return "ligero", (f"Memoria: {ram_gib} GiB (menos de 6).",)
     if cores and cores <= LIGHT_MAX_CORES:
         return "ligero", (f"Procesador con {cores} núcleos lógicos (2 o menos).",)
     if hw.ram_mib >= POWERFUL_MIN_RAM_MIB and cores >= POWERFUL_MIN_CORES:
-        return "potente", (f"Memoria: {ram_gib:.1f} GiB y {cores} núcleos lógicos.",)
-    return "equilibrado", (f"Memoria: {ram_gib:.1f} GiB y {cores} núcleos lógicos.",)
+        return "potente", (f"Memoria: {ram_gib} GiB y {cores} núcleos lógicos.",)
+    return "equilibrado", (f"Memoria: {ram_gib} GiB y {cores} núcleos lógicos.",)
 
 
 def read_override(path: Path = OVERRIDE_FILE) -> str:

@@ -68,8 +68,31 @@ encender la red.
 Conclusión: la IA funciona entera sin red (motor, agente y herramientas). Falta repetirlo
 con la app Asistente en el escritorio.
 
-## 5. Pendiente
+## 5. Con la imagen publicada de #58 (`sha256:eecfce07…`, promoción #61)
 
-- La **app Asistente** (Meta+I) con sesión gráfica: compila y su interfaz carga sin pantalla en el CI, pero falta usarla en el escritorio (SOIA-pruebas, con usuario y contraseña).
-- `power_profile` desde la sesión del escritorio.
-- `soia-ia apagar|encender` (llega con #58).
+| Prueba | Resultado | Detalle |
+|---|---|---|
+| `soia-ia apagar` | ✅ | Paran `soia-ia.target`, el socket, el motor, el temporizador del descargador y el agente de usuario; el socket desaparece y el agente no arranca aunque se reinicie (condición). Marca en `/etc/soia/ia-desactivada`. |
+| `soia-ia encender` | ✅ | Vuelven el target, el socket, el temporizador y el agente. |
+| Sin administrador | ✅ | Por SSH, `pkexec` no encuentra agente de polkit y no cambia nada. |
+| Disco | ✅ | Ahora informa de `/var` (15 GB libres), `/boot` y `/boot/efi`, sin el error de antes. 150 s. |
+| Modo oscuro | ✅ | Propuesta (nada cambia) → confirmar → `BreezeDark` → deshacer desde el historial → `BreezeLight`. |
+
+## 6. En el escritorio (sesión de Plasma real)
+
+SOIA-auto con inicio de sesión automático (solo en esta VM de pruebas). La app se probó con
+el teclado virtual de VirtualBox, sin ratón.
+
+| Prueba | Resultado | Detalle |
+|---|---|---|
+| Meta+I | ✅ | Abre el Asistente. |
+| Foco al abrir | ❌ → corregido | El campo no tenía el foco y no se llegaba con Tab a «Hacerlo» / «No» ni a «Deshacer»: sin ratón no se podía confirmar. Corregido (foco en el campo al abrir y en «Hacerlo» al llegar una propuesta; la lista pasa el foco a sus botones) y comprobado con el binario del CI. |
+| Propuesta en la app | ✅ | Tarjeta «Propone este cambio (no se hace hasta que lo confirmes)», con el cambio, cómo se deshace y los botones ([captura](capturas/2026-12-17-asistente-propuesta.png)). |
+| Confirmar y deshacer desde la app | ✅ | Espacio en «Hacerlo» → el escritorio cambia al momento ([captura](capturas/2026-12-17-asistente-hecho.png)); Tab hasta «Deshacer» → vuelve como estaba. |
+| Historial | ✅ | Acciones con fecha, estado y herramienta; «Deshacer» donde se puede ([captura](capturas/2026-12-17-asistente-historial.png)). |
+| Lo que recuerdo | ✅ | Muestra la preferencia guardada; «Olvidar» la borra (`memoria.json` queda `[]`, 0600). |
+| `power_profile` desde la sesión | ✅ | Propuesta → confirmar → `power-saver` → deshacer → `balanced`. polkit lo permite porque hay una sesión local activa. |
+| Sin internet, con la app | ✅ | Red apagada (14:36–14:41 UTC, `ghcr.io` sin resolver): la app responde «¿por qué va lento?» con `system_load` ([captura](capturas/2026-12-17-asistente-sin-red.png)). |
+
+## 7. Pendiente
+

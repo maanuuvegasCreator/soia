@@ -18,7 +18,9 @@ RuntimeDirectoryPreserve=yes
 UMask=0022
 
 # --- Aislamiento: solo lee /proc, /sys y /etc/soia/perfil, sin red ---
-DynamicUser=yes
+# Root sin ninguna capacidad (no se salta permisos ni toca el sistema): con DynamicUser,
+# systemd no puede conservar el directorio de /run al terminar (probado en VM).
+CapabilityBoundingSet=
 PrivateNetwork=yes
 IPAddressDeny=any
 RestrictAddressFamilies=AF_UNIX
@@ -34,7 +36,12 @@ LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 RestrictRealtime=yes
-CapabilityBoundingSet=
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
 
 [Install]
 WantedBy=multi-user.target
