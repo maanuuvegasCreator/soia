@@ -23,6 +23,9 @@ qt_add_qml_module(soia-asistente
     SOURCES src/agentclient.h src/agentclient.cpp
 )
 
+# El registro de tipos QML generado incluye las cabeceras por su nombre.
+target_include_directories(soia-asistente PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
 target_compile_definitions(soia-asistente PRIVATE
     SOIA_ASISTENTE_VERSION="${PROJECT_VERSION}"
     TRANSLATION_DOMAIN="soia-asistente"
