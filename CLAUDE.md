@@ -11,7 +11,7 @@ La IA no ejecuta comandos libres: actúa a través de un **catálogo cerrado de 
 cada una con permisos declarados y un mecanismo de deshacer.
 
 Estado actual y siguientes pasos: [progress/roadmap.yml](progress/roadmap.yml) (fuente única de verdad;
-página pública: <https://maanuuvegascreator.github.io/soia/>).
+página pública: <https://maanuuvegascreator.github.io/soia/progreso/>).
 Diseño: [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Principios no negociables
@@ -47,6 +47,7 @@ para y pregunta.
 | `tools/` | Herramientas del agente (catálogo cerrado): `manifest.toml` + `tool.py` + pruebas por herramienta. |
 | `apps/asistente/` | App de chat (Qt 6 + Kirigami, C++/QML): habla solo con el agente por su socket Unix. Se compila en la etapa `asistente` del `Containerfile`. |
 | `progress/` | Progreso del proyecto: `roadmap.yml` (fuente única de verdad) y el generador de la página pública (`soia_progress/`, Python, con pruebas). |
+| `web/` | Web pública del proyecto (HTML y CSS estáticos, sin JavaScript ni nada externo). Se publica en la raíz de GitHub Pages junto a la página de progreso (`progreso/`); ver `docs/pagina-progreso.md`. |
 | `experimentos/` | Pruebas de concepto que **no** van en la imagen (p. ej. `dock-macos/`: barra estilo macOS para probar en una VM). |
 | `docs/` | Arquitectura y decisiones, ramas y flujo de trabajo (`ramas.md`), firma, conexiones de red, apps, pruebas en VirtualBox, página de progreso (`roadmap.md` solo enlaza a `progress/roadmap.yml`). |
 | `CONTRIBUTING.md` | Cómo contribuir (resumen para personas nuevas). |

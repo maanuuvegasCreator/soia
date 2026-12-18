@@ -104,7 +104,7 @@ Diseño completo y las decisiones tomadas hasta ahora: [docs/arquitectura.md](do
 
 El proyecto avanza por fases. La fuente única de verdad es
 [progress/roadmap.yml](progress/roadmap.yml), y la versión visual, la
-[página de progreso](https://maanuuvegascreator.github.io/soia/).
+[página de progreso](https://maanuuvegascreator.github.io/soia/progreso/).
 
 | Fase | Qué es | Estado |
 |---|---|---|
