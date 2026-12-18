@@ -95,6 +95,12 @@ muchísimo más lento (un WAV de 3 s no acababa en 30 s) y sonaba fatal; el regi
 mostraba avisos `Scheduling hint … bigger than used period size`. Con **ICH AC97**
 (`VBoxManage modifyvm <vm> --audio-controller ac97`, con la VM apagada) va bien.
 
+**Arreglo posterior (signos de pregunta y exclamación):** al pasar la voz por el reconocedor de
+la [voz de entrada](2026-12-17-voz-entrada.md#4-arreglo-de-paso-en-la-voz-de-salida) se vio que
+Pocket «lola» se inventa sílabas con «¿» y «¡» al principio y con «?» al final («¿Cuánto
+espacio…?» sonaba como «Inconto espacio… Inca»). El cliente ya los quita antes de mandar el texto
+a Pocket (`pocket_text`); Qwen recibe el texto tal cual.
+
 ## 6. Pendiente
 
 - Medir Qwen Serena **con GPU** (Vulkan) para fijar `memoria_mib` del nivel alto; probar una

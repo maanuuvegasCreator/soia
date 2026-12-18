@@ -15,8 +15,9 @@ biblioteca estándar del Python de la imagen.
 | `soia_core/models.py` | Selector de modelo (`f2-selector-modelo`): con el detector, el mayor nivel de `/usr/share/soia/modelos.toml` que cabe (VRAM dedicada, o la mitad de la RAM), con espacio en disco; el 14B solo con GPU. |
 | `soia_core/speech_text.py` | Texto para la voz (`f6-voz-salida`): pasa a palabras en español cifras (enteros, decimales, millares, «un/una»), unidades, horas, fechas, versiones y siglas, y quita Markdown, enlaces, rutas y emojis. Solo transforma texto. |
 | `soia_core/voice.py` | Voz de salida (`f6-voz-salida`, decisión 46): catálogo `/usr/share/soia/voz.toml` y selector de nivel (el chat tiene prioridad en la VRAM), cliente del servicio de voz por socket Unix (`/run/soia-ia/voz.sock`, audio en *stream*) y reproducción con `pw-play` (argumentos fijos, sin shell). |
+| `soia_core/listen.py` | Voz de entrada (`f6-voz-entrada`, decisión 47): catálogo `/usr/share/soia/escucha.toml` y selector de nivel (en la VRAM van antes el chat y la voz), grabación del micrófono con `pw-record` (argumentos fijos, sin shell) solo mientras corre `soia-escuchar`, detector de voz que para al callarse y cliente del servicio de escucha por socket Unix (`/run/soia-ia/escucha.sock`). El audio no toca el disco. |
 | `soia_core/llm.py`, `agent.py`, `daemon.py` | Daemon del agente (`f3-daemon-agente`): motor por socket Unix, ciclo con salida restringida y socket de la sesión para la interfaz. |
-| `python -m soia_core` | `comprobar`, `esquema`, `hardware`, `modelo`, `voz`, `decir`, `agente` y `preguntar` (`decir` es lo que ejecuta `/usr/bin/soia-decir`). |
+| `python -m soia_core` | `comprobar`, `esquema`, `hardware`, `modelo`, `voz`, `decir`, `escucha`, `escuchar`, `agente` y `preguntar` (`decir` y `escuchar` son lo que ejecutan `/usr/bin/soia-decir` y `/usr/bin/soia-escuchar`). |
 
 ## Qué falta (siguientes tareas)
 
