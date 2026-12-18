@@ -1,0 +1,68 @@
+name: Lo he probado (beta)
+description: Cuéntanos cómo te ha ido con S.O.I.A., aunque haya ido todo bien.
+title: "Beta: "
+labels: ["beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por probar S.O.I.A. El sistema **no envía nada por su cuenta**: ni estadísticas ni informes de errores. Contamos las instalaciones con estos informes y con nada más, así que el tuyo cuenta aunque todo haya ido bien.
+        **No escribas contraseñas, claves ni datos personales.** Si algo falla, también puedes abrir un [aviso de fallo](https://github.com/maanuuvegasCreator/soia/issues/new?template=fallo.yml) aparte, con los pasos.
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde lo has instalado
+      options:
+        - Máquina virtual
+        - Ordenador de verdad
+    validations:
+      required: true
+  - type: dropdown
+    id: instalacion
+    attributes:
+      label: ¿Se instaló bien?
+      options:
+        - Sí, a la primera
+        - Sí, pero con algún problema (cuéntalo abajo)
+        - No
+    validations:
+      required: true
+  - type: checkboxes
+    id: probado
+    attributes:
+      label: Qué has probado
+      description: Marca lo que hayas usado, funcionara o no. Lo que no te funcionó, cuéntalo abajo.
+      options:
+        - label: El escritorio (archivos, navegador, LibreOffice…)
+        - label: Preguntar algo al asistente (tecla Windows + I)
+        - label: Que el asistente propusiera un cambio, confirmarlo y deshacerlo
+        - label: Instalar una aplicación
+        - label: Usarlo sin internet
+        - label: El tema oscuro
+        - label: Una actualización del sistema
+  - type: dropdown
+    id: valoracion
+    attributes:
+      label: En general
+      options:
+        - Me ha gustado y lo seguiría usando
+        - Bien, pero le falta algo (cuéntalo abajo)
+        - No lo usaría (cuéntanos por qué)
+    validations:
+      required: true
+  - type: textarea
+    id: comentarios
+    attributes:
+      label: Lo que quieras contarnos
+      description: Qué te ha gustado, qué ha fallado, qué echas de menos, si el asistente iba lento…
+  - type: textarea
+    id: equipo
+    attributes:
+      label: Tu equipo (opcional)
+      description: "Si lo instalaste en un ordenador de verdad, nos ayuda mucho saber cuál. Ejecuta `soia-informe-hardware` en la terminal (Konsole) y adjunta el archivo que crea en tu carpeta personal. No lleva tu nombre, números de serie ni direcciones de red, pero revísalo antes de subirlo."
+  - type: textarea
+    id: version
+    attributes:
+      label: Versión (opcional)
+      description: "En la terminal: `grep -E 'PRETTY_NAME|IMAGE_VERSION' /etc/os-release`."
+      render: text
