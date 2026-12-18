@@ -11,13 +11,20 @@ Formato (las claves en español, como `roadmap.yml`; ver tools/README.md):
     aviso = "…"                      # solo si reversible = false: qué se pierde
 
     [argumentos.ruta]
-    tipo = "texto"                   # texto | entero | numero | booleano
+    tipo = "texto"                   # texto | entero | numero | booleano | herramienta | argumentos
     descripcion = "Carpeta a medir."
     obligatorio = false
     opciones = ["a", "b"]            # opcional: valores permitidos
     minimo = 0                       # opcional (entero/numero)
     maximo = 100                     # opcional (entero/numero)
     max_longitud = 200               # opcional (texto)
+    solo_si = { cada = "mes" }       # opcional: obligatorio si otro argumento (con
+                                     # `opciones`) tiene ese valor, y prohibido si no
+    de = "herramienta"               # solo tipo «argumentos»: de qué herramienta son
+
+Dos tipos para una herramienta que repite otra (`create_routine`):
+- `herramienta`: el nombre de una herramienta que se puede repetir (`catalog.repeatable`).
+- `argumentos`: un objeto con los argumentos de esa herramienta, con SU propio esquema.
 
 Niveles de permiso (decisión 38):
 - `leer`: solo consulta, sin confirmación.
@@ -29,6 +36,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -38,6 +46,7 @@ ARG_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
 MANIFEST_KEYS = {"nombre", "descripcion", "permiso", "reversible", "red", "deshacer", "aviso"}
 MANIFEST_KEYS |= {"argumentos"}
 ARG_KEYS = {"tipo", "descripcion", "obligatorio", "opciones", "minimo", "maximo", "max_longitud"}
+ARG_KEYS |= {"solo_si", "de"}
 MAX_TEXT = 2000  # ningún argumento de texto puede ser más largo, aunque no lo limite el manifiesto
 
 
@@ -68,6 +77,8 @@ class ArgType(Enum):
     INTEGER = "entero"
     NUMBER = "numero"
     BOOLEAN = "booleano"
+    TOOL = "herramienta"  # el nombre de una herramienta que se puede repetir
+    TOOL_ARGUMENTS = "argumentos"  # los argumentos de esa herramienta (un objeto)
 
 
 @dataclass(frozen=True)
@@ -80,6 +91,8 @@ class ArgSpec:
     minimum: float | None = None
     maximum: float | None = None
     max_length: int | None = None
+    only_if: tuple[str, str] | None = None  # (argumento, valor) con el que es obligatorio
+    of: str | None = None  # TOOL_ARGUMENTS: el argumento que dice de qué herramienta son
 
 
 @dataclass(frozen=True)
@@ -149,6 +162,22 @@ def _parse_arg(name: str, raw: object, errors: list[str]) -> ArgSpec | None:
     ):
         errors.append(f"{where}.max_longitud: solo para texto, entero positivo.")
         max_length = None
+    if options and arg_type in (ArgType.TOOL, ArgType.TOOL_ARGUMENTS):
+        errors.append(f"{where}.opciones: no se usa con el tipo «{arg_type.value}».")
+    only_if = raw.get("solo_si")
+    condition: tuple[str, str] | None = None
+    if only_if is not None:
+        pairs = list(only_if.items()) if isinstance(only_if, dict) else []
+        if len(pairs) == 1 and isinstance(pairs[0][1], str) and not required:
+            condition = (str(pairs[0][0]), pairs[0][1])
+        else:
+            errors.append(
+                f"{where}.solo_si: una tabla con un argumento y su valor, sin «obligatorio» "
+                "(ya lo es con ese valor)."
+            )
+    of = raw.get("de")
+    if (arg_type is ArgType.TOOL_ARGUMENTS) != isinstance(of, str):
+        errors.append(f"{where}.de: obligatorio con el tipo «argumentos» y solo con él.")
     return ArgSpec(
         name=name,
         type=arg_type,
@@ -158,7 +187,31 @@ def _parse_arg(name: str, raw: object, errors: list[str]) -> ArgSpec | None:
         minimum=bounds["minimo"],
         maximum=bounds["maximo"],
         max_length=max_length if isinstance(max_length, int) else None,
+        only_if=condition,
+        of=of if isinstance(of, str) else None,
     )
+
+
+def _check_references(args: list[ArgSpec], where: str) -> list[str]:
+    """`solo_si` y `de` tienen que apuntar a otro argumento que sirva para eso."""
+    by_name = {a.name: a for a in args}
+    errors = []
+    for arg in args:
+        if arg.only_if is not None:
+            other = by_name.get(arg.only_if[0])
+            if other is None or not other.required or arg.only_if[1] not in other.options:
+                errors.append(
+                    f"{where}.argumentos.{arg.name}.solo_si: «{arg.only_if[0]}» tiene que ser un "
+                    f"argumento obligatorio con la opción «{arg.only_if[1]}»."
+                )
+        if arg.of is not None:
+            other = by_name.get(arg.of)
+            if other is None or other.type is not ArgType.TOOL or not other.required:
+                errors.append(
+                    f"{where}.argumentos.{arg.name}.de: «{arg.of}» tiene que ser un argumento "
+                    "obligatorio de tipo «herramienta»."
+                )
+    return errors
 
 
 def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Manifest:
@@ -207,6 +260,7 @@ def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Man
             spec = _parse_arg(str(arg_name), raw, errors)
             if spec is not None:
                 args.append(spec)
+        errors += _check_references(args, where)
     if errors:
         raise ManifestError(errors)
     assert isinstance(name, str)
@@ -245,6 +299,17 @@ def validate_arguments(manifest: Manifest, args: object) -> list[str]:
         if manifest.argument(str(key)) is None:
             errors.append(f"argumento desconocido «{key}».")
     for spec in manifest.arguments:
+        if spec.only_if is not None:
+            other, value = spec.only_if
+            if args.get(other) != value:
+                if spec.name in args:
+                    errors.append(f"«{spec.name}» solo va con {other} = «{value}».")
+                continue
+            if spec.name not in args:
+                errors.append(
+                    f"falta el argumento obligatorio «{spec.name}» (con {other} = «{value}»)."
+                )
+                continue
         if spec.name not in args:
             if spec.required:
                 errors.append(f"falta el argumento obligatorio «{spec.name}».")
@@ -254,7 +319,10 @@ def validate_arguments(manifest: Manifest, args: object) -> list[str]:
 
 
 def _check_value(spec: ArgSpec, value: object) -> list[str]:
-    if spec.type is ArgType.TEXT:
+    if spec.type is ArgType.TOOL_ARGUMENTS:
+        # Lo de dentro lo valida quien conoce el catálogo (catalog.call_errors).
+        return [] if isinstance(value, dict) else ["debe ser un objeto."]
+    if spec.type in (ArgType.TEXT, ArgType.TOOL):
         if not isinstance(value, str):
             return ["debe ser texto."]
         limit = min(spec.max_length or MAX_TEXT, MAX_TEXT)
@@ -280,16 +348,35 @@ def _check_value(spec: ArgSpec, value: object) -> list[str]:
     return []
 
 
-def json_schema_for(manifest: Manifest) -> dict[str, object]:
-    """JSON Schema de los argumentos (para restringir la salida del modelo)."""
+def json_schema_for(
+    manifest: Manifest, fixed: Mapping[str, object] | None = None
+) -> dict[str, object]:
+    """JSON Schema de los argumentos (para restringir la salida del modelo).
+
+    `fixed`: argumentos cuyo esquema ya viene decidido. Los que tienen `solo_si` solo entran,
+    y entonces son obligatorios, si `fixed` fija el otro argumento al valor que piden.
+    """
     types = {
         ArgType.TEXT: "string",
         ArgType.INTEGER: "integer",
         ArgType.NUMBER: "number",
         ArgType.BOOLEAN: "boolean",
+        ArgType.TOOL: "string",
+        ArgType.TOOL_ARGUMENTS: "object",
     }
+    fixed = fixed or {}
     properties: dict[str, object] = {}
+    required: list[str] = []
     for spec in manifest.arguments:
+        if spec.only_if is not None:
+            if fixed.get(spec.only_if[0]) != {"const": spec.only_if[1]}:
+                continue
+            required.append(spec.name)
+        elif spec.required:
+            required.append(spec.name)
+        if spec.name in fixed:
+            properties[spec.name] = fixed[spec.name]
+            continue
         prop: dict[str, object] = {"type": types[spec.type], "description": spec.description}
         if spec.options:
             prop["enum"] = list(spec.options)
@@ -303,6 +390,6 @@ def json_schema_for(manifest: Manifest) -> dict[str, object]:
     return {
         "type": "object",
         "properties": properties,
-        "required": [a.name for a in manifest.arguments if a.required],
+        "required": required,
         "additionalProperties": False,
     }

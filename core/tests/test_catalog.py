@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import textwrap
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -17,7 +19,13 @@ from soia_core.catalog import (
     parse_call,
     response_schema,
 )
-from soia_core.manifest import ManifestError, Permission, parse_manifest, validate_arguments
+from soia_core.manifest import (
+    ManifestError,
+    Permission,
+    json_schema_for,
+    parse_manifest,
+    validate_arguments,
+)
 from soia_core.tool import Outcome, Plan, ToolError, check_outcome
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -57,6 +65,28 @@ def test_manifest_loads_with_arguments() -> None:
         ({"argumentos": {"x": {"tipo": "fecha", "descripcion": "X."}}}, ".tipo"),
         ({"argumentos": {"x": {"tipo": "texto"}}}, ".descripcion"),
         ({"argumentos": {"x": {"tipo": "texto", "descripcion": "X.", "minimo": 1}}}, ".minimo"),
+        ({"argumentos": {"x": {"tipo": "argumentos", "descripcion": "X."}}}, ".de"),
+        ({"argumentos": {"x": {"tipo": "texto", "descripcion": "X.", "de": "y"}}}, ".de"),
+        (
+            {"argumentos": {"x": {"tipo": "argumentos", "descripcion": "X.", "de": "y"}}},
+            "obligatorio de tipo «herramienta»",
+        ),
+        (
+            {"argumentos": {"x": {"tipo": "texto", "descripcion": "X.", "solo_si": "y"}}},
+            ".solo_si",
+        ),
+        (
+            {"argumentos": {"x": {"tipo": "texto", "descripcion": "X.", "solo_si": {"y": "a"}}}},
+            "argumento obligatorio con la opción «a»",
+        ),
+        (
+            {
+                "argumentos": {
+                    "x": {"tipo": "herramienta", "descripcion": "X.", "opciones": ["disk_usage"]}
+                }
+            },
+            ".opciones",
+        ),
     ],
 )
 def test_invalid_manifests_are_rejected(changes: dict[str, object], message: str) -> None:
@@ -154,6 +184,83 @@ def test_response_schema_only_allows_catalog_tools() -> None:
     assert set_greeting["additionalProperties"] is False
     assert set_greeting["properties"]["saludo"]["enum"] == ["Hola", "Buenas", "Qué tal"]
     json.dumps(schema)  # serializable para pasárselo a llama.cpp
+
+
+def _routine_options() -> list[dict[str, Any]]:
+    """El esquema de los argumentos de cada forma de llamar a create_routine."""
+    options = response_schema(load_catalog(REPO_TOOLS))["oneOf"]
+    assert isinstance(options, list)
+    return [
+        o["properties"]["argumentos"]
+        for o in options
+        if o["properties"]["herramienta"] == {"const": "create_routine"}
+    ]
+
+
+def test_routine_schema_has_the_arguments_of_the_repeated_tool() -> None:
+    """Cada herramienta repetible va con SU esquema, y nada más se puede repetir."""
+    catalog = load_catalog(REPO_TOOLS)
+    seen = set()
+    for option in _routine_options():
+        properties = option["properties"]
+        name = properties["herramienta"]["const"]
+        tool = catalog.get(name)
+        assert tool is not None
+        assert properties["argumentos"] == json_schema_for(tool.manifest)
+        assert "argumentos" in option["required"]
+        seen.add(name)
+    assert seen == {"clean_downloads", "color_scheme", "device_mode", "power_profile"}
+
+
+def test_routine_schema_requires_the_day_of_the_month_only_every_month() -> None:
+    catalog = load_catalog(REPO_TOOLS)
+    routine = catalog.get("create_routine")
+    assert routine is not None
+    every = routine.manifest.argument("cada")
+    assert every is not None
+    allowed: dict[object, set[object]] = {}
+    for option in _routine_options():
+        properties = option["properties"]
+        values = properties["cada"].get("enum") or [properties["cada"]["const"]]
+        assert ("dia_mes" in properties) == (values == ["mes"])
+        assert set(option["required"]) == set(properties)  # nada se puede omitir
+        allowed.setdefault(properties["herramienta"]["const"], set()).update(values)
+    # Cada herramienta se puede repetir con todas las opciones: no se pierde ninguna.
+    assert all(values == set(every.options) for values in allowed.values())
+
+
+def _routine(**changes: object) -> str:
+    arguments: dict[str, object] = {
+        "nombre": "Ahorro",
+        "herramienta": "power_profile",
+        "argumentos": {"perfil": "ahorro"},
+        "cada": "sábado",
+        "hora": "10:00",
+    }
+    arguments = {k: v for k, v in (arguments | changes).items() if v is not None}
+    return json.dumps({"herramienta": "create_routine", "argumentos": arguments})
+
+
+def test_parse_call_checks_the_repeated_tool() -> None:
+    catalog = load_catalog(REPO_TOOLS)
+    call = parse_call(_routine(), catalog)
+    assert call.arguments["argumentos"] == {"perfil": "ahorro"}
+    for changes, error in (
+        ({"argumentos": {}}, "falta el argumento obligatorio «perfil»"),
+        ({"argumentos": {"perfil": "turbo"}}, "debe ser uno de"),
+        ({"argumentos": {"modo": "oscuro"}}, "desconocido «modo»"),
+        ({"argumentos": '{"perfil": "ahorro"}'}, "debe ser un objeto"),
+        ({"argumentos": None}, "falta el argumento obligatorio «argumentos»"),
+        ({"herramienta": "install_app"}, "no es una herramienta que se pueda repetir"),
+        ({"herramienta": "create_routine"}, "no es una herramienta que se pueda repetir"),
+        ({"herramienta": "rm_rf"}, "no es una herramienta que se pueda repetir"),
+        ({"cada": "mes"}, "falta el argumento obligatorio «dia_mes»"),
+        ({"cada": "mes", "dia_mes": 31}, "como máximo 28"),
+        ({"dia_mes": 3}, "solo va con cada = «mes»"),
+        ({"cada": "semana"}, "debe ser uno de"),
+    ):
+        with pytest.raises(CallError, match=re.escape(error)):
+            parse_call(_routine(**changes), catalog)
 
 
 def test_parse_call_valid_and_text() -> None:

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from soia_core.agent import MAX_INVALID, Agent
+from soia_core.agent import MAX_INVALID, Agent, tools_description
 from soia_core.catalog import load_catalog
 from soia_core.daemon import answer, ask, serve
 from soia_core.llm import LlamaClient, LlmError
@@ -207,3 +207,10 @@ def test_daemon_end_to_end(fake_llama: Path, tmp_path: Path) -> None:
     assert oct(sock.parent.stat().st_mode & 0o777) == "0o700"
     reply = ask(sock, "hola", timeout=5)
     assert reply["respuesta"] == "Desde el motor falso." and reply["error"] is None
+
+
+def test_prompt_says_when_an_argument_is_needed() -> None:
+    catalog = load_catalog(Path(__file__).resolve().parents[2] / "tools")
+    [line] = [x for x in tools_description(catalog).splitlines() if "- create_routine:" in x]
+    assert "cada (texto, obligatorio)" in line and "argumentos (objeto, obligatorio)" in line
+    assert "dia_mes (entero, obligatorio si cada es mes)" in line

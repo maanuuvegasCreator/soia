@@ -22,9 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .agent import SYSTEM_PROMPT, tools_description
-from .catalog import RESPOND, CallError, Catalog, parse_call, response_schema
+from .catalog import RESPOND, CallError, Catalog, call_errors, parse_call, response_schema
 from .llm import ChatModel, LlmError
-from .manifest import validate_arguments
 from .memory import MAX_ITEMS, MAX_TEXT, apply_memory, prompt_section
 
 CASES_FILE = "evaluacion.toml"  # junto a las herramientas del catálogo
@@ -209,7 +208,7 @@ def _check_against_catalog(
             continue
         problems = [
             p
-            for p in validate_arguments(tool.manifest, dict(option.arguments))
+            for p in call_errors(tool, option.arguments, catalog)
             # lo esperado puede ser solo una parte de la llamada
             if not p.startswith("falta el argumento obligatorio")
         ]

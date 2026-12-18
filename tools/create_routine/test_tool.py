@@ -27,9 +27,8 @@ def _module(name: str, monkeypatch: pytest.MonkeyPatch, state: Path) -> ModuleTy
 FRIDAY = {
     "nombre": "Limpiar Descargas",
     "herramienta": "clean_downloads",
-    "argumentos": '{"dias": 30}',
-    "frecuencia": "semanal",
-    "dia_semana": "viernes",
+    "argumentos": {"dias": 30},
+    "cada": "viernes",
     "hora": "18:00",
 }
 
@@ -63,10 +62,12 @@ def test_create_list_delete_and_undo(tmp_path: Path, monkeypatch: pytest.MonkeyP
 @pytest.mark.parametrize(
     ("change", "error"),
     [
-        ({"herramienta": "install_app", "argumentos": "{}"}, "no puede ir en una rutina"),
-        ({"argumentos": "{dias: 30}"}, "JSON"),
-        ({"argumentos": "[30]"}, "objeto JSON"),
-        ({"dia_semana": None}, "día de la semana"),
+        ({"herramienta": "install_app", "argumentos": {}}, "no puede ir en una rutina"),
+        ({"argumentos": '{"dias": 30}'}, "un objeto"),
+        ({"argumentos": {"dias": "muchos"}}, "número entero"),
+        ({"argumentos": {"perfil": "ahorro"}}, "desconocido"),
+        ({"cada": "festivo"}, "día de la semana"),
+        ({"cada": "mes"}, "un día del 1 al 28"),
         ({"hora": "6 de la tarde"}, "hora"),
     ],
 )
@@ -77,6 +78,21 @@ def test_invalid_routines_are_refused(
     args = {**FRIDAY, **change}
     with pytest.raises(ValueError, match=error):
         create.plan(args)
+
+
+@pytest.mark.parametrize(
+    ("change", "when"),
+    [
+        ({"cada": "día"}, "cada día a las 18:00"),
+        ({"cada": "domingo"}, "cada domingo a las 18:00"),
+        ({"cada": "mes", "dia_mes": 15}, "el día 15 de cada mes a las 18:00"),
+    ],
+)
+def test_every_day_week_or_month(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: dict[str, object], when: str
+) -> None:
+    create = _module("create_routine", monkeypatch, tmp_path)
+    assert f"Cuándo: {when}." in create.plan({**FRIDAY, **change}).changes
 
 
 def test_delete_unknown_routine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

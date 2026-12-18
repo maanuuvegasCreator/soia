@@ -4,40 +4,16 @@ permiso = "usuario"
 reversible = true
 deshacer = "Se quita la rutina que se acaba de crear (lo que ya hizo sigue en el historial)."
 
-[argumentos.nombre]
+[argumentos.cada]
 tipo = "texto"
-descripcion = "Nombre corto de la rutina, p. ej. «Limpiar Descargas»."
+descripcion = "Cada cuánto se repite: cada «día», cada «lunes» (o el día de la semana que diga) o cada «mes»."
 obligatorio = true
-max_longitud = 80
-
-[argumentos.herramienta]
-tipo = "texto"
-descripcion = "Nombre de la herramienta que se repite, p. ej. clean_downloads."
-obligatorio = true
-max_longitud = 48
-
-[argumentos.argumentos]
-tipo = "texto"
-descripcion = "Argumentos de esa herramienta en JSON, p. ej. {\"dias\": 30}. Vacío o {} si no lleva."
-obligatorio = false
-max_longitud = 500
-
-[argumentos.frecuencia]
-tipo = "texto"
-descripcion = "Cada cuánto se repite."
-obligatorio = true
-opciones = ["diaria", "semanal", "mensual"]
-
-[argumentos.dia_semana]
-tipo = "texto"
-descripcion = "Solo si es semanal: qué día."
-obligatorio = false
-opciones = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+opciones = ["día", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo", "mes"]
 
 [argumentos.dia_mes]
 tipo = "entero"
-descripcion = "Solo si es mensual: qué día del mes (1 a 28)."
-obligatorio = false
+descripcion = "Qué día del mes (1 a 28)."
+solo_si = { cada = "mes" }
 minimo = 1
 maximo = 28
 
@@ -46,3 +22,20 @@ tipo = "texto"
 descripcion = "Hora en formato HH:MM (24 horas), p. ej. 18:00."
 obligatorio = true
 max_longitud = 5
+
+[argumentos.herramienta]
+tipo = "herramienta"
+descripcion = "La herramienta que se repite."
+obligatorio = true
+
+[argumentos.argumentos]
+tipo = "argumentos"
+de = "herramienta"
+descripcion = "Los argumentos de esa herramienta, p. ej. {\"dias\": 60}. {} si no hace falta ninguno."
+obligatorio = true
+
+[argumentos.nombre]
+tipo = "texto"
+descripcion = "Nombre corto de la rutina, p. ej. «Limpiar Descargas»."
+obligatorio = true
+max_longitud = 80
