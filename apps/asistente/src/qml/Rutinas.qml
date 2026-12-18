@@ -46,8 +46,11 @@ Kirigami.ScrollablePage {
         repeat: true
         running: page.visible
         onTriggered: {
-            if (!client.busy)
-                client.requestRoutines();
+            if (client.busy)
+                return;
+            if (!page.avisoError)
+                page.aviso = ""; // el aviso de éxito ya no hace falta y puede estar desfasado
+            client.requestRoutines();
         }
     }
 

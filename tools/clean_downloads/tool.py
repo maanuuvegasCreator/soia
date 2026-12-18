@@ -103,7 +103,10 @@ def plan(args: Mapping[str, object]) -> Plan:
     names = ", ".join(p.name for p in old[:MAX_LISTED])
     more = f" y {len(old) - MAX_LISTED} más" if len(old) > MAX_LISTED else ""
     return Plan(
-        summary=f"Mover a la papelera {len(old)} elementos de Descargas con más de {days} días.",
+        summary=(
+            f"Mover a la papelera {len(old)} {'elemento' if len(old) == 1 else 'elementos'} "
+            f"de Descargas con más de {days} días."
+        ),
         changes=(
             f"Se mueven a la papelera ({_human(size)}): {names}{more}.",
             "No se borra nada: se puede recuperar desde la papelera.",
