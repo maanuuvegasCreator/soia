@@ -36,7 +36,9 @@ flowchart LR
 Las ramas personales son **de larga duración**: no se borran al fusionar un PR. Si alguien
 necesita trabajar en dos cosas a la vez, puede crear ramas temporales con la forma
 `<nombre>-<tema>` (por ejemplo `jorge-wifi`). No uses `<nombre>/<tema>`: git no permite
-tener a la vez una rama `jorge` y otra `jorge/wifi`.
+tener a la vez una rama `jorge` y otra `jorge/wifi`. `just equipo` y la página de
+progreso leen también estas ramas mientras tengan commits que `main` no tiene, así que el
+resto del equipo ve lo que llevan.
 
 ## Día a día
 
