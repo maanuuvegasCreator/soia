@@ -25,10 +25,13 @@ def hw(ram_gib: float, vram_gib: float = 0, disk_gib: float | None = 100) -> Har
 @pytest.mark.parametrize(
     ("ram", "vram", "expected"),
     [
-        (4, 0, None),  # 2 GiB de presupuesto: ni el básico (≈2,2 GiB)
-        (6, 0, "basico"),
+        (3, 0, None),  # 1,8 GiB de presupuesto: ni el básico (≈2,2 GiB)
+        (3.79, 0, "basico"),  # un equipo de 4 GB (3880 MiB): 2328 MiB ≥ 2274 (decisión 52)
+        (4, 0, "basico"),
+        (6, 0, "medio"),  # 3,6 GiB ≥ ≈3,0 GiB que necesita el 4B
         (8, 0, "medio"),
-        (16, 0, "alto"),  # 8 GiB de presupuesto ≥ ≈6,1 GiB que necesita el 8B
+        (12, 0, "alto"),  # 7,2 GiB ≥ ≈6,1 GiB que necesita el 8B
+        (16, 0, "alto"),
         (24, 0, "alto"),  # el 14B cabría en 12 GiB, pero es solo_gpu
         (64, 0, "alto"),
         (8, 8, "alto"),  # con GPU dedicada de 8 GiB manda la VRAM
