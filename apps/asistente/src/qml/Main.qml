@@ -124,8 +124,10 @@ Kirigami.ApplicationWindow {
         onReplied: reply => root.addReply(reply)
         onFailed: message => root.add("error", message)
         onBusyChanged: {
-            if (!busy)
+            if (!busy) {
+                slowTimer.slow = false;
                 input.forceActiveFocus();
+            }
         }
     }
 
@@ -180,11 +182,8 @@ Kirigami.ApplicationWindow {
 
         interval: 20000
         running: agent.busy
-        onTriggered: slow = true
-        onRunningChanged: {
-            if (!running)
-                slow = false;
-        }
+        // Al dispararse, el Timer se para solo: el aviso se quita al acabar (onBusyChanged).
+        onTriggered: slow = agent.busy
     }
 
     // Atajo de «Nueva conversación», con el foco en cualquier parte de la ventana.
