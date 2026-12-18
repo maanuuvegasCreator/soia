@@ -77,6 +77,11 @@ Window {
     readonly property bool autoHide: cfg.autoHide && (!cfg.dodgeWindows || covered)
     readonly property bool showLabels: cfg.showLabels
     readonly property bool showTrash: cfg.showTrash
+    // Con un color propio, los iconos monocromos, el indicador «del texto» y el globo del
+    // nombre toman colores claros u oscuros según la barra, no según el tema: si no, en una
+    // barra oscura con tema claro (o al revés) no se verían.
+    readonly property bool customBar: cfg.useCustomColor && cfg.backgroundStyle !== 2
+    readonly property bool darkBar: Kirigami.ColorUtils.brightnessForColor(cfg.backgroundColor) === Kirigami.ColorUtils.Dark
     readonly property real speed: Math.max(0.25, cfg.animationSpeed)
     // Si el usuario desactiva las animaciones de Plasma, longDuration vale 0.
     readonly property bool animationsEnabled: Kirigami.Units.longDuration > 0
@@ -793,6 +798,9 @@ Window {
 
         Item {
             id: slide
+            Kirigami.Theme.inherit: !dock.customBar
+            Kirigami.Theme.textColor: dock.darkBar ? "#fcfcfc" : "#232629"
+            Kirigami.Theme.backgroundColor: dock.cfg.backgroundColor
             width: parent.width
             height: parent.height
             y: dock.slideOffset

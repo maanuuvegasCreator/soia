@@ -157,13 +157,48 @@ VirtualBox con aceleración 3D).
 ### Personalización
 
 Botón derecho sobre el Dock → **Configurar el Dock…** (ventana de ajustes de Plasma, con
-Aplicar y Cancelar; los cambios se ven en directo). Todas las opciones están en
-`contents/config/main.xml`:
+Aceptar, Aplicar y Cancelar). Todas las opciones están en `contents/config/main.xml`.
+
+**Pensada para entenderse de un vistazo (18/12/26).** Lo de uso diario está a la vista y con
+dibujos; lo fino, plegado debajo, para quien quiera afinar:
+
+- Arriba, una **vista previa en directo**: una pantalla en miniatura, a la escala de la del
+  usuario, con el Dock en su sitio, su aspecto y el aumento como con el ratón encima
+  (`DockPreview.qml` y `MiniDock.qml`, con la misma curva del aumento que el Dock). Cambia al
+  momento con cada ajuste, antes de pulsar Aplicar.
+- **Estilos rápidos** en tarjetas con su dibujo: Clásico (el de serie), Cristal, Oscuro y
+  Mínimo. Cambian solo el aspecto; se marca el que coincide con lo elegido, o se avisa de que
+  es un estilo propio.
+- **Las cinco decisiones de siempre**: posición (tres tarjetas con una pantalla dibujada),
+  tamaño de los iconos y aumento (deslizadores con los extremos en palabras: «Pequeños …
+  Grandes», «Nada … Mucho»), fondo (cuatro tarjetas con el Dock dibujado) y cuándo se ve
+  (tres opciones con una línea que explica cada una).
+- **Grupos plegados**, con una línea que dice qué hay dentro: «Color y forma» (o «Cristal y
+  forma»: tono, desenfoque, curvatura del borde y brillo; opacidad, color, esquinas, borde,
+  sombra), «Tamaños y espacios», «Iconos e indicadores» y «Ocultar y pantallas». Solo se
+  enseñan las opciones que valen para el fondo elegido.
+- Un botón **«Volver al aspecto de serie»**.
+- La página **Comportamiento** queda en tres bloques cortos: animaciones (velocidad en cinco
+  pasos, rebotes), ratón (clic, clic con la rueda, girar la rueda) y qué apps salen, más unos
+  trucos (arrastrar, soltar archivos, botón derecho).
+- Detalles: la rueda del ratón desplaza la página y no cambia deslizadores ni listas por
+  accidente (pasaba: al bajar por la página se cambiaba el aumento); cada opción está en una
+  sola página (si no, al aplicar una pisaría a la otra); las tarjetas se eligen también con
+  el teclado y se anuncian como botones de opción a los lectores de pantalla.
+- Con un **color propio** en la barra, los iconos monocromos, el indicador y el globo del
+  nombre toman colores claros u oscuros según la barra y no según el tema: en una barra
+  oscura con tema claro ya no desaparecen.
+
+Comprobado en la VM: los estilos rápidos y «Volver al aspecto de serie» cambian la vista
+previa al momento y se aplican al Dock; los grupos se despliegan; la rueda ya no cambia
+nada; sin errores de QML (Plasma avisa de «Created graphical object was not placed in the
+graphics scene» en las dos páginas, también en la más sencilla, que no crea nada fuera de
+lo normal: parece venir de la propia ventana de ajustes de Plasma; no se ha confirmado).
 
 | Página | Opciones |
 |---|---|
-| Apariencia | Pantallas (solo la principal o un Dock en cada una); posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px; si no cabe en la pantalla, se reduce solo); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; relleno de la barra; distancia al borde; fondo translúcido, opaco, **cristal líquido** (con su tono, desenfoque y refracción del borde) o sin fondo; opacidad; color o tono propio; esquinas redondeadas; borde; sombra suave (translúcido y opaco); resaltar el icono bajo el cursor; nombre al pasar el ratón; indicador de apps abiertas (punto, línea o un punto por ventana, hasta tres; color del texto, de acento o propio); papelera al final |
-| Comportamiento | Velocidad de las animaciones (muy rápida … muy lenta); rebote al abrir y su altura; rebote cuando una app pide atención; visibilidad (siempre, ocultar automáticamente u **ocultar si una ventana lo tapa**); espera para ocultarse y para aparecer; clic en la app de delante para minimizarla; clic central (otra ventana, cerrar o nada); rueda del ratón para pasar por las ventanas de una app; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
+| Dock | Vista previa; estilos rápidos; posición; tamaño de los iconos; aumento; fondo (translúcido, cristal líquido, opaco, sin fondo); cuándo se ve (siempre, ocultar automáticamente, ocultar si una ventana lo tapa). Plegado: color o tono, opacidad, tono, desenfoque y curvatura del cristal, brillo que sigue al ratón, esquinas, borde, sombra; iconos que crecen, separación, grosor de la barra, distancia al borde; nombre al pasar el ratón, resaltado, marca de apps abiertas (punto, raya o uno por ventana; color), papelera; esperas para ocultarse y aparecer, pantallas |
+| Comportamiento | Velocidad de las animaciones; rebote al abrir y cuando una app pide atención, y su altura; clic en la app de delante para minimizarla; clic con la rueda (otra ventana, cerrar o nada); girar la rueda para pasar por las ventanas; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
 
 **Cristal líquido (rehecho el 18/12/26, a imagen del «Liquid Glass» de Apple).** Apple lo
 describe (WWDC25, *Meet Liquid Glass*) como un material que **curva la luz** en el borde
