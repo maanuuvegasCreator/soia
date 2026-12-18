@@ -173,13 +173,13 @@ def asistente_svg() -> str:
             "p1",
             8.8,
             f'<rect x="60" y="{card_y}" width="470" height="150" rx="18" fill="#ffffff" stroke="#d6dee6"/>'
-            + _text(80, card_y + 32, ["Te propongo un cambio:"], 17, "#1f2937", 600)
+            + _text(80, card_y + 32, ["Propone este cambio:"], 17, "#1f2937", 600)
             + _text(80, card_y + 60, ["Esquema de colores:  Claro  →  Oscuro"], 17, "#1f2937")
-            + _text(80, card_y + 86, ["Todavía no he cambiado nada."], 14, "#64748b")
+            + _text(80, card_y + 86, ["No se hace hasta que lo confirmes."], 14, "#64748b")
             + f'<rect class="press" x="80" y="{card_y + 102}" width="112" height="34" rx="10" fill="#0f766e"/>'
-            + _text(102, card_y + 124, ["Confirmar"], 15, "#ffffff", 600)
-            + f'<rect x="204" y="{card_y + 102}" width="104" height="34" rx="10" fill="#ffffff" stroke="#cbd5e1"/>'
-            + _text(226, card_y + 124, ["Cancelar"], 15, "#334155", 600),
+            + _text(108, card_y + 124, ["Hacerlo"], 15, "#ffffff", 600)
+            + f'<rect x="204" y="{card_y + 102}" width="64" height="34" rx="10" fill="#ffffff" stroke="#cbd5e1"/>'
+            + _text(226, card_y + 124, ["No"], 15, "#334155", 600),
         ),
         Step(
             "r1",
@@ -190,7 +190,7 @@ def asistente_svg() -> str:
             ),
         ),
     ]
-    # El botón "Confirmar" se pulsa a los 10,8 s.
+    # El botón "Hacerlo" se pulsa a los 10,8 s.
     press = (
         f"@keyframes press {{ 0%, {_pct(10.6)} {{ fill: #0f766e; }} {_pct(10.8)}, {_pct(11.4)} "
         f"{{ fill: #5eead4; }} {_pct(11.6)}, 100% {{ fill: #0f766e; }} }}\n"
