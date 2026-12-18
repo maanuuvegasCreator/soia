@@ -15,7 +15,7 @@ from soia_core.daemon import answer
 from soia_core.executor import Executor
 from soia_core.history import Entry, History
 from soia_core.routines import Routines
-from soia_core.suggestions import Settings, find
+from soia_core.suggestions import Settings, find, routine_name
 
 TOOLS = Path(__file__).resolve().parents[2] / "tools"
 NOW = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)  # viernes
@@ -90,6 +90,13 @@ def test_what_does_not_count() -> None:
     # Distintos argumentos son hábitos distintos: 30 días dos veces y 60 una, no llega.
     mixed = [*fridays(2), entry(datetime(2026, 11, 27, 18, 0, tzinfo=UTC), args={"dias": 60})]
     assert find(mixed, catalog, [], NOW, tz=UTC) == []
+
+
+def test_routine_names_say_what_they_do() -> None:
+    assert routine_name("color_scheme", {"modo": "oscuro"}) == "Poner el tema oscuro"
+    assert routine_name("device_mode", {"modo": "juego"}) == "Poner el modo juego"
+    assert routine_name("color_scheme", {}) == "Poner el tema"
+    assert routine_name("otra", {"x": 1}) == "otra"
 
 
 def test_only_what_can_be_a_routine() -> None:

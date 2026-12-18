@@ -38,13 +38,24 @@ DAILY_MIN_DAYS = 7  # 7 días distintos en las últimas 2 semanas
 MAX_SUGGESTIONS = 3
 MAX_DISMISSED = 200
 
-# Nombre de la rutina que se propone. Si la herramienta no está aquí, se usa su nombre.
+# Nombre de la rutina que se propone, a partir de la herramienta y sus argumentos. Si la
+# herramienta no está aquí, se usa su nombre.
 NAMES = {
     "clean_downloads": "Limpiar Descargas",
-    "color_scheme": "Cambiar el tema de color",
-    "power_profile": "Cambiar el modo de energía",
-    "device_mode": "Cambiar el modo del equipo",
+    "color_scheme": "Poner el tema {modo}",
+    "power_profile": "Poner el modo de energía {perfil}",
+    "device_mode": "Poner el modo {modo}",
 }
+
+
+def routine_name(tool: str, arguments: Mapping[str, object]) -> str:
+    template = NAMES.get(tool)
+    if template is None:
+        return tool
+    try:
+        return template.format(**{k: str(v) for k, v in arguments.items()})
+    except (KeyError, IndexError, ValueError):
+        return template.split(" {")[0]
 
 
 def default_path() -> Path:
@@ -170,7 +181,7 @@ def _make(items: list[tuple[datetime, Entry]], frequency: str, day: int | None) 
     entry = items[0][1]
     return Suggestion(
         id=_id(entry.herramienta, entry.argumentos, frequency, day),
-        nombre=NAMES.get(entry.herramienta, entry.herramienta),
+        nombre=routine_name(entry.herramienta, entry.argumentos),
         herramienta=entry.herramienta,
         argumentos=dict(entry.argumentos),
         frecuencia=frequency,

@@ -109,6 +109,7 @@ Kirigami.ApplicationWindow {
     function dismissSuggestion(sugerencia) {
         sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
         suggestionClient.dismissSuggestion(sugerencia.id);
+        input.forceActiveFocus();
     }
 
     // Al abrir la ventana (también con Meta+I) se puede escribir directamente.
@@ -216,6 +217,11 @@ Kirigami.ApplicationWindow {
             onActiveFocusChanged: {
                 if (!activeFocus)
                     return;
+                // Con la conversación vacía, Tab lleva a la primera sugerencia.
+                if (conversation.count === 0 && list.headerItem && suggestionCards.count > 0) {
+                    suggestionCards.itemAt(0).enfocar();
+                    return;
+                }
                 for (let i = conversation.count - 1; i >= 0; --i) {
                     const item = list.itemAtIndex(i);
                     if (item && item.enfocar()) {
@@ -226,38 +232,82 @@ Kirigami.ApplicationWindow {
             }
 
             header: ColumnLayout {
+                id: suggestionsBox
+
                 width: list.width
                 spacing: Kirigami.Units.smallSpacing
                 visible: conversation.count === 0 && root.sugerencias.length > 0
 
                 Repeater {
+                    id: suggestionCards
+
                     model: conversation.count === 0 ? root.sugerencias : []
 
-                    delegate: Kirigami.InlineMessage {
+                    // Botones normales (no InlineMessage): se llega a los dos con Tab y se ve
+                    // el foco, también con lector de pantalla.
+                    delegate: QQC2.Frame {
                         id: sugerencia
 
                         required property var modelData
+                        required property int index
+
+                        function enfocar() {
+                            crear.forceActiveFocus(Qt.TabFocusReason);
+                        }
 
                         Layout.fillWidth: true
                         Layout.leftMargin: Kirigami.Units.largeSpacing
                         Layout.rightMargin: Kirigami.Units.largeSpacing
-                        visible: true
-                        type: Kirigami.MessageType.Information
-                        icon.name: "games-hint"
-                        text: sugerencia.modelData.texto
-                        actions: [
-                            Kirigami.Action {
-                                text: i18n("Crear rutina")
-                                icon.name: "view-calendar-tasks"
-                                enabled: !agent.busy
-                                onTriggered: root.acceptSuggestion(sugerencia.modelData)
-                            },
-                            Kirigami.Action {
-                                text: i18n("No, gracias")
-                                icon.name: "dialog-cancel"
-                                onTriggered: root.dismissSuggestion(sugerencia.modelData)
+                        Accessible.role: Accessible.Grouping
+                        Accessible.name: i18n("Sugerencia")
+                        Accessible.description: sugerencia.modelData.texto
+                        background: Rectangle {
+                            radius: Kirigami.Units.cornerRadius
+                            color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12)
+                            border.color: Kirigami.Theme.highlightColor
+                        }
+
+                        contentItem: ColumnLayout {
+                            spacing: Kirigami.Units.smallSpacing
+
+                            RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+
+                                Kirigami.Icon {
+                                    source: "games-hint"
+                                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                                    implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.alignment: Qt.AlignTop
+                                }
+
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: sugerencia.modelData.texto
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                }
                             }
-                        ]
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignRight
+                                spacing: Kirigami.Units.smallSpacing
+
+                                QQC2.Button {
+                                    id: crear
+
+                                    text: i18n("Crear rutina")
+                                    icon.name: "view-calendar-tasks"
+                                    enabled: !agent.busy
+                                    onClicked: root.acceptSuggestion(sugerencia.modelData)
+                                }
+
+                                QQC2.Button {
+                                    text: i18n("No, gracias")
+                                    icon.name: "dialog-cancel"
+                                    onClicked: root.dismissSuggestion(sugerencia.modelData)
+                                }
+                            }
+                        }
                     }
                 }
             }
