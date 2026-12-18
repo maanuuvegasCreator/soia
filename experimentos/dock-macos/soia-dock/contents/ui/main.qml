@@ -69,16 +69,29 @@ PlasmoidItem {
         }
     }
 
-    // Un Dock en la pantalla principal o uno en cada pantalla. Si se conecta o se quita una
-    // pantalla, Qt.application.screens cambia y se crean o se cierran los Docks.
+    // «Pantalla principal» es la de la barra donde está este applet: en Wayland, Qt no sabe
+    // qué pantalla ha elegido KDE como principal, y el orden de Qt.application.screens puede
+    // ser otro.
+    readonly property string panelScreenName: Screen.name
+    readonly property var panelScreen: {
+        const list = Qt.application.screens;
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i].name === panelScreenName) {
+                return list[i];
+            }
+        }
+        return list.length > 0 ? list[0] : null;
+    }
+
+    // Un Dock en la pantalla principal o uno en cada pantalla. En el primer modo el modelo es
+    // un número (1) y no un vector nuevo: conectar otra pantalla no cierra y vuelve a crear
+    // el Dock. En el segundo, al conectar o quitar una pantalla se crean o se cierran Docks.
     Instantiator {
-        model: Plasmoid.configuration.screenMode === 1 ? Qt.application.screens
-             : (Qt.application.screens.length > 0 ? [Qt.application.screens[0]] : [])  // la primera es la principal
+        model: Plasmoid.configuration.screenMode === 1 ? Qt.application.screens : (root.panelScreen ? 1 : 0)
         delegate: Dock {
             required property var modelData
-            required property int index
-            targetScreen: modelData
-            primary: index === 0
+            targetScreen: Plasmoid.configuration.screenMode === 1 ? modelData : root.panelScreen
+            primary: targetScreen !== null && targetScreen.name === root.panelScreenName
             tasksModel: taskList             // otro nombre: dentro del delegado, tasksModel es su propiedad
             cfg: Plasmoid.configuration
             onConfigureRequested: Plasmoid.internalAction("configure").trigger()

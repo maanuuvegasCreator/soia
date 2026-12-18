@@ -52,10 +52,13 @@ panel de Plasma no deja que los iconos crezcan por encima de él.
 
 **Se personaliza entero:** botón derecho sobre el Dock → **Configurar el Dock…**. Pantallas
 (la principal o todas), posición (abajo, izquierda, derecha), tamaño de los iconos, cuánto y hasta dónde se aumentan,
-separación, distancia al borde, fondo (translúcido, opaco o sin fondo, opacidad, color,
-esquinas, borde), nombre al pasar el ratón, punto de apps abiertas, velocidad de las
-animaciones, rebote (al abrir y cuando una app pide atención), papelera, ocultar
-automáticamente y qué ventanas mostrar. El botón derecho sobre un icono lista sus ventanas y
+separación, relleno, distancia al borde, fondo (translúcido, opaco, cristal líquido o sin
+fondo; opacidad, color, esquinas, borde, sombra), resaltado bajo el cursor, nombre al pasar el
+ratón, indicador de apps abiertas (punto, línea o uno por ventana, y su color), velocidad de
+las animaciones, rebote (al abrir y cuando una app pide atención), papelera, visibilidad
+(siempre, ocultar automáticamente u ocultar si una ventana lo tapa, con sus esperas), clic
+central, rueda del ratón y qué ventanas mostrar. El cristal líquido no desenfoca lo que hay
+detrás (desde QML no se puede sin gastar mucho más); está explicado en el documento. El botón derecho sobre un icono lista sus ventanas y
 permite fijarlo o quitarlo, moverlo, abrir otra ventana y cerrarla. Arrastrando: un icono por
 el Dock lo cambia de sitio, una app desde el menú la fija y archivos sobre una app la abren con
 ellos o sobre la papelera los tiran.
@@ -64,6 +67,7 @@ ellos o sobre la papelera los tiran.
 |---|---|
 | `contents/ui/main.qml` | Applet sin parte visible en la barra de arriba; crea la lista de tareas (`org.kde.taskmanager`) y la ventana del Dock. |
 | `contents/ui/Dock.qml` | Ventana del Dock: posición, fondo, ratón, muelles del aumento y de ocultarse, rebote, nombre, menú y posición para la Lámpara mágica. |
+| `contents/ui/DockBackground.qml` | El fondo de la barra en cada estilo (translúcido, opaco, cristal líquido), cargando solo el elegido. |
 | `contents/ui/DockIcon.qml` | Cada icono: tamaño, punto de app abierta (naranja si pide atención), clic, rebote y acciones del menú. |
 | `contents/ui/TrashIcon.qml` | La papelera: abrirla, soltar archivos e icono lleno o vacío. |
 | `contents/ui/zoom.js` | La curva del aumento y el muelle crítico (funciones puras). |

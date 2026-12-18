@@ -41,7 +41,18 @@ Item {
     readonly property bool full: trashFiles.count > 0
 
     function activate(button) {
-        executable.connectSource("kioclient exec 'trash:/'");
+        if (button !== undefined && button !== Qt.LeftButton) {
+            return;                      // el clic central no hace nada en la papelera
+        }
+        run("kioclient exec 'trash:/'");
+    }
+
+    // DataSource no repite una orden idéntica mientras la anterior sigue en marcha: se le
+    // añade un comentario de shell distinto cada vez.
+    property int runCount: 0
+    function run(command) {
+        runCount += 1;
+        executable.connectSource(command + " # " + runCount);
     }
 
     // Comillas simples para sh: ' se escribe '\''.
@@ -49,13 +60,17 @@ Item {
         return "'" + String(text).replace(/'/g, "'\\''") + "'";
     }
 
+    // Una sola orden para todos (un solo diálogo si hay conflictos).
     function moveToTrash(urls) {
+        const quoted = [];
         for (let i = 0; i < urls.length; ++i) {
             const url = String(urls[i]);
-            if (!url.startsWith("file:")) {
-                continue;                // solo archivos locales
+            if (url.startsWith("file:")) {
+                quoted.push(shellQuote(url));   // solo archivos locales
             }
-            executable.connectSource("kioclient move " + shellQuote(url) + " 'trash:/'");
+        }
+        if (quoted.length > 0) {
+            run("kioclient move " + quoted.join(" ") + " 'trash:/'");
         }
     }
 
@@ -63,12 +78,20 @@ Item {
         id: executable
         engine: "executable"
         connectedSources: []
-        onNewData: (sourceName, data) => disconnectSource(sourceName)
+        onNewData: (sourceName, data) => {
+            disconnectSource(sourceName);
+            // Si la carpeta de la papelera no existía (nunca se había tirado nada), el
+            // modelo no la vigilaba: se vuelve a asignar para que la encuentre.
+            trashFiles.folder = "";
+            trashFiles.folder = cell.trashFolder;
+        }
     }
+
+    readonly property url trashFolder: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/Trash/files"
 
     FolderListModel {
         id: trashFiles
-        folder: StandardPaths.writableLocation(StandardPaths.GenericDataLocation) + "/Trash/files"
+        folder: cell.trashFolder
         showDirs: true
         showHidden: true
         showDotAndDotDot: false

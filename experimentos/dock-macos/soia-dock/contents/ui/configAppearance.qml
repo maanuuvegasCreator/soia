@@ -26,6 +26,14 @@ KCM.SimpleKCM {
     property alias cfg_showBorder: showBorder.checked
     property alias cfg_showLabels: showLabels.checked
     property alias cfg_showIndicators: showIndicators.checked
+    property alias cfg_glassOpacity: glassOpacity.value
+    property alias cfg_cursorGlow: cursorGlow.checked
+    property alias cfg_showShadow: showShadow.checked
+    property alias cfg_barPadding: barPadding.value
+    property int cfg_indicatorStyle
+    property int cfg_indicatorColor
+    property alias cfg_indicatorCustomColor: indicatorCustomColor.color
+    property alias cfg_hoverHighlight: hoverHighlight.checked
 
     // Número con coma decimal, como se escribe en español.
     function decimal(value, digits) {
@@ -62,6 +70,8 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Tamaño de los iconos:")
             QQC2.Slider {
                 id: iconSize
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 24
                 to: 128
                 stepSize: 2
@@ -76,6 +86,8 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Aumento al pasar el ratón:")
             QQC2.Slider {
                 id: maxZoom
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 1.0
                 to: 3.0
                 stepSize: 0.1
@@ -91,6 +103,8 @@ KCM.SimpleKCM {
             enabled: maxZoom.value > 1.001
             QQC2.Slider {
                 id: zoomSpread
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 1.0
                 to: 5.0
                 stepSize: 0.5
@@ -105,6 +119,8 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Separación entre iconos:")
             QQC2.Slider {
                 id: iconSpacing
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 0
                 to: 40
                 stepSize: 2
@@ -116,9 +132,27 @@ KCM.SimpleKCM {
         }
 
         RowLayout {
+            Kirigami.FormData.label: i18n("Relleno de la barra:")
+            QQC2.Slider {
+                id: barPadding
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
+                from: 6
+                to: 40
+                stepSize: 1
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            }
+            QQC2.Label {
+                text: i18n("%1 % del icono", barPadding.value)
+            }
+        }
+
+        RowLayout {
             Kirigami.FormData.label: i18n("Distancia al borde:")
             QQC2.Slider {
                 id: floatingMargin
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 0
                 to: 40
                 stepSize: 1
@@ -136,16 +170,52 @@ KCM.SimpleKCM {
         QQC2.ComboBox {
             id: backgroundStyle
             Kirigami.FormData.label: i18n("Fondo:")
-            model: [i18n("Translúcido"), i18n("Opaco"), i18n("Sin fondo")]
-            Component.onCompleted: currentIndex = page.cfg_backgroundStyle
+            // El índice es el valor guardado: 0 translúcido, 1 opaco, 2 sin fondo, 3 cristal.
+            model: [i18n("Translúcido"), i18n("Opaco"), i18n("Sin fondo"), i18n("Cristal líquido")]
+            Component.onCompleted: currentIndex = Math.max(0, Math.min(3, page.cfg_backgroundStyle))
             onActivated: page.cfg_backgroundStyle = currentIndex
+        }
+
+        QQC2.Label {
+            visible: backgroundStyle.currentIndex === 3
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+            wrapMode: Text.WordWrap
+            font: Kirigami.Theme.smallFont
+            text: i18n("Cristal muy translúcido con reflejo y borde de luz. No desenfoca lo que hay detrás.")
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Opacidad del cristal:")
+            visible: backgroundStyle.currentIndex === 3
+            QQC2.Slider {
+                id: glassOpacity
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
+                from: 5
+                to: 100
+                stepSize: 1
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            }
+            QQC2.Label {
+                text: i18n("%1 %", glassOpacity.value)
+            }
+        }
+
+        QQC2.CheckBox {
+            id: cursorGlow
+            visible: backgroundStyle.currentIndex === 3
+            text: i18n("Brillo que sigue al ratón")
         }
 
         RowLayout {
             Kirigami.FormData.label: i18n("Opacidad del fondo:")
+            visible: backgroundStyle.currentIndex !== 3
             enabled: backgroundStyle.currentIndex === 0
             QQC2.Slider {
                 id: backgroundOpacity
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 10
                 to: 100
                 stepSize: 1
@@ -157,7 +227,7 @@ KCM.SimpleKCM {
         }
 
         RowLayout {
-            Kirigami.FormData.label: i18n("Color del fondo:")
+            Kirigami.FormData.label: backgroundStyle.currentIndex === 3 ? i18n("Tono del cristal:") : i18n("Color del fondo:")
             enabled: backgroundStyle.currentIndex !== 2
             QQC2.CheckBox {
                 id: useCustomColor
@@ -175,6 +245,8 @@ KCM.SimpleKCM {
             enabled: backgroundStyle.currentIndex !== 2
             QQC2.Slider {
                 id: cornerRadius
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 0
                 to: 60
                 stepSize: 1
@@ -189,7 +261,27 @@ KCM.SimpleKCM {
             id: showBorder
             Kirigami.FormData.label: i18n("Detalles:")
             enabled: backgroundStyle.currentIndex !== 2
-            text: i18n("Borde fino alrededor del Dock")
+            text: backgroundStyle.currentIndex === 3 ? i18n("Borde de luz alrededor del Dock") : i18n("Borde fino alrededor del Dock")
+        }
+
+        QQC2.CheckBox {
+            id: showShadow
+            enabled: backgroundStyle.currentIndex === 0 || backgroundStyle.currentIndex === 1
+            text: i18n("Sombra suave alrededor del Dock")
+        }
+
+        QQC2.Label {
+            visible: showShadow.checked && showShadow.enabled
+            Layout.fillWidth: true
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 22
+            wrapMode: Text.WordWrap
+            font: Kirigami.Theme.smallFont
+            text: i18n("La sombra necesita un margen transparente alrededor del Dock que no deja pasar clics.")
+        }
+
+        QQC2.CheckBox {
+            id: hoverHighlight
+            text: i18n("Resaltar el icono bajo el cursor")
         }
 
         QQC2.CheckBox {
@@ -199,7 +291,32 @@ KCM.SimpleKCM {
 
         QQC2.CheckBox {
             id: showIndicators
-            text: i18n("Punto bajo las apps abiertas")
+            text: i18n("Indicador bajo las apps abiertas")
+        }
+
+        QQC2.ComboBox {
+            id: indicatorStyle
+            Kirigami.FormData.label: i18n("Indicador:")
+            enabled: showIndicators.checked
+            model: [i18n("Punto"), i18n("Raya"), i18n("Un punto por ventana (hasta 3)")]
+            Component.onCompleted: currentIndex = Math.max(0, Math.min(2, page.cfg_indicatorStyle))
+            onActivated: page.cfg_indicatorStyle = currentIndex
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Color del indicador:")
+            enabled: showIndicators.checked
+            QQC2.ComboBox {
+                id: indicatorColor
+                model: [i18n("El del texto"), i18n("El de acento"), i18n("Personalizado")]
+                Component.onCompleted: currentIndex = Math.max(0, Math.min(2, page.cfg_indicatorColor))
+                onActivated: page.cfg_indicatorColor = currentIndex
+            }
+            KQuickControls.ColorButton {
+                id: indicatorCustomColor
+                visible: indicatorColor.currentIndex === 2
+                dialogTitle: i18n("Color del indicador")
+            }
         }
 
         QQC2.CheckBox {

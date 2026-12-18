@@ -162,8 +162,30 @@ Aplicar y Cancelar; los cambios se ven en directo). Todas las opciones están en
 
 | Página | Opciones |
 |---|---|
-| Apariencia | Pantallas (solo la principal o un Dock en cada una); posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; distancia al borde; fondo translúcido, opaco o sin fondo; opacidad; color propio; esquinas redondeadas; borde; nombre al pasar el ratón; punto bajo las apps abiertas; papelera al final |
-| Comportamiento | Velocidad de las animaciones (muy rápida … muy lenta); rebote al abrir y su altura; rebote cuando una app pide atención; ocultar automáticamente; clic en la app de delante para minimizarla; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
+| Apariencia | Pantallas (solo la principal o un Dock en cada una); posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px; si no cabe en la pantalla, se reduce solo); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; relleno de la barra; distancia al borde; fondo translúcido, opaco, **cristal líquido** o sin fondo; opacidad; color o tono propio; esquinas redondeadas; borde; sombra suave (translúcido y opaco); resaltar el icono bajo el cursor; nombre al pasar el ratón; indicador de apps abiertas (punto, línea o un punto por ventana, hasta tres; color del texto, de acento o propio); papelera al final |
+| Comportamiento | Velocidad de las animaciones (muy rápida … muy lenta); rebote al abrir y su altura; rebote cuando una app pide atención; visibilidad (siempre, ocultar automáticamente u **ocultar si una ventana lo tapa**); espera para ocultarse y para aparecer; clic en la app de delante para minimizarla; clic central (otra ventana, cerrar o nada); rueda del ratón para pasar por las ventanas de una app; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
+
+**Cristal líquido (18/12/26):** fondo con degradado del tono elegido (más claro arriba), un
+reflejo blanco en la mitad de arriba, un borde claro, una línea de luz en el canto de abajo y
+un brillo que sigue al cursor por dentro de la barra; el nombre de la app sale en una burbuja
+del mismo cristal. **No desenfoca lo que hay detrás**: el desenfoque de KWin para una ventana
+propia solo se pide desde C++ (`KWindowEffects::enableBlurBehind`), y la ventana de Plasma
+que lo ofrece a QML (`PlasmaWindow`) desenfoca la ventana entera, que aquí crece y es
+transparente alrededor de la barra. Desenfocarlo en QML (`MultiEffect`) obligaría a capturar
+lo que hay detrás cada fotograma, justo lo que no queremos gastar. Las capas de cada estilo
+se cargan con `Loader` solo si está elegido, y el brillo con opacidad 0 no se dibuja.
+
+**Ocultar si una ventana lo tapa:** el Dock se ve mientras ninguna ventana del escritorio
+y la actividad actuales (no minimizada) pisa su sitio, y se oculta como con «ocultar
+automáticamente» cuando alguna lo pisa. Se calcula con la geometría de las ventanas del
+modelo de tareas, como mucho una vez cada 60 ms y solo en ese modo. Comprobado en la VM:
+ventana pequeña arriba, el Dock se ve; al estirarla hasta abajo, se oculta; al encogerla,
+vuelve.
+
+**Sombra:** `Kirigami.ShadowedRectangle` dibuja fondo y sombra con un solo sombreador, sin
+desenfoque. Viene apagada: necesita un margen transparente alrededor de la barra que no deja
+pasar clics, y en el cristal la sombra se vería a través del fondo y lo oscurecería, así que
+solo se ofrece en translúcido y opaco.
 
 Menú del botón derecho sobre un icono: la lista de sus ventanas (con una marca en la activa;
 al elegir una, pasa delante), abrir una ventana nueva, mantener en el Dock o quitarlo, mover
@@ -178,8 +200,8 @@ ventana al entrar, y el archivo caería en el icono de al lado) y se resalta el 
 destino.
 
 **Papelera:** al final, tras una línea. Clic: la abre en el gestor de archivos
-(`kioclient exec trash:/`). Soltar archivos: `kioclient move <archivo> trash:/`, uno a uno, con
-cada dirección entre comillas simples escapadas, solo direcciones `file:` (probado con un
+(`kioclient exec trash:/`). Soltar archivos: `kioclient move <archivos…> trash:/`, una sola
+orden para todos, con cada dirección entre comillas simples escapadas, solo direcciones `file:` (probado con un
 archivo llamado `prueba 'dock' $(echo hola).txt`: va a la papelera y no se ejecuta nada). El
 icono pasa a «llena» con un `FolderListModel` sobre `~/.local/share/Trash/files`, que vigila
 la carpeta con inotify, sin sondear. No la vacía: eso se hace desde Dolphin, que pide
@@ -203,6 +225,51 @@ así que las ventanas pueden llegar al borde. Comprobado en la VM en las tres po
 tocar el borde, los iconos bajo el cursor se aumentan mientras aparece, sin mover el ratón:
 al crecer la ventana, Qt repite el último evento con la posición vieja (arriba del todo de la
 ventana nueva) y el Dock lo ignora hasta que el ratón se mueve de verdad.
+
+**Revisión de fallos (18/12/26).** Una revisión del código encontró 25 problemas; se han
+corregido 23 (y uno en parte):
+
+- Un arrastre de texto o de una pestaña sobre el Dock lo dejaba «arrastrando» para siempre
+  (Qt no avisa de la salida si el destino no acepta): el `DropArea` solo acepta
+  `text/uri-list`. Tras soltar archivos se limpia el estado aunque no llegue la salida.
+- Con ocultar automáticamente, si el ratón se iba mientras un icono rebotaba, el Dock ya no
+  se ocultaba: al acabar el rebote se vuelve a armar. Con el Dock oculto no se rebota (no se
+  vería; queda el punto naranja).
+- Mientras un icono rebotaba, la ventana crecía como al aumentar (hasta 8 s de franja
+  transparente que se comía los clics de la app recién abierta): ahora solo crece lo que
+  sube el salto. Y el rebote de un icono aumentado se cortaba por arriba: el hueco es aumento
+  más salto.
+- La lista de ventanas del menú guardaba números de fila que caducan si se abre o cierra otra
+  app con el menú abierto: ahora guarda índices persistentes del modelo, no se vacía al
+  cerrarse el menú (el clic llega después) y las acciones comprueban que la app sigue ahí.
+- Reordenar arrastrando se termina si se abre o cierra otra app a la vez (los índices
+  cambian), y solo avanza si el modelo aceptó el movimiento.
+- «Pantalla principal» es ahora la de la barra del applet (en Wayland, Qt no sabe cuál eligió
+  KDE), y conectar otra pantalla no cierra y vuelve a crear el Dock.
+- Una ventana que cambia de pantalla vuelve a publicar su icono para la Lámpara mágica.
+- El tamaño de los iconos se reduce si el Dock aumentado no cabe en la pantalla.
+- La sombra ya no oscurece el fondo; el brillo del cristal no se sale con pocos iconos.
+- Papelera: una sola orden para todos los archivos, un segundo clic mientras la anterior
+  sigue en marcha ya funciona, y el icono pasa a «llena» aunque la carpeta no existiera
+  (cuenta nueva). Un `.desktop` soltado sobre la papelera se tira en vez de fijarse.
+- Al abrir o cerrar una app en el borde derecho, los iconos ya no se deslizan al revés; la
+  fila no se mueve medio píxel al aumentar (crecimiento par, posición redondeada).
+- Tras aparecer desde el borde, mover el ratón en vertical ya cuenta; «ocultar si una
+  ventana lo tapa» comprueba también mientras se arrastra la ventana; la rueda empieza de
+  cero en cada icono y da un paso por evento; el clic central sobre la papelera respeta «Nada».
+
+Quedan sin tocar, por menores: la papelera de otros discos (`.Trash-UID`) no cuenta para el
+icono, y si las animaciones de Plasma están desactivadas de una forma que Kirigami no
+detecte, el Dock anima igual. Aparte, en Breeze los deslizadores de los ajustes muestran una
+regla de marcas (sale de `stepSize`, como antes); los valores ya se guardan redondos.
+
+Comprobado en la VM tras los cambios: cristal líquido, ocultar si una ventana lo tapa, los
+estilos de indicador, el resaltado, la rueda (pasa de una ventana de Dolphin a otra), la
+lista de ventanas del menú, abrir una app desde el Dock oculto (se vuelve a ocultar al
+acabar el rebote), la sombra y la ventana de ajustes, sin errores de QML. Consumo frente a
+`265b819`, alternando tres rondas con el mismo barrido del ratón: igual o algo menos
+(plasmashell 10,9–15,0 % frente a 13,7–17,3 %; KWin 19,6–21,4 % frente a 16,7–22,4 %, dentro
+del ruido); en reposo, plasmashell 0,1 % y KWin 0 %.
 
 **Comprobado en la VM (18/12/26), con dos pantallas:** reordenar arrastrando, lista de
 ventanas del menú, papelera (abrir, soltar, icono lleno), resaltado al soltar, rebote de

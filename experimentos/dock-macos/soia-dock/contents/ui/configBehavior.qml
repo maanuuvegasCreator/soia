@@ -13,7 +13,12 @@ KCM.SimpleKCM {
     property alias cfg_bounceOnLaunch: bounceOnLaunch.checked
     property alias cfg_bounceHeight: bounceHeight.value
     property alias cfg_bounceOnAttention: bounceOnAttention.checked
-    property alias cfg_autoHide: autoHide.checked
+    property bool cfg_autoHide
+    property bool cfg_dodgeWindows
+    property alias cfg_hideDelay: hideDelay.value
+    property alias cfg_revealDelay: revealDelay.value
+    property int cfg_middleClickAction
+    property alias cfg_wheelCyclesWindows: wheelCyclesWindows.checked
     property alias cfg_clickMinimizes: clickMinimizes.checked
     property alias cfg_groupWindows: groupWindows.checked
     property alias cfg_showOnlyCurrentDesktop: showOnlyCurrentDesktop.checked
@@ -74,6 +79,8 @@ KCM.SimpleKCM {
             enabled: bounceOnLaunch.checked || bounceOnAttention.checked
             QQC2.Slider {
                 id: bounceHeight
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
                 from: 10
                 to: 120
                 stepSize: 5
@@ -88,10 +95,16 @@ KCM.SimpleKCM {
             Kirigami.FormData.isSection: true
         }
 
-        QQC2.CheckBox {
-            id: autoHide
+        // Tres modos guardados en dos opciones: autoHide y dodgeWindows.
+        QQC2.ComboBox {
+            id: visibility
             Kirigami.FormData.label: i18n("Visibilidad:")
-            text: i18n("Ocultar automáticamente")
+            model: [i18n("Siempre visible"), i18n("Ocultar automáticamente"), i18n("Ocultar si una ventana lo tapa")]
+            Component.onCompleted: currentIndex = !page.cfg_autoHide ? 0 : (page.cfg_dodgeWindows ? 2 : 1)
+            onActivated: {
+                page.cfg_autoHide = currentIndex > 0;
+                page.cfg_dodgeWindows = currentIndex === 2;
+            }
         }
 
         QQC2.Label {
@@ -99,7 +112,43 @@ KCM.SimpleKCM {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             wrapMode: Text.WordWrap
             font: Kirigami.Theme.smallFont
-            text: i18n("El Dock aparece al llevar el ratón al borde de la pantalla, y las ventanas pueden ocupar ese espacio.")
+            text: visibility.currentIndex === 0 ? i18n("Las ventanas maximizadas no se meten debajo del Dock.")
+                : visibility.currentIndex === 1 ? i18n("El Dock aparece al llevar el ratón al borde de la pantalla, y las ventanas pueden ocupar ese espacio.")
+                : i18n("El Dock se ve mientras ninguna ventana ocupe su sitio; si una lo tapa, se esconde y aparece al llevar el ratón al borde.")
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Espera para ocultarse:")
+            enabled: visibility.currentIndex > 0
+            QQC2.Slider {
+                id: hideDelay
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
+                from: 100
+                to: 3000
+                stepSize: 100
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            }
+            QQC2.Label {
+                text: i18n("%1 s", Number(hideDelay.value / 1000).toLocaleString(Qt.locale(), "f", 1))
+            }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Espera para aparecer:")
+            enabled: visibility.currentIndex > 0
+            QQC2.Slider {
+                id: revealDelay
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
+                from: 0
+                to: 1500
+                stepSize: 100
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            }
+            QQC2.Label {
+                text: revealDelay.value === 0 ? i18n("Al instante") : i18n("%1 s", Number(revealDelay.value / 1000).toLocaleString(Qt.locale(), "f", 1))
+            }
         }
 
         Item {
@@ -112,8 +161,22 @@ KCM.SimpleKCM {
             text: i18n("Clic en la app que está delante: minimizarla")
         }
 
+        QQC2.ComboBox {
+            Kirigami.FormData.label: i18n("Clic central:")
+            model: [i18n("Abrir otra ventana"), i18n("Cerrar la app"), i18n("Nada")]
+            Component.onCompleted: currentIndex = Math.max(0, Math.min(2, page.cfg_middleClickAction))
+            onActivated: page.cfg_middleClickAction = currentIndex
+        }
+
+        QQC2.CheckBox {
+            id: wheelCyclesWindows
+            Kirigami.FormData.label: i18n("Rueda del ratón:")
+            text: i18n("Pasar por las ventanas de la app")
+        }
+
         QQC2.CheckBox {
             id: groupWindows
+            Kirigami.FormData.label: i18n("Iconos:")
             text: i18n("Un solo icono por aplicación")
         }
 

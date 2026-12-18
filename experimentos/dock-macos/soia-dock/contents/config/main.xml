@@ -55,7 +55,7 @@
       <max>40</max>
     </entry>
     <entry name="backgroundStyle" type="Int">
-      <label>Fondo: 0 translúcido, 1 opaco, 2 sin fondo.</label>
+      <label>Fondo: 0 translúcido, 1 opaco, 2 sin fondo, 3 cristal líquido.</label>
       <default>0</default>
     </entry>
     <entry name="backgroundOpacity" type="Int">
@@ -63,6 +63,26 @@
       <default>78</default>
       <min>10</min>
       <max>100</max>
+    </entry>
+    <entry name="glassOpacity" type="Int">
+      <label>Opacidad del cristal líquido (%).</label>
+      <default>30</default>
+      <min>5</min>
+      <max>100</max>
+    </entry>
+    <entry name="cursorGlow" type="Bool">
+      <label>Cristal líquido: brillo que sigue al ratón.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showShadow" type="Bool">
+      <label>Sombra suave alrededor de la barra (deja un hueco sin clics alrededor).</label>
+      <default>false</default>
+    </entry>
+    <entry name="barPadding" type="Int">
+      <label>Relleno de la barra alrededor de los iconos (% del tamaño del icono).</label>
+      <default>18</default>
+      <min>6</min>
+      <max>40</max>
     </entry>
     <entry name="useCustomColor" type="Bool">
       <default>false</default>
@@ -87,6 +107,21 @@
       <label>Punto bajo las apps abiertas.</label>
       <default>true</default>
     </entry>
+    <entry name="indicatorStyle" type="Int">
+      <label>Indicador de app abierta: 0 punto, 1 raya, 2 un punto por ventana (hasta 3).</label>
+      <default>0</default>
+    </entry>
+    <entry name="indicatorColor" type="Int">
+      <label>Color del indicador: 0 el del texto, 1 el de acento, 2 personalizado.</label>
+      <default>0</default>
+    </entry>
+    <entry name="indicatorCustomColor" type="Color">
+      <default>#3daee9</default>
+    </entry>
+    <entry name="hoverHighlight" type="Bool">
+      <label>Resaltar el icono que está bajo el cursor.</label>
+      <default>false</default>
+    </entry>
 
     <!-- Comportamiento -->
     <entry name="animationSpeed" type="Double">
@@ -110,6 +145,30 @@
     </entry>
     <entry name="autoHide" type="Bool">
       <default>false</default>
+    </entry>
+    <entry name="dodgeWindows" type="Bool">
+      <label>Con autoHide: ocultarse solo cuando una ventana tapa el Dock.</label>
+      <default>false</default>
+    </entry>
+    <entry name="hideDelay" type="Int">
+      <label>Espera antes de ocultarse (ms).</label>
+      <default>600</default>
+      <min>100</min>
+      <max>3000</max>
+    </entry>
+    <entry name="revealDelay" type="Int">
+      <label>Tiempo con el ratón en el borde antes de aparecer (ms).</label>
+      <default>0</default>
+      <min>0</min>
+      <max>1500</max>
+    </entry>
+    <entry name="middleClickAction" type="Int">
+      <label>Clic central sobre un icono: 0 abrir otra ventana, 1 cerrar, 2 nada.</label>
+      <default>0</default>
+    </entry>
+    <entry name="wheelCyclesWindows" type="Bool">
+      <label>Rueda del ratón sobre un icono: pasar por sus ventanas.</label>
+      <default>true</default>
     </entry>
     <entry name="clickMinimizes" type="Bool">
       <label>Clic en la app que está delante: minimizarla.</label>
