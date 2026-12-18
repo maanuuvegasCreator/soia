@@ -13,6 +13,8 @@
 # convertidor de la misma versión de llama.cpp que lleva la imagen (necesita transformers 5).
 # Se instalan en /var/lib/soia/escucha/<id>/ (modelo.gguf y mmproj.gguf) y el enlace
 # /var/lib/soia/escucha/actual apunta al nivel activo; antes se comprueba su SHA256.
+# Los convierte el CI (.github/workflows/modelos-voz.yml) y `conversion` dice en qué ejecución:
+# produccion publica exactamente esos archivos, firmados, tras comprobar SHA256 y tamaño.
 # `memoria_mib`: pico medido con llama-server (--parallel 1 --ctx-size 4096) en VM, 17/12/2026.
 
 [[nivel]]
@@ -23,8 +25,9 @@ origen = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
 revision = "d99838e261282b5198596c33d7a106ca66230ff0"
 licencia = "Apache-2.0"
 atribucion = "Cohere Transcribe 2 Nano, de Cohere Labs (Apache-2.0)"
-modelo = { tamano = 89563136, sha256 = "9bdc010448d22014def7f532a5456cf02020e343ed32800406b048d647a5fc24", tipo = "q8_0" }
-mmproj = { tamano = 383457888, sha256 = "92ef84452f12e58da468c488b3c3d362247ac5cddaaf7f5c2b8fd50e5af00408", tipo = "q8_0" }
+conversion = 50367657906  # ejecución de modelos-voz.yml que hizo los dos GGUF
+modelo = { tamano = 89563136, sha256 = "1ba3ff50ecda4f42c311585836569bbf1a4493433812928e72876de36113d4b3", tipo = "q8_0" }
+mmproj = { tamano = 383457888, sha256 = "b9e626bab1970dfd8bcf9a986e0e42baa7ba69233656ff421683d3da7665c8d9", tipo = "q8_0" }
 
 [[nivel]]
 id = "alto"
@@ -35,5 +38,6 @@ origen = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
 revision = "e7a14c47621a0b2f905fe22e42f601ac0e218201"
 licencia = "Apache-2.0"
 atribucion = "Cohere Transcribe 2, de Cohere Labs (Apache-2.0)"
-modelo = { tamano = 160928160, sha256 = "5339f199f274f8efd65a5f36305e8962455143912cf1c9406df058e3903321bd", tipo = "q8_0" }
-mmproj = { tamano = 2105130272, sha256 = "089f0d6cec1c8b64ca42543fe62e16282a32025d43bcbaab1802ab0219ddd55d", tipo = "q8_0" }
+conversion = 50367657906  # ejecución de modelos-voz.yml que hizo los dos GGUF
+modelo = { tamano = 160928192, sha256 = "6f5477f51b163d393b88518aaf29ac8c348e128ee61071285a96b77b54990cfe", tipo = "q8_0" }
+mmproj = { tamano = 2105130336, sha256 = "04a8e8c85b2b67e1e2e212b58a9fd2f1ef1e4685f49809519a8c60a4f453df7f", tipo = "q8_0" }
