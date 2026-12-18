@@ -73,9 +73,14 @@ check() {
     check "Sin LayoutList en /etc/xdg/kxkbrc" '! grep -qs LayoutList /etc/xdg/kxkbrc'
 
     echo "== Escritorio"
-    check "kdeglobals: doble clic y Breeze" 'grep -qx "SingleClick=false" /etc/xdg/kdeglobals && grep -qx "LookAndFeelPackage=org.kde.breeze.desktop" /etc/xdg/kdeglobals'
-    check "Look-and-feel Breeze presente" 'test -d /usr/share/plasma/look-and-feel/org.kde.breeze.desktop'
-    check "Fondo SOIA (paquete Plasma)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.png'
+    check "kdeglobals: doble clic y tema de S.O.I.A." 'grep -qx "SingleClick=false" /etc/xdg/kdeglobals && grep -qx "LookAndFeelPackage=org.soia.claro.desktop" /etc/xdg/kdeglobals && grep -qx "DefaultDarkLookAndFeel=org.soia.oscuro.desktop" /etc/xdg/kdeglobals && grep -qx "ColorScheme=SOIAClaro" /etc/xdg/kdeglobals'
+    check "Sin cambio automático claro/oscuro (geolocalización)" '! grep -q "^AutomaticLookAndFeel=true" /etc/xdg/kdeglobals'
+    check "Look-and-feel Breeze presente (base del tema)" 'test -d /usr/share/plasma/look-and-feel/org.kde.breeze.desktop'
+    check "Temas globales S.O.I.A. claro y oscuro" 'for l in claro oscuro; do python3 -c "import json,sys; m=json.load(open(sys.argv[1])); assert m[\"KPlugin\"][\"Id\"]==sys.argv[2]" "/usr/share/plasma/look-and-feel/org.soia.$l.desktop/metadata.json" "org.soia.$l.desktop" || exit 1; done'
+    check "Esquemas de color SOIAClaro y SOIAOscuro (y colores en kdeglobals)" 'grep -qx "ColorScheme=SOIAClaro" /usr/share/color-schemes/SOIAClaro.colors && grep -qx "ColorScheme=SOIAOscuro" /usr/share/color-schemes/SOIAOscuro.colors && grep -qx "BackgroundNormal=243,243,245" /etc/xdg/kdeglobals'
+    check "Letra Inter instalada y por defecto" 'test -n "$(fc-list Inter family)" && grep -q "^font=Inter," /etc/xdg/kdeglobals'
+    check "Ventanas: sombra amplia (breezerc)" 'grep -qx "ShadowSize=ShadowVeryLarge" /etc/xdg/breezerc'
+    check "Fondo SOIA (paquete Plasma, versión clara y oscura)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.jpg && ls /usr/share/wallpapers/SOIA/contents/images_dark/*.jpg'
     check "Script de Plasma (panel/fondo)" 'test -s /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js'
     check "Plasma presente" 'command -v plasmashell'
     check "Asistente de primer arranque (plasma-setup) desactivado" '[ "$(systemctl is-enabled plasma-setup.service 2>/dev/null)" = masked ]'

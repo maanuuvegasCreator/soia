@@ -1,0 +1,10 @@
+# S.O.I.A.: valores por defecto de las ventanas Breeze (decoración de KWin).
+# El usuario puede cambiarlos en Preferencias del sistema → Colores y temas → Decoraciones
+# de ventanas; lo suyo (~/.config/breezerc) tiene prioridad. Decisión 46.
+#
+# Ya son el valor de Breeze y no se tocan: esquinas redondeadas, sin borde lateral, título
+# centrado y sin degradado en la barra de título.
+
+[Common]
+# Sombra amplia y suave: separa las ventanas sin necesidad de bordes.
+ShadowSize=ShadowVeryLarge
