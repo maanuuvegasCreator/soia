@@ -5,6 +5,8 @@ La página se genera desde `produccion`, pero el trabajo vive en varias ramas:
 - `produccion`: lo publicado (lo que reciben los usuarios).
 - `main`: lo integrado.
 - La rama de cada persona (`rama:` en proyecto.equipo): lo que lleva entre manos.
+- Sus ramas de tema (`<rama>-<tema>`, docs/ramas.md) con commits que main no tiene: así se
+  ve también lo que una persona o su IA lleva fuera de su rama personal.
 
 De cada rama solo se LEE su `progress/roadmap.yml` con `git show` (datos, nunca código), se
 valida igual que el principal y, si no es válido, se ignora y se informa. El plan (fases,
@@ -105,6 +107,23 @@ def resolve_ref(repo_dir: Path, branch: str) -> str | None:
     return None
 
 
+def topic_branches(repo_dir: Path, branch: str) -> list[str]:
+    """Ramas de tema de una persona (`<rama>-<tema>`), remotas o locales, sin repetir."""
+    out = _git(
+        repo_dir,
+        "for-each-ref",
+        "--format=%(refname)",
+        f"refs/remotes/origin/{branch}-*",
+        f"refs/heads/{branch}-*",
+    )
+    names: set[str] = set()
+    for line in (out or "").splitlines():
+        for prefix in ("refs/remotes/origin/", "refs/heads/"):
+            if line.startswith(prefix):
+                names.add(line.removeprefix(prefix))
+    return sorted(names)
+
+
 def read_branch(
     repo_dir: Path,
     branch: str,
@@ -200,7 +219,7 @@ def combine(base: Roadmap, branches: list[BranchInfo], plan_local: bool = False)
 def load_team_view(
     repo_dir: Path, base: Roadmap, roadmap_rel: str, plan_local: bool = False
 ) -> TeamView:
-    """Lee produccion, main y la rama de cada persona del equipo y las combina."""
+    """Lee produccion, main, la rama de cada persona y sus ramas de tema, y las combina."""
     main_ref = resolve_ref(repo_dir, INTEGRATED)
     names: list[tuple[str, str | None]] = [(PUBLISHED, None), (INTEGRATED, None)]
     for member in base.team:
@@ -215,6 +234,19 @@ def load_team_view(
         infos += [
             read_branch(repo_dir, name, roadmap_rel, main_ref, owner) for name, owner in extra
         ]
+        view = combine(base, infos, plan_local)
+    # Ramas de tema: solo las que tienen trabajo sin integrar (las fusionadas no aportan nada).
+    known |= {n for n, _ in extra}
+    topics = [
+        info
+        for member in view.plan.team
+        if member.branch
+        for name in topic_branches(repo_dir, member.branch)
+        if name not in known
+        and (info := read_branch(repo_dir, name, roadmap_rel, main_ref, member.name)).ahead
+    ]
+    if topics:
+        infos += topics
         view = combine(base, infos, plan_local)
     return view
 

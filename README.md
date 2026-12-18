@@ -21,6 +21,7 @@
   <a href="#de-la-iso-al-escritorio"><b>Recorrido</b></a> ·
   <a href="#cómo-funciona"><b>Cómo funciona</b></a> ·
   <a href="#pruébalo"><b>Pruébalo</b></a> ·
+  <a href="docs/usuarios/README.md"><b>Guía de uso</b></a> ·
   <a href="https://maanuuvegascreator.github.io/soia/"><b>Web</b></a> ·
   <a href="https://maanuuvegascreator.github.io/soia/progreso/"><b>Progreso en directo</b></a>
 </p>
@@ -204,6 +205,10 @@ tarea en la **[página de progreso](https://maanuuvegascreator.github.io/soia/pr
 
 ## Pruébalo
 
+📘 **¿Primera vez?** La [guía de uso](docs/usuarios/README.md) explica, sin tecnicismos,
+cómo instalarlo, usar el asistente, deshacer cambios, las actualizaciones y qué hacer si
+algo falla.
+
 <details>
 <summary><b>💿 Instalar la ISO en una máquina virtual</b> (recomendado para curiosos)</summary>
 
@@ -214,7 +219,8 @@ tarea en la **[página de progreso](https://maanuuvegascreator.github.io/soia/pr
    → última ejecución en verde → Artifacts → `soia-iso-…`* (necesitas haber iniciado
    sesión en GitHub).
 2. Comprueba la suma `SHA256SUMS` que viene en el `.zip`.
-3. Sigue la guía paso a paso: [docs/pruebas-virtualbox.md](docs/pruebas-virtualbox.md).
+3. Sigue la guía paso a paso: [instalar S.O.I.A.](docs/usuarios/instalar.md) (para
+   probarlo a fondo: [docs/pruebas-virtualbox.md](docs/pruebas-virtualbox.md)).
 
 > ⚠️ Es una versión de desarrollo. Instálala en una máquina virtual o en un equipo de
 > pruebas: la instalación borra el disco que elijas.

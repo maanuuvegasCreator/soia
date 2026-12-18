@@ -45,6 +45,7 @@ fases:
       - {id: f0-seguridad-repo, titulo: "Seguridad del repositorio y de la página (secretos, reglas de main, workflows externos)", estado: hecho, fecha: 2026-12-16}
       - {id: f0-pagina-equipo, titulo: "Página de progreso por persona con el trabajo de todas las ramas (Agente de progreso)", estado: hecho, fecha: 2026-12-17, pr: 44, nota: "Publicada en GitHub Pages tras la promoción #44: lee las 7 ramas y publica estado.json.", responsable: Manu, suplente: Jorge}
       - {id: f0-coordinacion-ias, titulo: "Coordinación entre las IAs del equipo: AGENTS.md, just equipo, estado.json e issues como bitácora", estado: hecho, fecha: 2026-12-17, nota: "Issues #6-#42 con etiquetas persona y para; just equipo probado con todas las ramas.", responsable: Manu, suplente: Jorge}
+      - {id: f0-equipo-ramas-tema, titulo: "just equipo y la página de progreso leen también las ramas de tema (<rama>-<tema>) con trabajo sin integrar", estado: hecho, fecha: 2026-12-18, responsable: Manu, suplente: Jorge}
 
   - id: f1
     nombre: "ISO base SOIA"
@@ -130,7 +131,7 @@ fases:
     tareas:
       - {id: f5-perfiles, titulo: "Perfiles por tipo de hardware", estado: hecho, fecha: 2026-12-17, nota: "Decisión 42. Servicio, valores de KDE y carga en la sesión de Plasma comprobados en VM (docs/pruebas/2026-12-17-fase5-en-vm.md).", responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
       - {id: f5-zram, titulo: "zram", estado: hecho, fecha: 2026-12-17, nota: "zstd, swappiness 180 y page-cluster 0, comprobado en VM (docs/pruebas/2026-12-17-fase5-en-vm.md).", responsable: Jorge, suplente: Ramirazo, depende: [f5-perfiles]}
-      - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: pendiente, responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
+      - {id: f5-drivers-gpu, titulo: "Drivers de GPU", estado: en_curso, nota: "La lleva la IA de Manu. Decisión 44: solo Mesa (RADV, ANV/hasvk, NVK); el detector dice por cada gráfica si acelera la IA y por qué no, y el selector solo cuenta esas. Comprobado en VM (docs/pruebas/2026-12-17-fase5-en-vm.md). Falta comprobar la aceleración con una gráfica real.", responsable: Jorge, suplente: Ramirazo, depende: [f2-detector-hardware]}
       - {id: f5-modos, titulo: "Modo juego y modo batería", estado: hecho, fecha: 2026-12-17, nota: "Herramienta device_mode (energía + Baloo en pausa, reversible), comprobada en el escritorio de la VM con la imagen publicada (docs/pruebas/2026-12-17-fase5-en-vm.md).", responsable: Jorge, suplente: Alejandro, depende: [f5-perfiles]}
       - {id: f5-medicion-pc-antiguo, titulo: "Medición antes y después en un PC antiguo real", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f5-perfiles, f5-zram, f5-modos]}
 
@@ -143,7 +144,7 @@ fases:
       - {id: f6-voz-entrada, titulo: "Voz de entrada", estado: pendiente, responsable: Ramirazo, suplente: Alejandro, depende: [f2-llamacpp-servicio]}
       - {id: f6-voz-salida, titulo: "Voz de salida", estado: pendiente, responsable: Ramirazo, suplente: Alejandro}
       - {id: f6-busqueda-semantica, titulo: "Búsqueda semántica local", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f2-llamacpp-servicio]}
-      - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
+      - {id: f6-automatizaciones, titulo: "Automatizaciones", estado: en_curso, nota: "La lleva la IA de Manu (decisión 45): rutinas que repite el agente (create_routine, list_routines, delete_routine), clean_downloads y la página Rutinas del Asistente. Con pruebas unitarias; falta comprobarlo en VM.", responsable: Alejandro, suplente: Donovan, depende: [f4-plan-apply-undo]}
       - {id: f6-sugerencias-uso, titulo: "Sugerencias aprendidas del uso del equipo (en local)", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f4-historial, f6-automatizaciones]}
       - {id: f6-lora-local, titulo: "Reentrenamiento ligero (LoRA) local, opcional y borrable en equipos potentes (experimento)", estado: pendiente, responsable: Ramirazo, suplente: Jorge, depende: [f3-caso-lento, f4-plan-apply-undo, f4-memoria-preferencias]}
 
@@ -155,6 +156,6 @@ fases:
     tareas:
       - {id: f7-readme-comercial, titulo: "README principal con demo animada del asistente, recorrido y capturas reales", estado: hecho, fecha: 2026-12-17, responsable: Manu}
       - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: en_curso, nota: "Web en la raíz de GitHub Pages; la página de progreso pasa a /progreso/. Falta publicarla (promoción a produccion).", responsable: Manu, suplente: Alejandro}
-      - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: pendiente, responsable: Manu, suplente: Alejandro}
+      - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: hecho, fecha: 2026-12-18, responsable: Manu, suplente: Alejandro}
       - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente, responsable: Manu, suplente: Jorge}
       - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-prueba-sin-internet, f3-caso-lento, f4-plan-apply-undo]}

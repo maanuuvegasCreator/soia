@@ -238,3 +238,28 @@ def test_load_team_view_reads_branches(tmp_path: Path) -> None:
     assert jorge is not None and jorge.error and "no es válido" in jorge.error
     produccion = view.branch("produccion")
     assert produccion is not None and produccion.error == "La rama no existe (todavía)."
+
+
+@needs_git
+def test_load_team_view_reads_topic_branches(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "config", "user.name", "Prueba")
+    _git(tmp_path, "config", "user.email", "prueba@example.invalid")
+    roadmap_file = tmp_path / "progress" / "roadmap.yml"
+    roadmap_file.parent.mkdir()
+    roadmap_file.write_text(plan_yaml(), encoding="utf-8")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-q", "-m", "plan")
+    _git(tmp_path, "branch", "manu")
+    _git(tmp_path, "branch", "manu-fusionada")  # sin commits propios: no aporta nada
+    _git(tmp_path, "switch", "-q", "-c", "manu-docs")
+    roadmap_file.write_text(plan_yaml({"a": "en_curso"}), encoding="utf-8")
+    _git(tmp_path, "commit", "-q", "-am", "manu empieza a en una rama de tema")
+
+    base = parse_roadmap(plan_yaml())
+    view = load_team_view(tmp_path, base, "progress/roadmap.yml")
+    a = view.by_id()["a"]
+    assert a.state == "en_curso" and a.where == "manu-docs" and a.worked_by == ("Manu",)
+    docs = view.branch("manu-docs")
+    assert docs is not None and docs.owner == "Manu" and docs.ahead == 1
+    assert view.branch("manu-fusionada") is None

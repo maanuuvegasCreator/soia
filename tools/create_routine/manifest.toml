@@ -1,0 +1,48 @@
+nombre = "create_routine"
+descripcion = "Crea una rutina: una de tus herramientas que se repite sola cada día, cada semana o cada mes a una hora (por ejemplo: «cada viernes a las 18:00, limpia Descargas» → herramienta clean_downloads). Solo vale para herramientas que cambian algo de la persona y se pueden deshacer. Úsala cuando la persona pida que algo se haga solo de forma periódica."
+permiso = "usuario"
+reversible = true
+deshacer = "Se quita la rutina que se acaba de crear (lo que ya hizo sigue en el historial)."
+
+[argumentos.nombre]
+tipo = "texto"
+descripcion = "Nombre corto de la rutina, p. ej. «Limpiar Descargas»."
+obligatorio = true
+max_longitud = 80
+
+[argumentos.herramienta]
+tipo = "texto"
+descripcion = "Nombre de la herramienta que se repite, p. ej. clean_downloads."
+obligatorio = true
+max_longitud = 48
+
+[argumentos.argumentos]
+tipo = "texto"
+descripcion = "Argumentos de esa herramienta en JSON, p. ej. {\"dias\": 30}. Vacío o {} si no lleva."
+obligatorio = false
+max_longitud = 500
+
+[argumentos.frecuencia]
+tipo = "texto"
+descripcion = "Cada cuánto se repite."
+obligatorio = true
+opciones = ["diaria", "semanal", "mensual"]
+
+[argumentos.dia_semana]
+tipo = "texto"
+descripcion = "Solo si es semanal: qué día."
+obligatorio = false
+opciones = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+[argumentos.dia_mes]
+tipo = "entero"
+descripcion = "Solo si es mensual: qué día del mes (1 a 28)."
+obligatorio = false
+minimo = 1
+maximo = 28
+
+[argumentos.hora]
+tipo = "texto"
+descripcion = "Hora en formato HH:MM (24 horas), p. ej. 18:00."
+obligatorio = true
+max_longitud = 5

@@ -58,6 +58,16 @@ privilegiado() { [[ -n "${SUDO}" || "${EUID}" -eq 0 ]]; }
     cmd nvidia-smi && nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
     if cmd glxinfo; then glxinfo -B 2>/dev/null | grep -E 'renderer|Video memory|OpenGL version'; fi
     echo "Sesión gráfica: ${XDG_SESSION_TYPE:-desconocida}"
+    # f5-drivers-gpu: lo que decide S.O.I.A. (detector) y lo que ve Vulkan de verdad.
+    echo "¿La IA puede usar la gráfica?"
+    PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core hardware 2>/dev/null |
+        jq -r '.gpus[] | "  \(.vendor) (\(.driver // "sin controlador")): \(if .ai_acceleration then "sí" else "no" end). \(.ai_reason)"' 2>/dev/null ||
+        echo "  (no se ha podido consultar el detector de S.O.I.A.)"
+    if cmd vulkaninfo; then vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|deviceType|driverName'; fi
+    if [[ -x /usr/libexec/soia/llama-server ]]; then
+        echo "Dispositivos que usa llama.cpp (sin la CPU):"
+        /usr/libexec/soia/llama-server --list-devices 2>/dev/null | sed -n '/Available devices/,$p'
+    fi
 
     titulo "Drivers en uso (PCI)"
     lspci -k 2>/dev/null | grep -E '^[0-9a-f]|Kernel driver in use' | paste - - 2>/dev/null | grep 'driver in use' | sed 's/\s\+Kernel driver in use:/ →/'
