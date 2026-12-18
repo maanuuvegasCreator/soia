@@ -3,6 +3,8 @@
 // Es un applet de Plasma sin parte visible: se coloca en la barra superior y crea la
 // ventana del Dock (Dock.qml). Así corre dentro de plasmashell, que ya tiene cargadas las
 // librerías y el permiso de Wayland para la lista de ventanas: no añade ningún proceso.
+// Sus opciones están en contents/config/main.xml y se cambian con "Configurar el Dock…"
+// (botón derecho sobre el Dock).
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
@@ -31,34 +33,44 @@ PlasmoidItem {
     TaskManager.TasksModel {
         id: tasksModel
 
-        // Un icono por aplicación: la app abierta ocupa el sitio de su lanzador
-        // (mismos ajustes que la barra de iconos de Plasma).
-        groupMode: TaskManager.TasksModel.GroupApplications
+        // La app abierta ocupa el sitio de su lanzador (mismos ajustes que la barra de
+        // iconos de Plasma).
+        groupMode: Plasmoid.configuration.groupWindows ? TaskManager.TasksModel.GroupApplications
+                                                       : TaskManager.TasksModel.GroupDisabled
         groupInline: false
         sortMode: TaskManager.TasksModel.SortManual
         separateLaunchers: false
         launchInPlace: true
         hideActivatedLaunchers: true
-        filterByVirtualDesktop: true
+        filterByVirtualDesktop: Plasmoid.configuration.showOnlyCurrentDesktop
         virtualDesktop: virtualDesktopInfo.currentDesktop
-        filterByActivity: true
+        filterByActivity: Plasmoid.configuration.showOnlyCurrentActivity
         activity: activityInfo.currentActivity
 
         // Como en Plasma: la lista de lanzadores se asigna al crear el modelo, no por
         // enlace, para que las ventanas ya abiertas se coloquen en el sitio de su lanzador.
         Component.onCompleted: launcherList = Plasmoid.configuration.launchers
+
+        // Fijar, quitar o mover una app desde el Dock se guarda en la configuración.
+        onLauncherListChanged: {
+            if (launcherList.join("\n") !== Plasmoid.configuration.launchers.join("\n")) {
+                Plasmoid.configuration.launchers = launcherList;
+            }
+        }
     }
 
     Connections {
         target: Plasmoid.configuration
         function onLaunchersChanged() {
-            tasksModel.launcherList = Plasmoid.configuration.launchers;
+            if (tasksModel.launcherList.join("\n") !== Plasmoid.configuration.launchers.join("\n")) {
+                tasksModel.launcherList = Plasmoid.configuration.launchers;
+            }
         }
     }
 
     Dock {
         tasksModel: tasksModel
-        iconSize: Plasmoid.configuration.iconSize
-        maxZoom: Plasmoid.configuration.maxZoom
+        cfg: Plasmoid.configuration
+        onConfigureRequested: Plasmoid.internalAction("configure").trigger()
     }
 }

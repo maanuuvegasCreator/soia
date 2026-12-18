@@ -123,17 +123,24 @@ VirtualBox con aceleración 3D).
   cargadas Qt y libtaskmanager y el permiso de Wayland para la lista de ventanas. No añade
   ningún proceso ni dependencia: usa `org.kde.layershell` y `org.kde.taskmanager`, que ya
   están en la imagen.
-- **Ventana propia layer-shell** anclada abajo, con zona exclusiva del alto de la barra: las
-  ventanas maximizadas no se meten debajo.
+- **Ventana propia layer-shell** anclada a un borde (abajo, izquierda o derecha), con zona
+  exclusiva del alto de la barra: las ventanas maximizadas no se meten debajo. Para los
+  laterales se gira 90° la misma escena (y los iconos y el texto al revés): un solo código
+  para las tres posiciones.
 - **Aumento** con la campana coseno de §1 integrada en forma cerrada
   (`X(u) = u + g·R·(G(t) − ½)`): medida sobre la fila sin aumentar (sin temblores), el punto
   bajo el cursor no se mueve, ×2 en el icono y radio de 2,5 iconos. Cada icono calcula su
   hueco con dos senos por evento de ratón, sin crear objetos.
-- **Entrada y salida** con una sola animación de la intensidad (0 → 1), con las duraciones de
-  Plasma: si el usuario desactiva las animaciones, el Dock también.
-- **Animaciones guiadas por fotogramas** (`FrameAnimation`): el aumento y el rebote avanzan
-  una vez por fotograma, al ritmo de la pantalla, y como mucho 20 ms por fotograma. Así un
-  fotograma que llega tarde retrasa la animación en vez de hacerla saltar (ver abajo).
+- **Todo el movimiento con muelles de amortiguamiento crítico** (`springStep` en `zoom.js`,
+  solución exacta de la ecuación: estable con cualquier paso). Llegan sin pasarse y, si se
+  interrumpen a medias (entrar y salir rápido), conservan la velocidad en vez de dar un
+  tirón, como en macOS. Se usan para la intensidad del aumento (0 → 1, ~0,18 s), para
+  aparecer y esconderse y para seguir al cursor (ver abajo).
+- **Animaciones guiadas por fotogramas** (`FrameAnimation`): todo avanza una vez por
+  fotograma, al ritmo de la pantalla, y como mucho 20 ms por fotograma. Así un fotograma que
+  llega tarde retrasa la animación en vez de hacerla saltar. Solo corre mientras algo se
+  mueve; las velocidades de los muelles se guardan en un objeto JS que no avisa a ningún
+  enlace. Si el usuario desactiva las animaciones de Plasma, el Dock también.
 - **Iconos rasterizados una vez** al tamaño máximo y escalados por la GPU (`scale`).
 - **Rebote** mientras la app arranca (`IsStartup`): saltos en parábola de 400 ms, uno como
   mínimo y como máximo 8 s.
@@ -142,7 +149,30 @@ VirtualBox con aceleración 3D).
 - **Lámpara mágica:** cada icono publica su posición (`requestPublishDelegateGeometry`) al
   aparecer su ventana, al terminar el aumento y justo antes de minimizar. Comprobado: el genio
   va hacia el icono.
+- **Nombre de la app** en un único globo que sigue al icono bajo el cursor, con fundido
+  (`OpacityAnimator`, en el hilo de dibujo) y posiciones en píxeles enteros; en los extremos
+  se desplaza hacia dentro en vez de agrandar la ventana.
 - Sin desenfoque, sombras ni capas: un rectángulo translúcido con los colores del tema.
+
+### Personalización
+
+Botón derecho sobre el Dock → **Configurar el Dock…** (ventana de ajustes de Plasma, con
+Aplicar y Cancelar; los cambios se ven en directo). Todas las opciones están en
+`contents/config/main.xml`:
+
+| Página | Opciones |
+|---|---|
+| Apariencia | Posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; distancia al borde; fondo translúcido, opaco o sin fondo; opacidad; color propio; esquinas redondeadas; borde; nombre al pasar el ratón; punto bajo las apps abiertas |
+| Comportamiento | Velocidad de las animaciones (muy rápida … muy lenta); rebote al abrir y su altura; ocultar automáticamente; clic en la app de delante para minimizarla; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
+
+Menú del botón derecho sobre un icono: abrir (o abrir una ventana nueva), mantener en el
+Dock o quitarlo, mover a la izquierda o a la derecha, cerrar (o cerrar todas sus ventanas) y
+configurar. También se puede arrastrar una app desde el menú hasta el Dock para fijarla. Las
+apps fijadas se guardan en la configuración del applet.
+
+**Ocultar automáticamente:** el Dock se esconde 0,6 s después de que salga el ratón (con un
+muelle, hacia el borde), deja una franja de 2 px que lo hace aparecer y no reserva espacio,
+así que las ventanas pueden llegar al borde. Comprobado en la VM en las tres posiciones.
 
 ### Consumo medido en la VM
 
@@ -165,6 +195,34 @@ ventanas. Ratón movido con un dispositivo uinput cada 16 ms (60 Hz).
   (1,3 ms de media). En un equipo real con GPU ese coste es menor [E].
 - Fuera de la VM, el cálculo de la curva: 100 000 eventos con 12 iconos en 4 ms (Node.js).
 
+### Seguir al cursor sin tirones (medido el 17/12/26)
+
+Con un registro de cada fotograma en la VM (barrido del ratón de lado a lado, 6 px cada
+16 ms, 354 fotogramas con el aumento completo):
+
+- **Problema:** los eventos del ratón no llegan al compás de la pantalla. Unos fotogramas
+  recibían 0 eventos, otros 2 o 3, así que los iconos avanzaban 0, 6, 12 o 18 px según el
+  fotograma: un temblor que se nota aunque la animación vaya a 60 fps.
+- **Solución:** el evento solo guarda la posición del cursor; cada fotograma la sigue con un
+  muelle crítico rápido (ω = 70/s). Se compararon varios filtros con el movimiento grabado:
+
+| Filtro | Irregularidad del avance por fotograma (desv. típica) | Tirón (percentil 95) | Retraso a 360 px/s | Se pasa al parar |
+|---|---|---|---|---|
+| Sin filtro (antes) | 1,65 px | 6,0 px | 0 | no |
+| Exponencial (τ = 22 ms) | 0,90 px | 3,0 px | 5 px | no |
+| Filtro α-β (predice la velocidad) | 0,64 px | 1,8 px | 1 px | **sí, hasta 9 px** |
+| **Muelle crítico ω = 70/s** (actual, medido en la VM) | **0,73 px** | **2,0 px** | 7 px | no |
+
+  El filtro α-β casi no tiene retraso, pero al parar el ratón los iconos se pasan y vuelven:
+  se descartó. El retraso del muelle (7 px, una décima de icono) no se aprecia.
+- **Coste:** comparando la versión anterior y la nueva de forma alterna (3 rondas, mismo
+  barrido de 18 s), plasmashell pasa de 9,7–10,5 % a 11,1–11,8 % de un núcleo y KWin no
+  cambia (17–19 %). Unos 0,6 puntos son el suavizado del cursor (dibuja también los
+  fotogramas en los que no llega ningún evento); el resto, el globo con fundido y la escena
+  que gira. En reposo, igual que antes: 0,0 %. Las medidas de CPU en la VM varían mucho si
+  Windows tiene otras apps abiertas (la misma prueba dio entre 12 % y 30 %): por eso se
+  comparan las dos versiones alternándolas.
+
 ### Fluidez de las animaciones (medido el 17/12/26)
 
 Hora de cada fotograma dibujado por el Dock (registro temporal en la VM, 4 entradas y 4
@@ -174,11 +232,13 @@ salidas del ratón):
 |---|---|---|
 | `NumberAnimation` (reloj de Qt), primera versión | 16 ms con uno de 28–36 ms cada 3 | **0,42** al entrar (golpe visible) |
 | Paso por fotograma con `update()` manual | 12–16 ms (hasta ~80 fps: fotogramas que la pantalla no muestra) | 0,18 |
-| **`FrameAnimation` con paso máximo de 20 ms** (actual) | **16 ms constantes** (60 Hz) | 0,19 al entrar, 0,13 al salir |
+| `FrameAnimation` con paso máximo de 20 ms y curvas de Qt | 16 ms constantes (60 Hz) | 0,19 al entrar, 0,13 al salir |
+| **`FrameAnimation` con muelles** (actual) | **16 ms constantes** (60 Hz) | 0,15 al entrar; sin cortes si se sale a medias |
 
 - El golpe venía de que la ventana del Dock crece al entrar el ratón: la gráfica tarda unos
   30 ms en preparar la superficie nueva y la animación por reloj saltaba ese hueco de golpe.
-- El rebote también va a 16 ms constantes (51 fotogramas en 800 ms, dos saltos).
+- El rebote también va a 16 ms de media: parábola de 29 px (60 % del icono) en 400 ms al
+  abrir Dolphin desde el Dock.
 - En reposo no corre nada: hilo de dibujo de plasmashell 0,0 % y hilo principal 0,0–0,1 %
   (20 s). Entrar y salir del Dock 8 veces en 5,5 s: plasmashell 2,9 %, KWin 4,0 %.
 
@@ -203,8 +263,15 @@ Son efectos de KWin (`scale`, Lámpara mágica), no del Dock. Medido en la VM:
 - **Clics a los lados de la barra:** la ventana es algo más ancha que la barra (deja sitio
   para crecer) y esa franja transparente no deja pasar clics, porque una ventana QML no tiene
   máscara de entrada. Arreglarlo exige C++ (`QWindow::setMask`) o un plugin.
-- Ocultarse solo, varios monitores, reordenar y fijar apps arrastrando, menú contextual
-  (cerrar, fijar), papelera, insignias y rebote de atención (`IsDemandingAttention`).
+- **El cursor quieto no se entera de que la ventana crece:** Wayland no manda un evento nuevo
+  si el ratón no se mueve. El Dock guarda la posición respecto a la fila de iconos (que no
+  cambia cuando la ventana crece por los dos lados), pero al aparecer con «Ocultar
+  automáticamente» los iconos no se aumentan hasta que el ratón se mueve un poco.
+- Varios monitores (sale en la pantalla de Plasma donde esté el applet), reordenar
+  arrastrando (hoy se mueve con el menú), papelera, insignias, vista previa de ventanas y
+  rebote de atención (`IsDemandingAttention`).
+- Los textos están en español con `i18n()`, pero el experimento no trae catálogo de
+  traducciones.
 - `org.kde.taskmanager` no es API estable: ya cambió la firma de
   `requestPublishDelegateGeometry` entre Plasma 6.8 y la rama principal. Hay que probarlo con
   cada versión de Plasma.

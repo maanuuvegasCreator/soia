@@ -44,3 +44,20 @@ function indexAt(count, slot, x, mouse, radius, gain) {
     }
     return -1;
 }
+
+// --- Movimiento ---
+
+// Muelle con amortiguamiento crítico (llega sin rebotar y conserva la velocidad si el
+// objetivo cambia a medias). Se usa la solución exacta de la ecuación, no una integración
+// numérica: es estable con cualquier paso de tiempo. omega en 1/s, dt en s.
+// Devuelve siempre el mismo objeto (no crea basura en cada fotograma).
+var spring = { x: 0, v: 0 };
+
+function springStep(x, v, target, omega, dt) {
+    const d = x - target;
+    const e = Math.exp(-omega * dt);
+    const c = v + omega * d;
+    spring.x = target + (d + c * dt) * e;
+    spring.v = (v - omega * c * dt) * e;
+    return spring;
+}

@@ -4,18 +4,114 @@
       xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
       http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
   <kcfgfile name=""/>
+  <!-- Opciones del Dock de S.O.I.A. Se cambian en "Configurar el Dock…" (botón derecho). -->
   <group name="General">
     <!-- Aplicaciones fijadas, en el formato de Plasma: applications:org.kde.dolphin.desktop -->
     <entry name="launchers" type="StringList">
       <default></default>
     </entry>
-    <!-- Tamaño del icono en reposo (píxeles lógicos). -->
-    <entry name="iconSize" type="Int">
-      <default>48</default>
+
+    <!-- Apariencia -->
+    <entry name="position" type="String">
+      <label>Borde de la pantalla: bottom, left o right.</label>
+      <default>bottom</default>
     </entry>
-    <!-- Aumento máximo bajo el cursor (2 = el doble, como el Dock de macOS por defecto). -->
+    <entry name="iconSize" type="Int">
+      <label>Tamaño del icono en reposo (píxeles lógicos).</label>
+      <default>48</default>
+      <min>24</min>
+      <max>128</max>
+    </entry>
+    <entry name="iconSpacing" type="Int">
+      <label>Separación entre iconos (píxeles; se redondea a par).</label>
+      <default>12</default>
+      <min>0</min>
+      <max>40</max>
+    </entry>
     <entry name="maxZoom" type="Double">
+      <label>Aumento máximo bajo el cursor (1 = sin aumento).</label>
       <default>2.0</default>
+      <min>1.0</min>
+      <max>3.0</max>
+    </entry>
+    <entry name="zoomSpread" type="Double">
+      <label>Alcance del aumento, en iconos a cada lado.</label>
+      <default>2.5</default>
+      <min>1.0</min>
+      <max>5.0</max>
+    </entry>
+    <entry name="floatingMargin" type="Int">
+      <label>Distancia al borde de la pantalla (píxeles).</label>
+      <default>6</default>
+      <min>0</min>
+      <max>40</max>
+    </entry>
+    <entry name="backgroundStyle" type="Int">
+      <label>Fondo: 0 translúcido, 1 opaco, 2 sin fondo.</label>
+      <default>0</default>
+    </entry>
+    <entry name="backgroundOpacity" type="Int">
+      <label>Opacidad del fondo translúcido (%).</label>
+      <default>78</default>
+      <min>10</min>
+      <max>100</max>
+    </entry>
+    <entry name="useCustomColor" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="backgroundColor" type="Color">
+      <default>#f2f2f2</default>
+    </entry>
+    <entry name="cornerRadius" type="Int">
+      <label>Redondeo de las esquinas (% del tamaño del icono).</label>
+      <default>35</default>
+      <min>0</min>
+      <max>60</max>
+    </entry>
+    <entry name="showBorder" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showLabels" type="Bool">
+      <label>Mostrar el nombre de la app al pasar el ratón.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showIndicators" type="Bool">
+      <label>Punto bajo las apps abiertas.</label>
+      <default>true</default>
+    </entry>
+
+    <!-- Comportamiento -->
+    <entry name="animationSpeed" type="Double">
+      <label>Duración de las animaciones (0,5 = el doble de rápidas, 2 = el doble de lentas).</label>
+      <default>1.0</default>
+      <min>0.25</min>
+      <max>3.0</max>
+    </entry>
+    <entry name="bounceOnLaunch" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="bounceHeight" type="Int">
+      <label>Altura del rebote (% del tamaño del icono).</label>
+      <default>60</default>
+      <min>10</min>
+      <max>120</max>
+    </entry>
+    <entry name="autoHide" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="clickMinimizes" type="Bool">
+      <label>Clic en la app que está delante: minimizarla.</label>
+      <default>true</default>
+    </entry>
+    <entry name="groupWindows" type="Bool">
+      <label>Un solo icono por aplicación.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showOnlyCurrentDesktop" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showOnlyCurrentActivity" type="Bool">
+      <default>true</default>
     </entry>
   </group>
 </kcfg>
