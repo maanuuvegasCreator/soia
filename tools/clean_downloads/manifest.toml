@@ -1,0 +1,12 @@
+nombre = "clean_downloads"
+descripcion = "Limpia la carpeta Descargas: mueve a la papelera lo que lleva allí más de cierto número de días (por defecto, 30). No borra nada: se puede recuperar desde la papelera o deshaciendo. Úsala cuando la persona quiera limpiar o vaciar Descargas, o en una rutina («cada viernes, limpia Descargas»)."
+permiso = "usuario"
+reversible = true
+deshacer = "Se sacan de la papelera y vuelven a Descargas (si no se ha vaciado la papelera antes)."
+
+[argumentos.dias]
+tipo = "entero"
+descripcion = "Solo lo que tenga más de estos días (por defecto, 30)."
+obligatorio = false
+minimo = 1
+maximo = 3650

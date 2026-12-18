@@ -99,6 +99,16 @@ void AgentClient::clearMemory()
     send(QStringLiteral("borrar_memoria"), true);
 }
 
+void AgentClient::requestRoutines()
+{
+    send(QStringLiteral("rutinas"), true);
+}
+
+void AgentClient::removeRoutine(const QString &routineId)
+{
+    send(QStringLiteral("borrar_rutina"), routineId);
+}
+
 void AgentClient::send(const QString &key, const QJsonValue &value)
 {
     if (m_busy) {

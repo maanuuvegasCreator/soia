@@ -19,7 +19,7 @@ qt_add_executable(soia-asistente src/main.cpp)
 qt_add_qml_module(soia-asistente
     URI org.soia.asistente
     VERSION 1.0
-    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml
+    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml
     SOURCES src/agentclient.h src/agentclient.cpp
 )
 

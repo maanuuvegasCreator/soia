@@ -40,6 +40,9 @@ public:
     Q_INVOKABLE void requestMemory();
     Q_INVOKABLE void forget(const QString &itemId);
     Q_INVOKABLE void clearMemory();
+    // Rutinas (f6-automatizaciones): verlas y quitar una.
+    Q_INVOKABLE void requestRoutines();
+    Q_INVOKABLE void removeRoutine(const QString &routineId);
     // Deja de esperar la respuesta en curso.
     Q_INVOKABLE void abort();
 

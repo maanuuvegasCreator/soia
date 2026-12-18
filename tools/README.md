@@ -95,6 +95,16 @@ del sistema aparte que lo haga (hoy, `soia-instalador` para Flatpak: socket Unix
 orden fija). El ejecutor no las ejecuta si `plan()` no ha devuelto `undo_data`: sin punto de
 restauración no hay cambio.
 
+## Rutinas (decisión 45)
+
+Una herramienta de nivel `usuario`, reversible y sin red puede ir en una **rutina**, que el
+agente repite solo cada día, semana o mes (`create_routine`, `list_routines`,
+`delete_routine`; código en `core/soia_core/routines.py`). Al crearla, la persona confirma la
+llamada exacta, con los argumentos ya validados. Cada ejecución pasa por el ejecutor como un
+cambio confirmado: queda en el historial, con `origen`, y se puede deshacer. Por eso una
+herramienta pensada para rutinas tiene que funcionar sin nadie delante. Ejemplo:
+`clean_downloads` mueve a la papelera, no borra.
+
 ## Lo que nunca entra en el catálogo
 
 Lo comprueba `python -m soia_core comprobar` (y el CI, workflow «Agente y herramientas»):
