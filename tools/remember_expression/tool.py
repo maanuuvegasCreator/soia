@@ -13,15 +13,21 @@ from collections.abc import Mapping
 from soia_core.memory import DEFINITION, Memory, definition_text, same_expression
 from soia_core.tool import ArgumentError, Outcome, Plan
 
+# Palabras demasiado comunes para ser una expresión propia (se traducirían en cualquier frase).
+TOO_COMMON = frozenset(
+    {"del", "las", "los", "una", "uno", "que", "con", "por", "para", "mis", "sus", "pon"}
+)
+
 
 def _text(args: Mapping[str, object]) -> str:
     expression = str(args["expresion"])
     meaning = str(args["significado"])
     text = definition_text(expression, meaning)
-    if not any(c.isalnum() for c in expression) or DEFINITION.match(text) is None:
-        raise ArgumentError(
-            "la expresión y su significado tienen que llevar texto, sin comillas angulares"
-        )
+    if DEFINITION.match(text) is None:
+        raise ArgumentError("la expresión y su significado tienen que llevar texto")
+    plain = " ".join(expression.casefold().split()).strip(" .«»")
+    if sum(c.isalnum() for c in plain) < 3 or plain in TOO_COMMON:
+        raise ArgumentError("la expresión es demasiado corta o demasiado común para recordarla")
     return text
 
 
@@ -53,7 +59,10 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
 
 def undo(undo_data: Mapping[str, object]) -> None:
     memory = Memory()
-    memory.remove(str(undo_data["id"]))
+    if not memory.remove(str(undo_data["id"])):
+        return  # ya se había olvidado desde la app: no se resucita lo anterior
     before = undo_data.get("antes")
     for text in before if isinstance(before, list) else []:
-        memory.add(str(text))
+        # Solo si nadie ha vuelto a definir esa expresión entre medias (si no, se contradicen).
+        if not any(same_expression(i.texto, str(text)) for i in memory.items()):
+            memory.add(str(text))

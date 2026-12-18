@@ -130,6 +130,8 @@ def test_the_longest_expression_wins() -> None:
         "¿Qué significa modo cueva?",
         "Recuerda que el modo cueva es para la noche",
         "Olvida lo del modo cueva",
+        "Cuando diga modo cueva me refiero al modo claro",
+        "Al modo cueva lo llamo así por la noche",
     ],
 )
 def test_talking_about_an_expression_does_not_translate_it(request_text: str) -> None:
@@ -137,6 +139,32 @@ def test_talking_about_an_expression_does_not_translate_it(request_text: str) ->
     guardaría «el modo oscuro» significa el modo claro."""
     asked, rest = apply_memory(request_text, DEFS)
     assert asked == request_text and rest == DEFS  # y la definición sigue en el sistema
+
+
+@pytest.mark.parametrize(
+    ("request_text", "expected"),
+    [
+        ("te digo que pongas el modo cueva", "te digo que pongas el modo oscuro"),
+        ("Recuérdame poner el modo cueva a las 10", "Recuérdame poner el modo oscuro a las 10"),
+        ("olvídate y pon el modo cueva", "olvídate y pon el modo oscuro"),
+        ("Te llamo luego, pon el modo cueva", "Te llamo luego, pon el modo oscuro"),
+        (
+            "la diferencia es significativa, pon el modo cueva",
+            "la diferencia es significativa, pon el modo oscuro",
+        ),
+        ("l'ordenador, modo cueva d'aquí", "l'ordenador, el modo oscuro d'aquí"),  # apóstrofos
+    ],
+)
+def test_normal_requests_are_still_translated(request_text: str, expected: str) -> None:
+    assert request_with_memory(request_text, DEFS) == expected
+
+
+def test_old_lines_and_loose_accents() -> None:
+    assert request_with_memory("pon el modo cueva", ["«modo cueva» significa el modo oscuro."]) == (
+        "pon el modo oscuro"
+    )
+    defs = ["«modo q\u0301» significa el modo oscuro"]
+    assert request_with_memory("pon modo q\u0301", defs) == "pon el modo oscuro"
 
 
 def test_quoted_text_is_left_alone() -> None:

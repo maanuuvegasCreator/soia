@@ -57,6 +57,17 @@ autor. Encontró cuatro fallos importantes y varios menores, todos corregidos y 
   - la expresión corta ganaba a la larga;
   - la petición podía crecer sin límite.
 
+Una segunda revisión de los arreglos no encontró nada bloqueante. Señaló cosas pequeñas, también
+corregidas y con prueba:
+
+- La lista de palabras que apagan la traducción era demasiado amplia. «Recuérdame poner el modo
+  cueva» o «te digo que pongas…» no se traducían. Ahora solo la apagan construcciones que
+  hablan de una expresión.
+- Deshacer una redefinición fuera de orden podía dejar dos definiciones contradictorias.
+- Los apóstrofos («l'ordenador») contaban como comillas.
+- `remember_expression` aceptaba expresiones de una o dos letras, o palabras tan comunes como
+  «del».
+
 Lo que cambió en el diseño se explica en los puntos 2 y 3.
 
 ## 1. Saber decir que no
@@ -123,9 +134,10 @@ oscuro», y a «Dale caña al trasto», «poner el perfil de energía de rendimi
 - Solo cuenta palabras enteras.
 - «el trasto» también sirve para «al trasto», y no repite el artículo («el el modo oscuro»).
 - Si dos expresiones se solapan, gana la más larga. Como mucho hace 20 cambios.
-- **No traduce lo que la persona escribe entre comillas, ni las peticiones que hablan de
-  expresiones** («¿qué significa…?», «apunta…», «recuerda…», «olvida…»). Así, redefinir una
-  expresión no estropea la memoria.
+- **No traduce lo que la persona escribe entre comillas, ni las peticiones que hablan de una
+  expresión** («¿qué significa…?», «cuando digo…», «apúntate que…», «olvida lo de…»). Así,
+  redefinir una expresión no estropea la memoria. «Recuérdame poner el modo cueva» sí se
+  traduce.
 - Una definición que se acaba de traducir no se repite en el prompt de sistema. Repetida allí,
   junto a «"modo playa" significa el modo claro», hacía que tres modelos distintos pusieran el
   modo *claro*.

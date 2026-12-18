@@ -47,6 +47,8 @@ def test_remember_translate_and_undo(tmp_path: Path, monkeypatch: pytest.MonkeyP
         {"expresion": "...", "significado": "el modo oscuro"},
         {"expresion": "modo cueva", "significado": "  "},
         {"expresion": "x" * 61, "significado": "el modo oscuro"},
+        {"expresion": "de", "significado": "del"},
+        {"expresion": "Los", "significado": "las"},
     ],
 )
 def test_rejects_what_cannot_be_translated(
@@ -76,3 +78,29 @@ def test_redefining_replaces_and_undo_restores(
         "Prefiere respuestas cortas",
         "«modo cueva» significa el modo oscuro",
     ]
+
+
+def test_undo_out_of_order_does_not_contradict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Deshacer la primera de dos redefiniciones no resucita la definición vieja."""
+    module = _module(monkeypatch, tmp_path)
+    Memory().add("«modo cueva» significa el modo oscuro")
+    first = {"expresion": "modo cueva", "significado": "el modo claro"}
+    second = {"expresion": "modo cueva", "significado": "el modo automático"}
+    o1 = module.apply(first, module.plan(first))
+    module.apply(second, module.plan(second))
+    module.undo(o1.undo_data)
+    assert [i.texto for i in Memory().items()] == ["«modo cueva» significa el modo automático"]
+
+
+def test_undo_after_forgetting_in_the_app_restores_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _module(monkeypatch, tmp_path)
+    Memory().add("«modo cueva» significa el modo oscuro")
+    args = {"expresion": "modo cueva", "significado": "el modo claro"}
+    outcome = module.apply(args, module.plan(args))
+    Memory().clear()  # la persona lo olvida todo desde la app
+    module.undo(outcome.undo_data)
+    assert Memory().items() == []

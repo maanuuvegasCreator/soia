@@ -137,15 +137,21 @@ def prompt_section(texts: list[str]) -> str:
 # «apunta que…»), ni lo que la persona escribe entre comillas.
 
 QUOTED = re.compile(
-    r"«([^«»]{2,60})»|“([^“”]{2,60})”|\"([^\"]{2,60})\"|'([^']{2,60})'|\u2018([^\u2018\u2019]{2,60})\u2019"
+    r"«([^«»]{2,60})»|“([^“”]{2,60})”|\"([^\"]{2,60})\""
+    # Comillas simples solo si no van pegadas a una letra (no son apóstrofos: «l'ordenador»).
+    r"|(?<!\w)'([^']{2,60})'(?!\w)|(?<!\w)\u2018([^\u2018\u2019]{2,60})\u2019(?!\w)"
 )
 MAX_EXPRESSION = 60
 MAX_MEANING = 100
 DEFINITION = re.compile(rf"^«([^«»]{{1,{MAX_EXPRESSION}}})» significa ([^«»]{{1,{MAX_MEANING}}})$")
-# La petición habla de las expresiones (las define, pregunta por ellas o pide recordar algo).
+# La petición habla de una expresión (la define, pregunta qué significa o pide recordar u
+# olvidar algo). Solo construcciones concretas: «recuérdame poner…» o «te digo que pongas…»
+# son peticiones normales y sí se traducen. Se busca en el texto sin tildes.
 ABOUT_EXPRESSIONS = re.compile(
-    r"(?<!\w)(significa\w*|quiere(?:s|n)? decir|me refiero|se refiere|refiero|apunta\w*|"
-    r"recuerda\w*|olvida\w*|llamo|llamas|digo)(?!\w)"
+    r"(?<!\w)(?:significa(?:n|do)?|quiere(?:s|n)? decir|me refiero|se refiere|"
+    r"cuando (?:digo|diga|dices|dice)|(?:lo|la|le|los|las) (?:llamo|llamas|llama)|"
+    r"apuntate(?:lo)?|apunta(?:te)? que|recuerda que|olvida(?:te)? (?:que|lo del?|la expresion))"
+    r"(?!\w)"
 )
 ARTICLES = ("el ", "la ", "los ", "las ", "un ", "una ", "mi ", "mis ")
 AFTER_ARTICLE = frozenset(a.strip() for a in ARTICLES) | {"al", "del"}
@@ -251,9 +257,12 @@ def apply_memory(request: str, texts: list[str]) -> tuple[str, list[str]]:
         if definition is None:
             continue
         expression, meaning = definition.groups()
+        meaning = meaning.rstrip(" .")  # líneas antiguas con punto final
         for variant, stripped in _variants(expression):
             for start, end in _find(variant, plain):
                 begin, finish = origin[start], origin[end - 1] + 1
+                while finish < len(request) and unicodedata.combining(request[finish]):
+                    finish += 1  # tildes sueltas que NFC no compone («q́»)
                 if any(q_start <= begin and finish <= q_end for q_start, q_end in quoted):
                     continue  # lo que la persona escribe entre comillas no se toca
                 # «pon el modo cueva» + «el modo oscuro»: sin repetir el artículo
