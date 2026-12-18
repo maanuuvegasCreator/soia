@@ -26,7 +26,9 @@ Item {
     readonly property real cellW: Zoom.magnify((slotIndex + 1) * dock.slot, dock.mouseU, dock.radius, dock.gain) - cellX
     readonly property real magnification: cellW / dock.slot
     readonly property int maxIcon: Math.ceil(dock.iconSize * dock.maxZoom)
-    readonly property real iconTop: dock.bandTop + dock.band - dock.pad - dock.iconSize * magnification
+    function iconTop() {
+        return dock.bandTop + dock.band - dock.pad - dock.iconSize * magnification;
+    }
 
     x: dock.baseLeft + cellX
     y: dock.bandTop
@@ -95,16 +97,35 @@ Item {
         showDirs: true
         showHidden: true
         showDotAndDotDot: false
+        sortField: FolderListModel.Unsorted   // solo importa si hay algo: no ordena miles de archivos
     }
 
-    // Destino al soltar archivos (el Dock no se aumenta mientras se arrastra desde otra app).
-    Rectangle {
-        visible: cell.dock.dropActive && cell.dock.hoveredIndex === cell.index
+    // Una carpeta que no existe no se vigila. En una cuenta nueva (sin papelera aún), KIO la
+    // crea al listarla, con sus permisos; después onNewData vuelve a asignar la carpeta.
+    Component.onCompleted: {
+        const path = decodeURIComponent(String(trashFolder).replace(/^file:\/\//, ""));
+        run("test -d " + shellQuote(path) + " || kioclient ls 'trash:/' >/dev/null 2>&1");
+    }
+
+    // Destino al soltar archivos (el Dock no se aumenta mientras se arrastra desde otra app)
+    // y, si se quiere, el icono bajo el cursor (como en los demás iconos).
+    Loader {
+        readonly property bool dropTarget: cell.dock.dropActive && cell.dock.hoveredIndex === cell.index
+        active: dropTarget || (cell.dock.cfg.hoverHighlight && cell.dock.hovering && cell.dock.hoveredIndex === cell.index && !cell.dock.dragging)
         anchors.fill: parent
-        anchors.margins: 2
-        radius: Math.round(cell.dock.iconSize * 0.2)
-        color: Kirigami.Theme.highlightColor
-        opacity: 0.35
+        sourceComponent: Item {
+            Rectangle {
+                readonly property real side: cell.dock.iconSize * cell.magnification + cell.dock.pad
+                width: Math.min(cell.width, side)
+                height: side
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Math.round(cell.dock.pad / 2)
+                radius: Math.round(side * 0.22)
+                color: cell.dock.dropActive ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                opacity: cell.dock.dropActive ? 0.35 : 0.12
+            }
+        }
     }
 
     // Línea entre las apps y la papelera, en el centro del hueco que las separa.

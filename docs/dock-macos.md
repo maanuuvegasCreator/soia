@@ -162,18 +162,51 @@ Aplicar y Cancelar; los cambios se ven en directo). Todas las opciones están en
 
 | Página | Opciones |
 |---|---|
-| Apariencia | Pantallas (solo la principal o un Dock en cada una); posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px; si no cabe en la pantalla, se reduce solo); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; relleno de la barra; distancia al borde; fondo translúcido, opaco, **cristal líquido** o sin fondo; opacidad; color o tono propio; esquinas redondeadas; borde; sombra suave (translúcido y opaco); resaltar el icono bajo el cursor; nombre al pasar el ratón; indicador de apps abiertas (punto, línea o un punto por ventana, hasta tres; color del texto, de acento o propio); papelera al final |
+| Apariencia | Pantallas (solo la principal o un Dock en cada una); posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px; si no cabe en la pantalla, se reduce solo); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; relleno de la barra; distancia al borde; fondo translúcido, opaco, **cristal líquido** (con su tono, desenfoque y refracción del borde) o sin fondo; opacidad; color o tono propio; esquinas redondeadas; borde; sombra suave (translúcido y opaco); resaltar el icono bajo el cursor; nombre al pasar el ratón; indicador de apps abiertas (punto, línea o un punto por ventana, hasta tres; color del texto, de acento o propio); papelera al final |
 | Comportamiento | Velocidad de las animaciones (muy rápida … muy lenta); rebote al abrir y su altura; rebote cuando una app pide atención; visibilidad (siempre, ocultar automáticamente u **ocultar si una ventana lo tapa**); espera para ocultarse y para aparecer; clic en la app de delante para minimizarla; clic central (otra ventana, cerrar o nada); rueda del ratón para pasar por las ventanas de una app; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
 
-**Cristal líquido (18/12/26):** fondo con degradado del tono elegido (más claro arriba), un
-reflejo blanco en la mitad de arriba, un borde claro, una línea de luz en el canto de abajo y
-un brillo que sigue al cursor por dentro de la barra; el nombre de la app sale en una burbuja
-del mismo cristal. **No desenfoca lo que hay detrás**: el desenfoque de KWin para una ventana
-propia solo se pide desde C++ (`KWindowEffects::enableBlurBehind`), y la ventana de Plasma
-que lo ofrece a QML (`PlasmaWindow`) desenfoca la ventana entera, que aquí crece y es
-transparente alrededor de la barra. Desenfocarlo en QML (`MultiEffect`) obligaría a capturar
-lo que hay detrás cada fotograma, justo lo que no queremos gastar. Las capas de cada estilo
-se cargan con `Loader` solo si está elegido, y el brillo con opacidad 0 no se dibuja.
+**Cristal líquido (rehecho el 18/12/26, a imagen del «Liquid Glass» de Apple).** Apple lo
+describe (WWDC25, *Meet Liquid Glass*) como un material que **curva la luz** en el borde
+(*lensing*) en vez de solo difuminarla, con **reflejos** que responden al movimiento, capas
+que **se adaptan** a lo que hay detrás y un tono que lo tiñe. Aquí se imita con un sombreador
+propio (`shaders/glass.frag`, compilado con `qsb` a `glass.frag.qsb`) sobre lo que hay detrás:
+
+- **Qué hay detrás:** el desenfoque de KWin para una ventana propia solo se pide desde C++
+  (`KWindowEffects::enableBlurBehind`); la ventana de Plasma que lo ofrece a QML
+  (`PlasmaWindow`) aplica la máscara de su marco, que también es la zona de clics, y aquí la
+  ventana crece y es transparente alrededor de la barra. Así que el Dock lee **el fondo de
+  escritorio** de su pantalla (lo pregunta a Plasma por D-Bus local,
+  `org.kde.PlasmaShell.wallpaper`, y se entera de los cambios con `wallpaperChanged`),
+  pinta una **tira** a lo largo de su borde a media resolución, con una copia en espejo más
+  allá del borde, y la **desenfoca una sola vez** con `MultiEffect`. Mientras se anima, el
+  cristal solo lee esa textura: no se captura nada en cada fotograma.
+- **Refracción del borde:** en el bisel (un cuarto de círculo de ~24 % del grosor), el
+  sombreador lee lo que hay un poco más fuera, **nítido**, comprimido hacia dentro y con una
+  pizca de aberración cromática (rojo y azul se separan un poco); hacia el centro pasa a
+  verse desenfocado, como a través de cristal grueso.
+- **Viveza y tono:** el fondo se satura un poco y se aclara (u oscurece con tema oscuro), y
+  se tiñe con el tono elegido.
+- **Reflejos:** un canto brillante donde la luz (de arriba a la izquierda) da de frente, un
+  reflejo más suave en el canto contrario, luz en el bisel y, si se quiere, un brillo que
+  sigue al cursor por dentro de la barra.
+- **Se adapta:** si una ventana pasa por detrás del Dock (o el fondo no es una imagen o un
+  color que se pueda leer, p. ej. una presentación de diapositivas), lo de detrás ya no es el
+  fondo de escritorio y el cristal **se esmerila** (280 ms, como hace Apple sobre contenido
+  que no puede refractar).
+- **Ajustes:** tono (cuánto se tiñe), desenfoque, refracción del borde y el reflejo que sigue
+  al ratón.
+
+El compositor coloca el Dock en el **espacio libre** de la pantalla (sin las barras de Plasma,
+que da `Plasmoid.containment.availableScreenRect`): con la barra de arriba, un Dock lateral
+queda 16 px más abajo que en el centro de la pantalla (medido en la VM). El cristal y «ocultar
+si una ventana lo tapa» usan ese espacio. Comprobado en la VM con el fondo de S.O.I.A. y con
+otro con muchos bordes (Altai): abajo y a la izquierda, con el desenfoque y la refracción a 0
+el fondo dentro del cristal continúa sin saltos el de fuera; con una ventana detrás se
+esmerila. **Consumo** frente a la versión anterior del cristal (`b501dfc`), alternando cuatro
+rondas con el mismo barrido del ratón: igual o algo menos (plasmashell 3,9–4,6 % frente a
+4,4–5,1 %; KWin 2,9–4,2 % frente a 3,5–4,5 %); en reposo, plasmashell 0,15 % y KWin 0 %.
+Límite: con un fondo animado o de otro tipo (no imagen ni color), o en pantallas sin barra de
+Plasma con otras barras propias, el cristal se esmerila o puede desviarse unos píxeles.
 
 **Ocultar si una ventana lo tapa:** el Dock se ve mientras ninguna ventana del escritorio
 y la actividad actuales (no minimizada) pisa su sitio, y se oculta como con «ocultar
@@ -262,6 +295,34 @@ Quedan sin tocar, por menores: la papelera de otros discos (`.Trash-UID`) no cue
 icono, y si las animaciones de Plasma están desactivadas de una forma que Kirigami no
 detecte, el Dock anima igual. Aparte, en Breeze los deslizadores de los ajustes muestran una
 regla de marcas (sale de `stepSize`, como antes); los valores ya se guardan redondos.
+
+**Segunda revisión (18/12/26).** Otra revisión del código, después de la anterior, encontró
+15 problemas más. Corregidos:
+
+- Pulsar un icono, sacarlo del Dock y soltar fuera dejaba el Dock creyendo que el ratón seguía
+  dentro (Wayland sigue mandando movimientos con el botón pulsado): con ocultar
+  automáticamente, no se ocultaba. Comprobado en la VM.
+- Solo podía rebotar un icono a la vez: al abrir una segunda app, la primera caía de golpe.
+  Ahora cada app rebota por su cuenta (comprobado: dos apps abiertas seguidas rebotan a la
+  vez), y el rebote de atención con un icono por ventana solo mueve la que la pide.
+- La zona que mantiene el aumento llegaba por encima del icono hasta la altura del rebote.
+- En «solo una pantalla», las ventanas de otras pantallas no tenían destino para la Lámpara
+  mágica.
+- El sitio del Dock (para «ocultar si una ventana lo tapa», el cristal y el tamaño máximo de
+  los iconos) se calculaba centrado en la pantalla entera, no en el espacio libre (ver
+  arriba), y no se recalculaba al cambiar la distancia al borde, el relleno o la resolución.
+- Mientras se arrastra un archivo, el tamaño de la ventana queda congelado del todo (también
+  si se abre una app o empieza un rebote).
+- Conectar un monitor ya no vuelve a crear el Dock si su pantalla no cambia; cambiar el
+  ajuste de pantallas no deja Docks con una pantalla rota un instante.
+- Papelera: en una cuenta nueva, si lo primero se tira desde Dolphin, el icono ya pasa a
+  «llena» (al arrancar, si la carpeta no existe, KIO la crea); el modelo ya no ordena la
+  papelera entera en cada cambio; el resaltado bajo el cursor también sale en la papelera.
+- Con el cursor quieto, si cambia el número de iconos se vuelve a calcular cuál hay debajo.
+- Menos trabajo por fotograma: la altura del icono para el globo del nombre solo se calcula
+  para el icono que lo muestra, y con «Sin fondo» no se crea el rectángulo invisible.
+- Textos de los ajustes: «Solo en la pantalla de la barra superior» y un aviso de que los
+  iconos se reducen solos si no caben.
 
 Comprobado en la VM tras los cambios: cristal líquido, ocultar si una ventana lo tapa, los
 estilos de indicador, el resaltado, la rueda (pasa de una ventana de Dolphin a otra), la

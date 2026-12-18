@@ -2,15 +2,14 @@
 //
 // Estilos (opción backgroundStyle): 0 translúcido, 1 opaco, 2 sin fondo, 3 cristal líquido.
 //
-// Cristal líquido: un cuerpo muy translúcido con un degradado vertical, un reflejo en la
-// mitad de arriba, un borde claro y, si se quiere, un brillo que sigue al ratón. No hay
-// desenfoque de lo que queda detrás: desde QML no se le puede pedir a KWin para una ventana
-// propia (KWindowEffects solo existe en C++; ver docs/dock-macos.md §5).
+// Cristal líquido: un sombreador que refracta, tiñe e ilumina una copia desenfocada del
+// fondo de escritorio (LiquidGlass.qml, GlassBackdrop.qml y shaders/glass.frag). KWin no
+// puede desenfocar lo de detrás de una ventana propia desde QML (KWindowEffects solo existe
+// en C++; ver docs/dock-macos.md §5).
 //
-// Coste: son rectángulos con degradado y, en translúcido y opaco, un ShadowedRectangle de
-// Kirigami (un sombreador de distancia, sin pasadas de desenfoque). No se crean capas (layer.enabled) y solo se vuelven a dibujar
-// cuando cambia el tamaño de la barra o se mueve el brillo, es decir, cuando el Dock ya se
-// está redibujando.
+// Coste: en translúcido y opaco, un rectángulo o un ShadowedRectangle de Kirigami; en
+// cristal, un sombreador con unas pocas lecturas de textura por píxel de la barra. Solo se
+// vuelven a dibujar cuando cambia la barra, es decir, cuando el Dock ya se está redibujando.
 import QtQuick
 import org.kde.kirigami as Kirigami
 
@@ -46,7 +45,7 @@ Item {
     // solo se ofrece en estos estilos: oscurecería el cristal. Sin sombra, un Rectangle.
     Loader {
         anchors.fill: parent
-        active: !bg.glass
+        active: bg.style === 0 || bg.style === 1      // con «Sin fondo» no se crea nada
         sourceComponent: bg.dock.shadowSpace > 0 ? shadowedBody : plainBody
     }
 
@@ -74,69 +73,19 @@ Item {
     }
 
     // ---- Cristal líquido ----
+    // Un sombreador sobre la tira desenfocada del fondo de escritorio (LiquidGlass.qml).
     Loader {
         anchors.fill: parent
-        active: bg.glass
-        sourceComponent: Item {
-            id: glassItem
-
-            Rectangle {
-                anchors.fill: parent
-                radius: bg.cornerRadius
-                // Más claro arriba, como el cristal iluminado desde encima.
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: bg.withAlpha(bg.tint, Math.min(1, bg.glassAlpha * 1.35)) }
-                    GradientStop { position: 1.0; color: bg.withAlpha(bg.tint, bg.glassAlpha * 0.75) }
-                }
-                border.width: bg.cfg.showBorder ? 1 : 0
-                border.color: bg.rimColor
-            }
-
-            // Reflejo: la mitad de arriba, de blanco a transparente, dentro del borde.
-            Rectangle {
-                x: 1
-                y: 1
-                width: glassItem.width - 2
-                height: Math.round(glassItem.height * 0.52)
-                radius: Math.max(0, bg.cornerRadius - 1)
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, bg.darkTheme && !bg.cfg.useCustomColor ? 0.16 : 0.42) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
-
-            // Línea de luz en el borde inferior: da el canto del cristal.
-            Rectangle {
-                x: bg.cornerRadius
-                width: Math.max(0, glassItem.width - 2 * bg.cornerRadius)
-                height: 1
-                y: glassItem.height - 2
-                color: Qt.rgba(1, 1, 1, bg.darkTheme && !bg.cfg.useCustomColor ? 0.10 : 0.30)
-            }
-
-            // Brillo bajo el cursor: una banda clara que sigue al ratón por dentro de la
-            // barra. Con opacidad 0 (ratón fuera), Qt Quick no lo dibuja.
-            Loader {
-                anchors.fill: parent
-                active: bg.cfg.cursorGlow
-                sourceComponent: Item {
-                    Rectangle {
-                        width: Math.round(Math.min(bg.dock.iconSize * 2.6, glassItem.width - bg.cornerRadius))
-                        height: Math.max(0, glassItem.height - 6)
-                        y: 3
-                        radius: height / 2
-                        // Centro en el cursor, sin pasar de las esquinas.
-                        x: Math.round(Math.max(bg.cornerRadius / 2, Math.min(glassItem.width - width - bg.cornerRadius / 2, bg.dock.baseLeft + bg.dock.mouseU - bg.x - width / 2)))
-                        opacity: bg.dock.hovering ? bg.dock.zoom : 0
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0) }
-                            GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, bg.darkTheme && !bg.cfg.useCustomColor ? 0.14 : 0.34) }
-                            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                        }
-                    }
-                }
-            }
+        active: bg.glass && bg.dock.glassBackdrop !== null
+        sourceComponent: LiquidGlass {
+            dock: bg.dock
+            backdrop: bg.dock.glassBackdrop
+            barX: bg.x
+            barY: bg.y + bg.dock.slideOffset
+            cornerRadius: bg.cornerRadius
+            tintColor: bg.tint
+            tintAmount: bg.glassAlpha * 0.85
+            darkTheme: bg.darkTheme && !bg.cfg.useCustomColor
         }
     }
 }

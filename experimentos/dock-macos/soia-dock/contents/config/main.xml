@@ -65,9 +65,21 @@
       <max>100</max>
     </entry>
     <entry name="glassOpacity" type="Int">
-      <label>Opacidad del cristal líquido (%).</label>
+      <label>Cristal líquido: cuánto se tiñe del color del cristal (%).</label>
       <default>30</default>
       <min>5</min>
+      <max>100</max>
+    </entry>
+    <entry name="glassBlur" type="Int">
+      <label>Cristal líquido: desenfoque del fondo, de 0 a 100</label>
+      <default>70</default>
+      <min>0</min>
+      <max>100</max>
+    </entry>
+    <entry name="glassRefraction" type="Int">
+      <label>Cristal líquido: refracción en el bisel del borde, de 0 a 100</label>
+      <default>60</default>
+      <min>0</min>
       <max>100</max>
     </entry>
     <entry name="cursorGlow" type="Bool">

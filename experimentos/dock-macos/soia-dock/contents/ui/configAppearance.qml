@@ -28,6 +28,8 @@ KCM.SimpleKCM {
     property alias cfg_showIndicators: showIndicators.checked
     property alias cfg_glassOpacity: glassOpacity.value
     property alias cfg_cursorGlow: cursorGlow.checked
+    property alias cfg_glassBlur: glassBlur.value
+    property alias cfg_glassRefraction: glassRefraction.value
     property alias cfg_showShadow: showShadow.checked
     property alias cfg_barPadding: barPadding.value
     property int cfg_indicatorStyle
@@ -57,7 +59,7 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             Kirigami.FormData.label: i18n("Pantallas:")
-            model: [i18n("Solo en la pantalla principal"), i18n("En todas las pantallas")]
+            model: [i18n("Solo en la pantalla de la barra superior"), i18n("En todas las pantallas")]
             Component.onCompleted: currentIndex = page.cfg_screenMode
             onActivated: page.cfg_screenMode = currentIndex
         }
@@ -80,6 +82,13 @@ KCM.SimpleKCM {
             QQC2.Label {
                 text: i18n("%1 px", iconSize.value)
             }
+        }
+        QQC2.Label {
+            text: i18n("Si el Dock no cabe en la pantalla, los iconos se reducen solos.")
+            font: Kirigami.Theme.smallFont
+            opacity: 0.7
+            wrapMode: Text.Wrap
+            Layout.maximumWidth: Kirigami.Units.gridUnit * 20
         }
 
         RowLayout {
@@ -182,11 +191,11 @@ KCM.SimpleKCM {
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             wrapMode: Text.WordWrap
             font: Kirigami.Theme.smallFont
-            text: i18n("Cristal muy translúcido con reflejo y borde de luz. No desenfoca lo que hay detrás.")
+            text: i18n("Como el cristal de macOS: deja ver el fondo de escritorio desenfocado, lo curva en el borde y refleja la luz. Si una ventana pasa por detrás, se esmerila.")
         }
 
         RowLayout {
-            Kirigami.FormData.label: i18n("Opacidad del cristal:")
+            Kirigami.FormData.label: i18n("Tono del cristal:")
             visible: backgroundStyle.currentIndex === 3
             QQC2.Slider {
                 id: glassOpacity
@@ -202,10 +211,44 @@ KCM.SimpleKCM {
             }
         }
 
+        RowLayout {
+            Kirigami.FormData.label: i18n("Desenfoque:")
+            visible: backgroundStyle.currentIndex === 3
+            QQC2.Slider {
+                id: glassBlur
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
+                from: 0
+                to: 100
+                stepSize: 5
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            }
+            QQC2.Label {
+                text: i18n("%1 %", glassBlur.value)
+            }
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18n("Refracción del borde:")
+            visible: backgroundStyle.currentIndex === 3
+            QQC2.Slider {
+                id: glassRefraction
+                // Valores redondos sin la regla de marcas que Breeze dibuja con snapMode.
+                onMoved: value = from + Math.round((value - from) / stepSize) * stepSize
+                from: 0
+                to: 100
+                stepSize: 5
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+            }
+            QQC2.Label {
+                text: i18n("%1 %", glassRefraction.value)
+            }
+        }
+
         QQC2.CheckBox {
             id: cursorGlow
             visible: backgroundStyle.currentIndex === 3
-            text: i18n("Brillo que sigue al ratón")
+            text: i18n("Reflejo que sigue al ratón")
         }
 
         RowLayout {

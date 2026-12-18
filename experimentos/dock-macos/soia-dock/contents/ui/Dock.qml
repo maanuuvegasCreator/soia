@@ -33,8 +33,18 @@ Window {
     required property var cfg              // Plasmoid.configuration (contents/config/main.xml)
     required property var targetScreen     // elemento de Qt.application.screens
     required property bool primary         // el Dock de la pantalla principal
+    required property int plasmaScreen     // número de esa pantalla en Plasma (fondo de escritorio)
 
     signal configureRequested()
+
+    // Espacio libre de su pantalla (sin las barras de Plasma), relativo a ella: el
+    // compositor ancla el Dock a su borde y lo centra en él.
+    property rect freeArea: Qt.rect(0, 0, 0, 0)
+    readonly property bool knownArea: freeArea.width > 0 && freeArea.height > 0
+    readonly property real areaX: knownArea ? freeArea.x : 0
+    readonly property real areaY: knownArea ? freeArea.y : 0
+    readonly property real areaW: knownArea ? freeArea.width : (targetScreen ? targetScreen.width : 0)
+    readonly property real areaH: knownArea ? freeArea.height : (targetScreen ? targetScreen.height : 0)
 
     // ---- Opciones ----
     readonly property string position: cfg.position === "left" || cfg.position === "right" ? cfg.position : "bottom"
@@ -50,7 +60,7 @@ Window {
         if (!s) {
             return 1000;
         }
-        const available = (vertical ? s.height : s.width) - 16;
+        const available = (vertical ? areaH : areaW) - 16;
         const n = Math.max(1, count);
         const z = Math.max(1, cfg.maxZoom);
         const spread = Math.max(1, cfg.zoomSpread) * (z - 1);
@@ -80,7 +90,8 @@ Window {
     readonly property int count: taskCount + (showTrash ? 1 : 0)      // la papelera es el último hueco
     readonly property int hopHeight: Math.round(iconSize * cfg.bounceHeight / 100)
     // Sitio por encima de la barra: el icono aumentado y, encima, lo que sube al rebotar.
-    readonly property int raise: Math.ceil(iconSize * (maxZoom - 1)) + (cfg.bounceOnLaunch || cfg.bounceOnAttention ? hopHeight : 0)
+    readonly property int zoomRaise: Math.ceil(iconSize * (maxZoom - 1))
+    readonly property int raise: zoomRaise + (cfg.bounceOnLaunch || cfg.bounceOnAttention ? hopHeight : 0)
     readonly property int labelSpace: showLabels ? (vertical ? 280 : 40) : 0
     readonly property int growth: 2 * Math.ceil(radius * (maxZoom - 1) / 2)   // par: sin medio píxel
     // Con sombra, la ventana deja ese hueco alrededor de la barra para dibujarla (esa franja
@@ -110,11 +121,13 @@ Window {
     property bool revealWanted: true // ocultar automáticamente: ¿debe verse?
     property real reveal: 1          // 0 = escondido fuera de la pantalla, 1 = visible
 
-    property string bounceKey: ""    // app que rebota (ver DockIcon.key)
-    property real bounceY: 0
-    property real bouncePhase: 0     // ms dentro del salto actual
-    property real bounceStarted: 0
-    property int bounceHopsLeft: 0   // saltos que quedan como mínimo
+    // Rebotes en curso, cada app por su cuenta (clave: DockIcon.key):
+    // {phase: ms dentro del salto, hops: saltos mínimos que quedan, started, attention}.
+    // Es un objeto JS normal (no avisa a nadie); bounceY ({clave: desplazamiento}) se
+    // sustituye en cada fotograma de rebote para mover solo los iconos que saltan.
+    readonly property var bounceState: ({})
+    property var bounceY: ({})
+    property int bounceCount: 0
     readonly property int hopDuration: Math.round(400 * speed)
     readonly property int maxBounceMs: 8000
 
@@ -137,11 +150,16 @@ Window {
     // la zona transparente de la ventana no deja pasar clics.
     readonly property bool expanded: dropActive ? dropExpanded
                                      : zoom > 0.001 || zoomTarget > 0 || menuOpen
-    readonly property bool bouncing: bounceKey !== ""
-    readonly property int crossLength: shown ? margin + band + Math.max(shadowSpace, expanded ? raise + labelSpace : (bouncing ? hopHeight : 0)) : hiddenStrip
+    readonly property bool bouncing: bounceCount > 0
+    // Mientras se arrastra algo desde otra app el tamaño queda congelado (ver dropActive),
+    // aunque se abra o cierre una app o empiece un rebote.
+    property int dropCross: 0
+    property int dropMain: 0
+    readonly property int crossLength: dropActive ? dropCross
+                                     : shown ? margin + band + Math.max(shadowSpace, expanded ? raise + labelSpace : (bouncing ? hopHeight : 0)) : hiddenStrip
     // El nombre de las apps de los extremos se desplaza hacia dentro en vez de agrandar la
     // ventana: cuanto menor es la ventana, menos píxeles dibujan Plasma y KWin.
-    readonly property int mainLength: expanded ? restLength + growth : restLength
+    readonly property int mainLength: dropActive ? dropMain : (expanded ? restLength + growth : restLength)
 
     readonly property real gain: (maxZoom - 1) * zoom
     readonly property real baseLeft: Math.round((mainLength - count * slot) / 2)
@@ -186,7 +204,7 @@ Window {
     readonly property bool zoomMoving: Math.abs(zoom - zoomTarget) > 0.0005
     readonly property real revealTarget: !autoHide || revealWanted ? 1 : 0
     readonly property bool revealMoving: Math.abs(reveal - revealTarget) > 0.0005
-    readonly property bool animating: cursorMoving || zoomMoving || revealMoving || bounceKey !== ""
+    readonly property bool animating: cursorMoving || zoomMoving || revealMoving || bounceCount > 0
 
     FrameAnimation {
         running: dock.animating          // en reposo no se ejecuta nada por fotograma
@@ -201,8 +219,7 @@ Window {
             zoom = zoomTarget;
             reveal = revealTarget;
             velocity.mouse = velocity.zoom = velocity.reveal = 0;
-            bounceKey = "";
-            bounceY = 0;
+            clearBounces();
             updateHoveredIndex();
             schedulePublish();
             return;
@@ -235,48 +252,67 @@ Window {
             }
         }
 
-        if (bounceKey !== "") {
-            bouncePhase += dt * 1000;
-            if (bouncePhase >= hopDuration) {
-                // Como macOS: los saltos pedidos y, al abrir, más mientras la app siga arrancando.
-                if (bounceHopsLeft > 1) {
-                    bounceHopsLeft -= 1;
-                    bouncePhase -= hopDuration;
-                } else if (isStarting(bounceKey) && Date.now() - bounceStarted < maxBounceMs) {
-                    bouncePhase -= hopDuration;
-                } else {
-                    bounceKey = "";
-                    bouncePhase = 0;
-                    bounceHopsLeft = 0;
+        if (bounceCount > 0) {
+            const offsets = {};
+            let n = 0;
+            for (const key in bounceState) {
+                const b = bounceState[key];
+                b.phase += dt * 1000;
+                if (b.phase >= hopDuration) {
+                    // Como macOS: los saltos pedidos y, al abrir, más mientras la app siga
+                    // arrancando.
+                    if (b.hops > 1) {
+                        b.hops -= 1;
+                        b.phase -= hopDuration;
+                    } else if (!b.attention && isStarting(key) && Date.now() - b.started < maxBounceMs) {
+                        b.phase -= hopDuration;
+                    } else {
+                        delete bounceState[key];
+                        continue;
+                    }
                 }
+                const t = b.phase / hopDuration;
+                offsets[key] = -hopHeight * 4 * t * (1 - t);   // parábola
+                n += 1;
             }
-            const t = bouncePhase / hopDuration;
-            bounceY = bounceKey === "" ? 0 : -hopHeight * 4 * t * (1 - t);   // parábola
+            bounceY = offsets;
+            bounceCount = n;
         }
 
         updateHoveredIndex();
     }
 
     // hops: saltos mínimos (1 al abrir una app, 3 cuando pide atención).
-    function startBounce(key, hops) {
+    // attention: solo saltan los iconos de esa app que piden atención (con un icono por
+    // ventana, no todas sus ventanas).
+    function startBounce(key, hops, attention) {
         // Con el Dock escondido no se ve: no se gasta en animarlo (queda el punto naranja).
         if (!animationsEnabled || key === "" || (autoHide && !revealWanted)) {
             return;
         }
-        bounceStarted = Date.now();
-        if (bounceKey === key) {
-            bounceHopsLeft = Math.max(bounceHopsLeft, hops);
-            return;                      // ya está rebotando: sigue el salto en curso
+        const b = bounceState[key];
+        if (b) {
+            b.hops = Math.max(b.hops, hops);   // ya está rebotando: sigue el salto en curso
+            b.started = Date.now();
+            b.attention = b.attention && attention;
+            return;
         }
-        bounceKey = key;
-        bouncePhase = 0;
-        bounceHopsLeft = hops;
+        bounceState[key] = { phase: 0, hops: hops, started: Date.now(), attention: attention };
+        bounceCount += 1;
+    }
+
+    function clearBounces() {
+        for (const key in bounceState) {
+            delete bounceState[key];
+        }
+        bounceY = {};
+        bounceCount = 0;
     }
 
     // Al abrir una app (desde el Dock o desde otro sitio).
     function launchBounce(key) {
         if (cfg.bounceOnLaunch) {
-            startBounce(key, 1);
+            startBounce(key, 1, false);
         }
     }
 
@@ -284,7 +320,7 @@ Window {
     // queda rebotando, que gastaría CPU sin parar).
     function attentionBounce(key) {
         if (cfg.bounceOnAttention) {
-            startBounce(key, 3);
+            startBounce(key, 3, true);
         }
     }
 
@@ -336,7 +372,7 @@ Window {
         cursorRowX = x - baseLeft;
         const left = baseLeft + rowLeft - pad;
         const right = baseLeft + rowRight + pad;
-        const top = bandTop + slideOffset - raise * zoom;
+        const top = bandTop + slideOffset - zoomRaise * zoom;
         // Arrastrando no cuenta la altura: el Dock no cambia de tamaño mientras tanto.
         const onBar = x >= left && x <= right && (dropActive || y >= top);
         if (onBar) {
@@ -412,7 +448,7 @@ Window {
         id: hideTimer
         interval: Math.max(100, dock.cfg.hideDelay)
         onTriggered: {
-            if (dock.autoHide && !dock.inside && !dock.menuOpen && dock.bounceKey === "") {
+            if (dock.autoHide && !dock.inside && !dock.menuOpen && dock.bounceCount === 0) {
                 dock.revealWanted = false;
             }
         }
@@ -438,6 +474,7 @@ Window {
     Component.onCompleted: {
         revealWanted = !autoHide;
         reveal = revealWanted ? 1 : 0;
+        surfaceScreen = targetScreen ? targetScreen.name : "";
         visible = true;
         scheduleCoverCheck();
     }
@@ -446,7 +483,10 @@ Window {
     // Con «ocultar si una ventana lo tapa», covered dice si alguna ventana visible de este
     // escritorio y actividad pisa el sitio del Dock en reposo. Se recalcula (como mucho cada
     // 60 ms) solo cuando cambia algo de las ventanas; en ese modo no corre nada más.
+    // El cristal líquido también lo usa: con una ventana detrás, se esmerila.
     readonly property bool dodging: cfg.autoHide && cfg.dodgeWindows
+    readonly property bool liquidGlass: cfg.backgroundStyle === 3
+    readonly property bool watchingCovers: dodging || liquidGlass
     property bool covered: false
 
     TaskManager.VirtualDesktopInfo {
@@ -466,7 +506,7 @@ Window {
     }
 
     function scheduleCoverCheck() {
-        if (dodging) {
+        if (watchingCovers) {
             if (!coverTimer.running) {
                 coverTimer.start();     // como mucho una comprobación cada 60 ms
             }
@@ -477,7 +517,7 @@ Window {
 
     Connections {
         target: dock.tasksModel
-        enabled: dock.dodging
+        enabled: dock.watchingCovers
         function onDataChanged() { dock.scheduleCoverCheck(); }
         function onRowsInserted() { dock.scheduleCoverCheck(); }
         function onRowsRemoved() { dock.scheduleCoverCheck(); }
@@ -485,17 +525,33 @@ Window {
         function onLayoutChanged() { dock.scheduleCoverCheck(); }
     }
 
-    onDodgingChanged: scheduleCoverCheck()
+    onWatchingCoversChanged: scheduleCoverCheck()
     onRestLengthChanged: scheduleCoverCheck()
     onPositionChanged: scheduleCoverCheck()
+    onMarginChanged: scheduleCoverCheck()
+    onFreeAreaChanged: scheduleCoverCheck()
+    onBandChanged: scheduleCoverCheck()
+    Connections {
+        target: dock.targetScreen
+        enabled: dock.watchingCovers
+        ignoreUnknownSignals: true
+        function onWidthChanged() { dock.scheduleCoverCheck(); }
+        function onHeightChanged() { dock.scheduleCoverCheck(); }
+        function onVirtualXChanged() { dock.scheduleCoverCheck(); }
+        function onVirtualYChanged() { dock.scheduleCoverCheck(); }
+    }
     // Si cambia su pantalla (la barra pasa a otro monitor), la superficie se vuelve a crear
-    // allí: una superficie de capa no se puede mover de pantalla.
+    // allí: una superficie de capa no se puede mover de pantalla. Solo si de verdad es otra
+    // pantalla: conectar un monitor también avisa aunque siga siendo la misma.
+    property string surfaceScreen: ""
     onTargetScreenChanged: {
         scheduleCoverCheck();
-        if (visible) {
+        const name = targetScreen ? targetScreen.name : "";
+        if (visible && name !== surfaceScreen) {
             visible = false;
             visible = true;
         }
+        surfaceScreen = name;
     }
 
     // Sitio del Dock en reposo, en coordenadas globales.
@@ -505,13 +561,15 @@ Window {
             return null;
         }
         const thick = margin + band;
+        const x0 = s.virtualX + areaX;
+        const y0 = s.virtualY + areaY;
         if (position === "left") {
-            return { x: s.virtualX, y: s.virtualY + (s.height - restLength) / 2, w: thick, h: restLength };
+            return { x: x0, y: y0 + (areaH - restLength) / 2, w: thick, h: restLength };
         }
         if (position === "right") {
-            return { x: s.virtualX + s.width - thick, y: s.virtualY + (s.height - restLength) / 2, w: thick, h: restLength };
+            return { x: x0 + areaW - thick, y: y0 + (areaH - restLength) / 2, w: thick, h: restLength };
         }
-        return { x: s.virtualX + (s.width - restLength) / 2, y: s.virtualY + s.height - thick, w: restLength, h: thick };
+        return { x: x0 + (areaW - restLength) / 2, y: y0 + areaH - thick, w: restLength, h: thick };
     }
 
     function windowCovers(idx, r) {
@@ -537,7 +595,7 @@ Window {
     }
 
     function updateCovered() {
-        const r = dodging ? restRect() : null;
+        const r = watchingCovers ? restRect() : null;
         if (!r) {
             covered = false;
             return;
@@ -605,6 +663,9 @@ Window {
     }
 
     function onMyScreen(item) {
+        if (cfg.screenMode !== 1) {
+            return true;                 // un solo Dock: todas las ventanas minimizan hacia él
+        }
         const g = item.screenGeometry;
         if (!g || g.width <= 0 || !targetScreen) {
             return primary;
@@ -648,7 +709,10 @@ Window {
 
     onWidthChanged: schedulePublish()
     onHeightChanged: schedulePublish()
-    onCountChanged: schedulePublish()
+    onCountChanged: {
+        schedulePublish();
+        updateHoveredIndex();            // con el cursor quieto no llega otro evento
+    }
 
     // ---- Apps fijadas ----
     function moveTask(index, delta) {
@@ -696,6 +760,21 @@ Window {
         } else {
             tasksModel.requestOpenUrls(tasksModel.makeModelIndex(item.index), files);  // abrir con esa app
             launchBounce(item.key);
+        }
+    }
+
+    // ---- Lo que hay detrás, para el cristal líquido ----
+    // Una tira desenfocada del fondo de escritorio, solo con ese estilo.
+    readonly property var glassBackdrop: backdropLoader.item
+    Loader {
+        id: backdropLoader
+        // La ventana con otro nombre: dentro de GlassBackdrop, `dock` es su propiedad.
+        readonly property var window: dock
+        active: dock.liquidGlass && dock.targetScreen !== null
+        sourceComponent: GlassBackdrop {
+            dock: backdropLoader.window
+            plasmaScreen: backdropLoader.window.plasmaScreen
+            darkTheme: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
         }
     }
 
@@ -764,7 +843,7 @@ Window {
                 width: dock.vertical ? bubble.height : bubble.width
                 height: dock.vertical ? bubble.width : bubble.height
                 x: shownItem ? Math.round(Math.max(0, Math.min(stage.width - width, shownItem.x + shownItem.width / 2 - width / 2))) : 0
-                y: shownItem ? Math.round(shownItem.iconTop - height - 8) : 0
+                y: shownItem ? Math.round(shownItem.iconTop() - height - 8) : 0
                 opacity: wanted ? 1 : 0       // con 0, Qt Quick no lo dibuja
                 Behavior on opacity {
                     OpacityAnimator {
@@ -822,6 +901,8 @@ Window {
                 drag.accepted = drag.hasUrls;
                 dock.revealWanted = true;
                 dock.dropExpanded = dock.expanded;   // se congela el tamaño actual
+                dock.dropCross = dock.crossLength;
+                dock.dropMain = dock.mainLength;
                 dock.dropActive = true;
                 dock.updateHover(drag.x, drag.y);
             }
@@ -858,6 +939,11 @@ Window {
                 dock.pressX = mouse.x;
             }
             onPositionChanged: mouse => {
+                // Con un botón pulsado, Wayland sigue mandando movimientos fuera de la
+                // ventana: no cuentan como estar dentro.
+                if (!containsMouse) {
+                    return;
+                }
                 dock.inside = true;
                 if (dock.pressIndex >= 0 && !dock.dragging && Math.abs(mouse.x - dock.pressX) > Qt.styleHints.startDragDistance) {
                     dock.dragging = true;
@@ -865,7 +951,12 @@ Window {
                 }
                 dock.updateHover(mouse.x, mouse.y);
             }
-            onReleased: dock.endDrag()
+            onReleased: {
+                dock.endDrag();
+                if (!containsMouse) {
+                    dock.leave();                // soltado fuera: no llega otro onExited
+                }
+            }
             onCanceled: dock.endDrag()
             onExited: dock.leave()
             // Rueda sobre un icono: pasar por las ventanas de esa app (un paso por muesca;

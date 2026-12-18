@@ -6,3 +6,4 @@
 *.gguf binary
 *.pdf binary
 *.png binary
+*.qsb binary

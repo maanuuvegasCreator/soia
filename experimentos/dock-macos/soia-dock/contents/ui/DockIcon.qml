@@ -24,7 +24,11 @@ Item {
     readonly property real magnification: cellW / dock.slot          // 1 … maxZoom
     readonly property int maxIcon: Math.ceil(dock.iconSize * dock.maxZoom)
     // Borde exterior del icono aumentado, en el escenario (para colocar el nombre encima).
-    readonly property real iconTop: dock.bandTop + dock.band - dock.pad - dock.iconSize * magnification
+    // Es una función: solo la usa el globo del nombre, que la vuelve a evaluar solo para el
+    // icono que lo muestra (como propiedad, se recalcularía en cada icono y fotograma).
+    function iconTop() {
+        return dock.bandTop + dock.band - dock.pad - dock.iconSize * magnification;
+    }
 
     // Al reordenar, el icono se desliza desde donde estaba en vez de saltar. Solo si cambió
     // su posición en la lista: si solo cambió el número de iconos (en el borde derecho eso
@@ -194,7 +198,14 @@ Item {
         id: hop
         width: cell.width
         height: cell.height
-        y: cell.dock.bounceKey !== "" && cell.dock.bounceKey === cell.key ? cell.dock.bounceY : 0
+        y: {
+            const offset = cell.dock.bounceY[cell.key];
+            if (offset === undefined) {
+                return 0;
+            }
+            const b = cell.dock.bounceState[cell.key];
+            return !b || !b.attention || cell.demanding ? offset : 0;
+        }
 
         Item {
             width: cell.maxIcon

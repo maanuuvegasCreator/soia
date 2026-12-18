@@ -51,14 +51,16 @@ dentro de `plasmashell`). Crea una ventana propia anclada a un borde (layer-shel
 panel de Plasma no deja que los iconos crezcan por encima de él.
 
 **Se personaliza entero:** botón derecho sobre el Dock → **Configurar el Dock…**. Pantallas
-(la principal o todas), posición (abajo, izquierda, derecha), tamaño de los iconos, cuánto y hasta dónde se aumentan,
+(la de la barra superior o todas), posición (abajo, izquierda, derecha), tamaño de los iconos, cuánto y hasta dónde se aumentan,
 separación, relleno, distancia al borde, fondo (translúcido, opaco, cristal líquido o sin
-fondo; opacidad, color, esquinas, borde, sombra), resaltado bajo el cursor, nombre al pasar el
+fondo; opacidad, color, esquinas, borde, sombra; en el cristal, tono, desenfoque y
+refracción del borde), resaltado bajo el cursor, nombre al pasar el
 ratón, indicador de apps abiertas (punto, línea o uno por ventana, y su color), velocidad de
 las animaciones, rebote (al abrir y cuando una app pide atención), papelera, visibilidad
 (siempre, ocultar automáticamente u ocultar si una ventana lo tapa, con sus esperas), clic
-central, rueda del ratón y qué ventanas mostrar. El cristal líquido no desenfoca lo que hay
-detrás (desde QML no se puede sin gastar mucho más); está explicado en el documento. El botón derecho sobre un icono lista sus ventanas y
+central, rueda del ratón y qué ventanas mostrar. El cristal líquido imita el de Apple: el fondo de escritorio
+desenfocado detrás, curvado y nítido en el borde, con reflejos, y esmerilado si una ventana
+pasa por detrás; está explicado en el documento. El botón derecho sobre un icono lista sus ventanas y
 permite fijarlo o quitarlo, moverlo, abrir otra ventana y cerrarla. Arrastrando: un icono por
 el Dock lo cambia de sitio, una app desde el menú la fija y archivos sobre una app la abren con
 ellos o sobre la papelera los tiran.
@@ -68,6 +70,10 @@ ellos o sobre la papelera los tiran.
 | `contents/ui/main.qml` | Applet sin parte visible en la barra de arriba; crea la lista de tareas (`org.kde.taskmanager`) y la ventana del Dock. |
 | `contents/ui/Dock.qml` | Ventana del Dock: posición, fondo, ratón, muelles del aumento y de ocultarse, rebote, nombre, menú y posición para la Lámpara mágica. |
 | `contents/ui/DockBackground.qml` | El fondo de la barra en cada estilo (translúcido, opaco, cristal líquido), cargando solo el elegido. |
+| `contents/ui/LiquidGlass.qml` | El cristal líquido: entradas del sombreador (de la barra a la tira del fondo, luz, cursor, esmerilado). |
+| `contents/ui/GlassBackdrop.qml` | La tira del fondo de escritorio a lo largo del borde del Dock, desenfocada una sola vez. |
+| `contents/ui/WallpaperSource.qml` | Pregunta a Plasma (D-Bus local) el fondo de escritorio de la pantalla y elige la imagen. |
+| `contents/shaders/glass.frag` | El sombreador del cristal (refracción, viveza, tono y reflejos). `glass.frag.qsb` es su versión compilada; si se cambia, `compilar.sh` la vuelve a generar (necesita `qsb`, de Qt). |
 | `contents/ui/DockIcon.qml` | Cada icono: tamaño, punto de app abierta (naranja si pide atención), clic, rebote y acciones del menú. |
 | `contents/ui/TrashIcon.qml` | La papelera: abrirla, soltar archivos e icono lleno o vacío. |
 | `contents/ui/zoom.js` | La curva del aumento y el muelle crítico (funciones puras). |
@@ -83,6 +89,8 @@ Cómo gasta tan poco y por qué va fluido: [docs/dock-macos.md §5](../../docs/d
   peor que en un equipo real.)
 - **Ajustes:** cambia la posición, el tamaño y el aumento en «Configurar el Dock…» y prueba
   «Ocultar automáticamente».
+- **Cristal líquido:** Apariencia → Fondo → «Cristal líquido». Prueba otro fondo de escritorio
+  y pon una ventana detrás del Dock (debe esmerilarse).
 - **Rebote** al abrir Firefox o LibreOffice desde el Dock.
 - **Arrastrar:** un icono por el Dock, y un archivo de Dolphin sobre una app o sobre la
   papelera.
