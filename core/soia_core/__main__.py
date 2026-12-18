@@ -10,6 +10,7 @@
     python -m soia_core escucha [--catalogo F]           # qué modelo de escucha cabe (JSON)
     python -m soia_core escuchar [--archivo F]           # graba y escribe lo que se dice
     python -m soia_core agente [--socket S] [--motor M]  # daemon del agente (socket Unix)
+    python -m soia_core evaluar [--motor M] [--json]     # ¿elige bien la herramienta? (nota)
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
     python -m soia_core confirmar|cancelar|deshacer ID   # fase 4: lo mismo que los botones
     python -m soia_core historial [--borrar]             # historial de acciones del asistente
@@ -88,6 +89,13 @@ def main(argv: list[str] | None = None) -> int:
     agente.add_argument("--socket", type=Path, default=None, help="socket del agente")
     agente.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
     agente.add_argument("--herramientas", type=Path, default=DEFAULT_TOOLS)
+    evaluar = sub.add_parser(
+        "evaluar", help="¿elige bien el modelo la herramienta? (no ejecuta nada)"
+    )
+    evaluar.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
+    evaluar.add_argument("--herramientas", type=Path, default=DEFAULT_TOOLS)
+    evaluar.add_argument("--casos", type=Path, default=None, help="evaluacion.toml")
+    evaluar.add_argument("--json", action="store_true", help="resultado completo en JSON")
     preguntar = sub.add_parser("preguntar", help="envía una petición al daemon (pruebas)")
     preguntar.add_argument("texto")
     preguntar.add_argument("--socket", type=Path, default=None)
@@ -184,8 +192,31 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "esquema":
         print(json.dumps(response_schema(catalog), ensure_ascii=False, indent=2))
         return 0
+    from .evaluation import CASES_FILE, EvaluationError, load_cases, uncovered_tools
+
+    if args.command == "evaluar":
+        from .evaluation import evaluate_command
+        from .llm import DEFAULT_SOCKET, LlamaClient
+
+        model = LlamaClient(args.motor or DEFAULT_SOCKET, temperature=0.0)
+        cases_path = args.casos or args.herramientas / CASES_FILE
+        return evaluate_command(catalog, cases_path, model, args.json)
     names = ", ".join(catalog.names) or "ninguna todavía"
     print(f"OK: catálogo válido ({len(catalog.tools)} herramientas: {names}).")
+    cases_path = args.herramientas / CASES_FILE
+    if catalog.tools and cases_path.is_file():
+        try:
+            cases = load_cases(cases_path, catalog)
+        except EvaluationError as exc:
+            print(f"ERROR: {cases_path} no es válido:", file=sys.stderr)
+            for error in exc.errors:
+                print(f"  - {error}", file=sys.stderr)
+            return 1
+        missing = uncovered_tools(cases, catalog)
+        if missing:
+            print(f"ERROR: sin casos en {CASES_FILE}: {', '.join(missing)}.", file=sys.stderr)
+            return 1
+        print(f"OK: {len(cases)} casos de la prueba de elección de herramientas.")
     return 0
 
 
