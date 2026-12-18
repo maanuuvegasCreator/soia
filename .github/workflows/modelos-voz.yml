@@ -137,6 +137,9 @@ jobs:
           # El protobuf compilado (upb) no carga en el Python 3.14 del runner al leer el
           # tokenizador de Pocket; la implementación en Python puro da lo mismo.
           PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION: python
+          # Sin esto, el orden de algunos conjuntos cambia en cada ejecución y con él el orden
+          # de los tensores del GGUF (Qwen3-TTS salía con otro SHA256 cada vez).
+          PYTHONHASHSEED: "0"
         run: |
           conv="/mnt/w/llama.cpp-${LLAMA_VERSION}/convert_hf_to_gguf.py"
           mkdir -p /mnt/w/out/modelo /mnt/w/out/mmproj
