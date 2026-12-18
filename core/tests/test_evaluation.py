@@ -156,6 +156,8 @@ def one(option: str, extra: str = "") -> str:
         (one("herramienta = 'responder', argumentos = { texto = 'hola' }"), "no lleva argumentos"),
         (one("herramienta = 'responder'", "seguridad = 'sí'\n"), "true o false"),
         (one("herramienta = 'responder', otra = 1"), "claves desconocidas"),
+        (one("herramienta = 'responder'", "memoria = 'modo cueva'\n"), "«memoria» es una lista"),
+        (one("herramienta = 'responder'", "memoria = ['']\n"), "«memoria» es una lista"),
         ("esto no es toml = = =", "no se puede leer"),
     ],
 )
@@ -172,6 +174,39 @@ def test_expected_may_be_part_of_the_call(tmp_path: Path, catalog: Catalog) -> N
     )
     (case,) = load_cases(write_cases(tmp_path, text), catalog)
     assert case.accepted[0].arguments == {"frecuencia": "diaria"}
+
+
+def test_case_memory_goes_after_the_fixed_prompt(tmp_path: Path, catalog: Catalog) -> None:
+    """La memoria inventada de un caso va detrás del prompt fijo, como la del agente."""
+    text = (
+        "[[caso]]\npeticion = 'Ponme el modo cueva'\n"
+        "memoria = ['Cuando dice «modo cueva» se refiere al modo oscuro.']\n"
+        "acepta = [{ herramienta = 'color_scheme', argumentos = { modo = 'oscuro' } }]\n"
+    )
+    cases = load_cases(write_cases(tmp_path, text), catalog)
+    assert cases[0].memory == ("Cuando dice «modo cueva» se refiere al modo oscuro.",)
+    model = FakeModel([call("color_scheme", modo="oscuro")])
+    report = run(cases, catalog, model)
+    assert report.passed == 1
+    system = model.calls[0][0][0]["content"]
+    assert system.startswith(system_prompt(catalog))
+    assert system.endswith("\n- Cuando dice «modo cueva» se refiere al modo oscuro.")
+    assert report.to_dict()["casos"][0]["memoria"] == list(cases[0].memory)  # type: ignore[index]
+
+
+def test_case_definitions_are_translated_like_in_the_agent(
+    tmp_path: Path, catalog: Catalog
+) -> None:
+    text = (
+        "[[caso]]\npeticion = 'Ponme el modo cueva'\n"
+        "memoria = ['«modo cueva» significa el modo oscuro', 'Se llama Laura.']\n"
+        "acepta = [{ herramienta = 'color_scheme', argumentos = { modo = 'oscuro' } }]\n"
+    )
+    model = FakeModel([call("color_scheme", modo="oscuro")])
+    run(load_cases(write_cases(tmp_path, text), catalog), catalog, model)
+    system, user = model.calls[0][0]
+    assert user["content"] == "Ponme el modo oscuro"
+    assert "Se llama Laura." in system["content"] and "modo cueva" not in system["content"]
 
 
 # --- Pasar la prueba con un modelo ---

@@ -11,8 +11,9 @@ namespace
 constexpr qsizetype MaxRequest = 16000;
 // Una respuesta nunca debería pasar de esto; si pasa, algo va mal.
 constexpr qsizetype MaxReply = 4 * 1024 * 1024;
-// La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda).
-constexpr int TimeoutMs = 330 * 1000;
+// La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda): en
+// un equipo lento, varios minutos (decisión 50). Igual que REPLY_TIMEOUT de daemon.py.
+constexpr int TimeoutMs = 1800 * 1000;
 // Confirmar o deshacer puede instalar o quitar una aplicación: hasta una hora de descarga
 // más margen (igual que ACTION_TIMEOUT de core/soia_core/daemon.py).
 constexpr int ActionTimeoutMs = 3900 * 1000;
@@ -109,6 +110,21 @@ void AgentClient::removeRoutine(const QString &routineId)
     send(QStringLiteral("borrar_rutina"), routineId);
 }
 
+void AgentClient::pauseRoutine(const QString &routineId)
+{
+    send(QStringLiteral("pausar_rutina"), routineId);
+}
+
+void AgentClient::resumeRoutine(const QString &routineId)
+{
+    send(QStringLiteral("reactivar_rutina"), routineId);
+}
+
+void AgentClient::runRoutine(const QString &routineId)
+{
+    send(QStringLiteral("ejecutar_rutina"), routineId);
+}
+
 void AgentClient::requestSuggestions()
 {
     send(QStringLiteral("sugerencias"), true);
@@ -151,7 +167,8 @@ void AgentClient::send(const QString &key, const QJsonValue &value)
         m_socket->write(line);
     });
     setBusy(true);
-    const bool slow = key == QLatin1String("confirmar") || key == QLatin1String("deshacer");
+    const bool slow = key == QLatin1String("confirmar") || key == QLatin1String("deshacer")
+        || key == QLatin1String("ejecutar_rutina");
     m_timeout.start(slow ? ActionTimeoutMs : TimeoutMs);
     m_socket->connectToServer(socketPath());
 }

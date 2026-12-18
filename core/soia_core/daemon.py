@@ -23,6 +23,8 @@ Rutinas (f6-automatizaciones; se crean con el asistente y se ven y borran aquí)
 
     → {"rutinas": true}                    ← ... "rutinas": [{id, nombre, cuando, proxima, ...}]
     → {"borrar_rutina": "<id>"}
+    → {"pausar_rutina": "<id>"} / {"reactivar_rutina": "<id>"}
+    → {"ejecutar_rutina": "<id>"}           ← ... "hecho": {entrada del historial} (se deshace)
 
 Sugerencias aprendidas del uso (f6-sugerencias-uso; se calculan del historial, en local):
 
@@ -128,6 +130,20 @@ def answer(agent: Agent, line: bytes) -> dict[str, object]:
             if removed is None:
                 return _reply("Esa rutina ya no existía.", "no existe")
             return _reply(f"He quitado la rutina «{removed.nombre}».")
+        if key in ("pausar_rutina", "reactivar_rutina"):
+            paused = key == "pausar_rutina"
+            routine = agent.routines.set_paused(_text_field(data, key), paused)
+            if paused:
+                return _reply(f"He pausado «{routine.nombre}»: no se hará hasta que la reactives.")
+            return _reply(f"He reactivado «{routine.nombre}»: {routine.when()}.")
+        if key == "ejecutar_rutina":
+            wanted = agent.routines.find(_text_field(data, key))
+            if wanted is None:
+                return _reply("Esa rutina ya no existe.", "no existe")
+            # Como el Scheduler: por el ejecutor, al historial con su origen y con «Deshacer».
+            # No cambia cuándo toca la siguiente.
+            done = executor.run_routine(wanted)
+            return _reply(f"Hecho: {done['resumen']}", hecho=done)
         if key == "sugerencias" and data[key] is True:
             found = [s.public() for s in agent.suggestion_list()]
             return _reply("", sugerencias=found, sugerencias_activadas=agent.suggestions.enabled)
@@ -252,14 +268,19 @@ def serve(agent: Agent, path: Path) -> None:
 # Confirmar o deshacer puede instalar o quitar una aplicación (soia-instalador): hasta una
 # hora de descarga más margen. Igual que ActionTimeoutMs de la app (agentclient.cpp).
 ACTION_TIMEOUT = 3900.0
+# Una pregunta: en un equipo lento, cargar el modelo y hasta varias llamadas al motor
+# (decisión 50). La persona puede cancelar antes. Igual que TimeoutMs de la app.
+REPLY_TIMEOUT = 1800.0
 
 
-def ask(path: Path, request: str, timeout: float = 330.0) -> dict[str, object]:
+def ask(path: Path, request: str, timeout: float = REPLY_TIMEOUT) -> dict[str, object]:
     """Cliente: envía una pregunta al daemon y devuelve su respuesta (pruebas y terminal)."""
     return send(path, {"peticion": request}, timeout)
 
 
-def send(path: Path, message: dict[str, object], timeout: float = 330.0) -> dict[str, object]:
+def send(
+    path: Path, message: dict[str, object], timeout: float = REPLY_TIMEOUT
+) -> dict[str, object]:
     """Cliente: envía un mensaje del protocolo y devuelve la respuesta."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
         sock.settimeout(timeout)

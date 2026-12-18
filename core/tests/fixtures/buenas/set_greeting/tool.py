@@ -4,10 +4,14 @@ tocar nada; el ejecutor lo guarda en el historial ANTES de que apply() cambie el
 from collections.abc import Mapping
 from pathlib import Path
 
-from soia_core.tool import Outcome, Plan
+from soia_core.tool import ArgumentError, Outcome, Plan
 
 
 def plan(args: Mapping[str, object]) -> Plan:
+    if args["saludo"] == "Qué tal" and "rechazar" in str(args["archivo"]):
+        raise ArgumentError("ese saludo no vale")  # argumentos que la herramienta rechaza
+    if args["saludo"] == "Qué tal" and "caido" in str(args["archivo"]):
+        raise ValueError("el servicio no responde (simulado)")  # fallo del entorno
     path = Path(str(args["archivo"]))
     previous = path.read_text(encoding="utf-8") if path.exists() else None
     return Plan(

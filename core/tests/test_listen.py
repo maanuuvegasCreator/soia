@@ -81,7 +81,7 @@ def test_bad_catalog(tmp_path: Path) -> None:
     bad.write_text(text.replace('id = "alto"', 'id = "basico"'), encoding="utf-8")
     with pytest.raises(ListenError, match="repetidos"):
         load_listen_tiers(bad)
-    bad.write_text(text.replace('sha256 = "9bdc', 'sha256 = "zzzz'), encoding="utf-8")
+    bad.write_text(text.replace('sha256 = "', 'sha256 = "zz', 1), encoding="utf-8")
     with pytest.raises(ListenError, match="mal formado"):
         load_listen_tiers(bad)
     with pytest.raises(ListenError):
@@ -103,6 +103,19 @@ def test_choose_listen(ram: float, vram: float, expected: str | None, tmp_path: 
     selection = choose(hw(ram, vram), CATALOG, CHAT_CATALOG, VOICE_CATALOG, tmp_path)
     assert (selection.tier.id if selection.tier else None) == expected, selection.reason
     assert selection.on_gpu is (expected == "alto")
+
+
+def test_selection_has_what_the_downloader_and_the_app_need(tmp_path: Path) -> None:
+    data = choose(hw(4), CATALOG, CHAT_CATALOG, VOICE_CATALOG, tmp_path).to_dict()
+    basico = tiers()["basico"]
+    assert data["archivos"] == {
+        "modelo": {"sha256": basico.model.sha256, "tamano": basico.model.size},
+        "mmproj": {"sha256": basico.mmproj.sha256, "tamano": basico.mmproj.size},
+    }
+    assert data["tamano_mib"] == basico.size_mib > 0
+    assert data["licencia"] == "Apache-2.0" and "Cohere" in str(data["atribucion"])
+    nothing = choose(hw(2), CATALOG, CHAT_CATALOG, VOICE_CATALOG, tmp_path).to_dict()
+    assert nothing["archivos"] is None
 
 
 def test_voice_and_chat_reserve_vram() -> None:

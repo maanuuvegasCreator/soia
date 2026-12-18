@@ -73,7 +73,14 @@ Si le pides que recuerde algo («prefiero respuestas cortas», «hablo con usted
 permiso y lo tendrá en cuenta en las siguientes preguntas. En **Lo que recuerdo** ves todo
 lo que sabe de ti y puedes **olvidarlo**. Nunca sale de tu equipo.
 
-**Nueva conversación** empieza de cero (lo que recuerda se mantiene).
+También puede aprender **cómo llamas tú a las cosas**: «Cuando diga "modo cueva" me refiero al
+modo oscuro, apúntatelo». Te pedirá permiso y, desde entonces, «ponme el modo cueva» pone el
+modo oscuro. Lo verás en **Lo que recuerdo** como «"modo cueva" significa el modo oscuro», y
+deja de usarlo en cuanto lo olvidas. Si le dices que ahora significa otra cosa, se queda con lo
+nuevo.
+
+**Nueva conversación** (o **Ctrl+N**) empieza de cero (lo que recuerda se mantiene).
+Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
 
 ## Rutinas: que lo haga solo
 
@@ -82,8 +89,12 @@ permiso **una vez**. Después lo hará solo a esa hora y te avisará con una not
 Cada vez queda en el **Historial** y se puede **Deshacer**. Si el ordenador estaba apagado
 a esa hora, lo hace una sola vez al encenderlo.
 
-En **Rutinas** (arriba) ves las que tienes, cuándo toca la siguiente y puedes **Quitar**
-cualquiera.
+En **Rutinas** (arriba) ves las que tienes y cuándo toca la siguiente. Con cada una puedes:
+
+- **Ejecutar ahora**: la hace ya, sin esperar (también queda en el Historial).
+- **Pausar**: deja de hacerse hasta que pulses **Reactivar**. Lo que tocaba mientras estaba
+  en pausa no se recupera.
+- **Quitar**: la borra.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-18-rutinas-pagina.png" alt="Página Rutinas con la rutina Limpiar Descargas y el botón Quitar" width="560"></p>
 
@@ -101,7 +112,7 @@ yo solo…?».
 - **No, gracias** la quita y no te la vuelve a sugerir.
 
 El asistente lo saca de tu **Historial**, en tu ordenador. Para que deje de sugerir cosas,
-desmarca **Sugerencias según mi uso** en el menú (⋮). Para que olvide lo que ha visto,
+apaga **Proponerme rutinas según mi uso** arriba en **Rutinas**. Para que olvide lo que ha visto,
 borra el historial.
 
 ## Apagar y encender la IA

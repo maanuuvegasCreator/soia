@@ -21,6 +21,7 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
             "cuando": r["cuando"],
             "proxima": r["proxima"],
             "ultima": r["ultima"],
+            "en_pausa": r["pausada"],
         }
         for r in Routines().public()
     ]

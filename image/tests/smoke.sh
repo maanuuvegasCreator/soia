@@ -73,9 +73,14 @@ check() {
     check "Sin LayoutList en /etc/xdg/kxkbrc" '! grep -qs LayoutList /etc/xdg/kxkbrc'
 
     echo "== Escritorio"
-    check "kdeglobals: doble clic y Breeze" 'grep -qx "SingleClick=false" /etc/xdg/kdeglobals && grep -qx "LookAndFeelPackage=org.kde.breeze.desktop" /etc/xdg/kdeglobals'
-    check "Look-and-feel Breeze presente" 'test -d /usr/share/plasma/look-and-feel/org.kde.breeze.desktop'
-    check "Fondo SOIA (paquete Plasma)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.png'
+    check "kdeglobals: doble clic y tema de S.O.I.A." 'grep -qx "SingleClick=false" /etc/xdg/kdeglobals && grep -qx "LookAndFeelPackage=org.soia.claro.desktop" /etc/xdg/kdeglobals && grep -qx "DefaultDarkLookAndFeel=org.soia.oscuro.desktop" /etc/xdg/kdeglobals && grep -qx "ColorScheme=SOIAClaro" /etc/xdg/kdeglobals'
+    check "Sin cambio automático claro/oscuro (geolocalización)" '! grep -q "^AutomaticLookAndFeel=true" /etc/xdg/kdeglobals'
+    check "Look-and-feel Breeze presente (base del tema)" 'test -d /usr/share/plasma/look-and-feel/org.kde.breeze.desktop'
+    check "Temas globales S.O.I.A. claro y oscuro" 'for l in claro oscuro; do python3 -c "import json,sys; m=json.load(open(sys.argv[1])); assert m[\"KPlugin\"][\"Id\"]==sys.argv[2]" "/usr/share/plasma/look-and-feel/org.soia.$l.desktop/metadata.json" "org.soia.$l.desktop" || exit 1; done'
+    check "Esquemas de color SOIAClaro y SOIAOscuro (y colores en kdeglobals)" 'grep -qx "ColorScheme=SOIAClaro" /usr/share/color-schemes/SOIAClaro.colors && grep -qx "ColorScheme=SOIAOscuro" /usr/share/color-schemes/SOIAOscuro.colors && grep -qx "BackgroundNormal=243,243,245" /etc/xdg/kdeglobals'
+    check "Letra Inter instalada y por defecto" 'test -n "$(fc-list Inter family)" && grep -q "^font=Inter," /etc/xdg/kdeglobals'
+    check "Ventanas: sombra amplia (breezerc)" 'grep -qx "ShadowSize=ShadowVeryLarge" /etc/xdg/breezerc'
+    check "Fondo SOIA (paquete Plasma, versión clara y oscura)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.jpg && ls /usr/share/wallpapers/SOIA/contents/images_dark/*.jpg'
     check "Script de Plasma (panel/fondo)" 'test -s /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js'
     check "Plasma presente" 'command -v plasmashell'
     check "Asistente de primer arranque (plasma-setup) desactivado" '[ "$(systemctl is-enabled plasma-setup.service 2>/dev/null)" = masked ]'
@@ -94,6 +99,7 @@ check() {
     check "Detector: dice por qué la IA usa o no cada gráfica" 'PYTHONPATH=/usr/share/soia/core python3 -P -c "from soia_core.hardware import ai_acceleration as a; assert a(\"AMD\", \"amdgpu\", 0x73bf)[0] and not a(\"NVIDIA\", \"nouveau\", 0x1c82)[0]"'
     check "Servicio de IA: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-llama.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict ProtectHome=yes NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
     check "Servicio de IA: solo socket Unix y sin interfaz web" 'u=/usr/lib/systemd/system/soia-ia-llama.service; grep -q -- "--host /run/soia-ia-motor/llama.sock" "$u" && grep -q -- "--no-webui" "$u"'
+    check "Servicio de IA: la caché del prompt fijo solo va a su directorio privado (decisión 50)" 'u=/usr/lib/systemd/system/soia-ia-llama.service; grep -q -- "--slot-save-path /var/cache/soia-ia-motor" "$u" && grep -qx CacheDirectory=soia-ia-motor "$u" && grep -qx CacheDirectoryMode=0700 "$u"'
     check "Carga bajo demanda: solo el socket se habilita; el motor no arranca con el equipo" '[ "$(systemctl is-enabled soia-ia-llama.socket 2>/dev/null)" = enabled ] && [ "$(systemctl is-enabled soia-ia-llama.service 2>/dev/null)" = static ] && grep -qx StopWhenUnneeded=yes /usr/lib/systemd/system/soia-ia-llama.service'
     check "Carga bajo demanda: socket Unix (nunca TCP) y se descarga tras 10 min sin uso" 'grep -qx "ListenStream=/run/soia-ia/llama.sock" /usr/lib/systemd/system/soia-ia-llama.socket && grep -q -- "--exit-idle-time=10min" /usr/lib/systemd/system/soia-ia-proxy.service && test -x /usr/libexec/soia/soia-ia-proxyd'
     check "Puente del motor: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-proxy.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
@@ -139,6 +145,9 @@ check() {
     check "soia-ia: la IA está encendida por defecto" 'soia-ia estado | grep -q encendida'
     check "soia-ia: todas las unidades respetan el apagado" 'for u in system/soia-ia.target system/soia-ia-llama.socket system/soia-ia-llama.service system/soia-modelos.service system/soia-instalador.socket system/soia-instalador.service user/soia-agente.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/$u" || exit 1; done'
     check "soia-ia: cambiarlo pide contraseña de administrador (polkit)" 'grep -q "<allow_active>auth_admin_keep</allow_active>" /usr/share/polkit-1/actions/org.soia.ia.policy'
+    check "Voz bajo demanda: sin activarla no se descarga (marca de soia-ia voz activar)" 'f=/usr/libexec/soia/soia-modelos; grep -q "VOZ_MARCA=/var/lib/soia/voz-activada" "$f" && grep -q "VOZ_MARCA=/var/lib/soia/voz-activada" /usr/libexec/soia/soia-voz && test -x /usr/libexec/soia/soia-voz && [ ! -e /var/lib/soia/voz-activada ]'
+    check "Voz bajo demanda: la app sabe qué ocupa (soia-ia voz estado)" 'soia-ia voz estado | jq -e "(.activada == false) and (.voz | has(\"tamano_mib\")) and (.escucha | has(\"atribucion\"))"'
+    check "Voz bajo demanda: acción de polkit propia y regla solo para administradores" 'grep -q "exec.path\">/usr/libexec/soia/soia-voz<" /usr/share/polkit-1/actions/org.soia.ia.policy && grep -q "org.soia.ia.voz" /usr/share/polkit-1/rules.d/50-soia-voz.rules && grep -q "isInGroup(\"wheel\")" /usr/share/polkit-1/rules.d/50-soia-voz.rules'
 
     echo "== Asistente (app de chat)"
     check "Asistente instalado y su interfaz carga" 'QT_QPA_PLATFORM=offscreen soia-asistente --comprobar'

@@ -1,0 +1,13 @@
+// Voz bajo demanda (decisión 51).
+// Un administrador (grupo wheel) en la sesión activa del equipo activa o quita la voz sin
+// volver a escribir la contraseña, como con el instalador de aplicaciones: ya ha pulsado
+// «Activar la voz» en el Asistente tras ver cuánto ocupa. El resto, contraseña de
+// administrador. Encender o apagar la IA entera (org.soia.ia.interruptor) la sigue pidiendo.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.soia.ia.voz" &&
+        subject.active == true && subject.local == true &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});
