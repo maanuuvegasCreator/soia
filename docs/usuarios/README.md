@@ -22,6 +22,7 @@ deshacer, y nada de lo que le escribes sale de tu ordenador.
 | [El asistente](asistente.md) | Preguntarle cosas, aprobar o rechazar cambios, deshacer, el historial y lo que recuerda. |
 | [Tu sistema día a día](sistema.md) | Aplicaciones, actualizaciones, volver a la versión anterior, apagar la IA y tu privacidad. |
 | [Problemas frecuentes](problemas.md) | Qué hacer cuando algo no va como esperas. |
+| [Prueba la beta](beta.md) | Qué te pedimos, cómo contarnos cómo te ha ido y qué no recogemos. |
 
 ## Lo esencial
 
