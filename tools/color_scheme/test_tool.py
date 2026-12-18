@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
 from types import ModuleType
 
@@ -22,6 +23,8 @@ def _load() -> ModuleType:
 def _module(monkeypatch: pytest.MonkeyPatch, config: Path) -> tuple[ModuleType, list[list[str]]]:
     module = _load()
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
+    # Sin esto leería el /etc/xdg del equipo donde corren las pruebas.
+    monkeypatch.setenv("XDG_CONFIG_DIRS", str(config / "xdg-vacio"))
     calls: list[list[str]] = []
 
     def fake_run(command: list[str], **kwargs: object) -> None:
@@ -69,6 +72,25 @@ def test_schemes_exist_in_the_image() -> None:
         assert f"ColorScheme={name}\n" in scheme.read_text("utf-8")
     kdeglobals = (system_files / "etc/xdg/kdeglobals").read_text("utf-8")
     assert f"ColorScheme={module.DEFAULT_SCHEME}\n" in kdeglobals
+
+
+def test_global_theme_scheme_in_kdedefaults_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Elegido el tema global «S.O.I.A. oscuro», Plasma guarda el esquema en
+    ~/.config/kdedefaults (delante de /etc/xdg), no en ~/.config/kdeglobals."""
+    module, calls = _module(monkeypatch, tmp_path)
+    system, defaults = tmp_path / "etc-xdg", tmp_path / "kdedefaults"
+    for folder, scheme in ((system, "SOIAClaro"), (defaults, "SOIAOscuro")):
+        folder.mkdir()
+        (folder / "kdeglobals").write_text(f"[General]\nColorScheme={scheme}\n", "utf-8")
+    monkeypatch.setenv("XDG_CONFIG_DIRS", os.pathsep.join((str(defaults), str(system))))
+    assert module.current_scheme() == "SOIAOscuro"
+
+    plan = module.plan({"modo": "claro"})
+    assert plan.undo_data == {"esquema": "SOIAOscuro"}
+    assert module.apply({"modo": "claro"}, plan).result["esquema"] == "SOIAClaro"
+    assert calls == [[module.APPLY, "SOIAClaro"]]
 
 
 def test_strange_names_are_never_passed_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

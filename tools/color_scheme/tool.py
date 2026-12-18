@@ -29,14 +29,28 @@ def kdeglobals() -> Path:
     return Path(config) / "kdeglobals"
 
 
+def kdeglobals_chain() -> list[Path]:
+    """Los kdeglobals que lee KDE, del que menos manda al que más.
+
+    Primero los de XDG_CONFIG_DIRS (en orden inverso: el primero de la lista manda) y al final
+    el de la persona. Plasma pone delante ~/.config/kdedefaults, donde guarda el esquema del
+    tema global elegido en Preferencias del sistema (p. ej. «S.O.I.A. oscuro»): sin leerlo, la
+    herramienta creería que sigue el esquema claro de /etc/xdg.
+    """
+    dirs = (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(os.pathsep)
+    return [Path(d) / "kdeglobals" for d in reversed(dirs) if d] + [kdeglobals()]
+
+
 def current_scheme() -> str:
-    parser = configparser.ConfigParser(interpolation=None, strict=False)
-    parser.optionxform = str  # type: ignore[assignment,method-assign]
-    try:
-        parser.read(kdeglobals(), encoding="utf-8")
-    except (configparser.Error, UnicodeDecodeError):
-        return DEFAULT_SCHEME
-    name = parser.get("General", "ColorScheme", fallback=DEFAULT_SCHEME).strip()
+    name = DEFAULT_SCHEME
+    for path in kdeglobals_chain():
+        parser = configparser.ConfigParser(interpolation=None, strict=False)
+        parser.optionxform = str  # type: ignore[assignment,method-assign]
+        try:
+            parser.read(path, encoding="utf-8")
+        except (configparser.Error, UnicodeDecodeError):
+            continue
+        name = parser.get("General", "ColorScheme", fallback=name).strip()
     return name if SCHEME_NAME.match(name) else DEFAULT_SCHEME
 
 
