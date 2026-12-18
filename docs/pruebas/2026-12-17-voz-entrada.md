@@ -92,6 +92,29 @@ micrófono con `pw-link`, con 1,5 s de silencio antes de cada frase.
 | Sin decir nada | se rinde a los **8,0 s** con «No he oído nada.» (código de salida 2) |
 | ¿Quedan archivos de audio en el disco? | ninguno |
 
+### Micrófono de verdad (18/12/2026)
+
+Unos cascos inalámbricos (Corsair HS80, 48 kHz, el micrófono predeterminado de Windows), pasados
+a la VM por VirtualBox (`--audio-in on`, controlador ICH AC97). Ramirazo, con su sesión de KDE
+iniciada, habló a la escucha en vivo; PipeWire ve el micrófono como «Audio Interno Estéreo
+analógico».
+
+| Comprobación | Resultado |
+|---|---|
+| Nivel del ruido de fondo (RMS, de 32 767) | mediana **7**: los cascos dejan el sonido casi en silencio cuando no se habla |
+| Nivel de la voz | **700-2500**, muy por encima del mínimo del detector (200) |
+| `soia-escuchar` seguido durante 4 min | transcribe lo que se dice; cuando no se habla se rinde a los 8 s, como debe |
+| Frases leídas casi seguidas | con pausas de menos de 0,9 s las junta en una sola grabación, y lo que se dice mientras arranca la siguiente se pierde. En el uso real, cada pulsación es una orden |
+| Fallos en la primera ronda | «Pon el modo oscuro» → «Por el modo juro»; «me queda» → «es meter»; «prefiero» → «prefiere» |
+| Segunda ronda, grabada en un archivo temporal (con permiso, borrado después) y troceada por silencios | el básico y el alto entienden **lo mismo** en los siete trozos; solo «GIMP» sale como «Jin» (básico) o «Jim» (alto) |
+| Calidad de esa grabación, escuchada por Ramirazo | suena normal |
+
+**VirtualBox pierde audio del micrófono:** con el reloj de la VM, a pw-record le llegan 4,52 s de
+audio en 5 s y 41,49 s en 45 s; es decir, entrega el 92 % del tiempo real, siempre (no es el
+arranque). Los cascos y la VM van a 48 kHz, así que no es un cambio de frecuencia. Puede explicar
+los fallos de la primera ronda, aunque la grabación de la segunda suena normal; en un equipo de
+verdad no debería pasar. Queda por probar en hardware real.
+
 ### Nivel alto en CPU (solo para medir)
 
 Cohere Transcribe 2 (2B) por el mismo servicio: 6,2 s la primera vez, 0,36 s por orden corta
@@ -146,7 +169,10 @@ ella sola. Pasan las 251 pruebas de `core/` en la VM (Python 3.15.2).
 
 ## 5. Pendiente
 
-- Probar con un micrófono de verdad (VirtualBox con `--audio-in on`) y con ruido de fondo.
+- Probar en un equipo de verdad (sin VirtualBox, que pierde el 8 % del audio del micrófono) y
+  con ruido de fondo.
+- Nombres de programas («GIMP» sale como «Jin» o «Jim»): ver si el agente los reconoce igual al
+  buscar la aplicación.
 - Medir el nivel alto **con GPU** (Vulkan) para ajustar `memoria_mib`.
 - Publicar los modelos de la escucha como artefactos firmados (decisión 35), junto con los de
   la voz, y el descargador (hoy se colocan a mano).
