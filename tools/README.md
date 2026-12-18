@@ -40,7 +40,8 @@ obligatorio = false
 `opciones`). **Una herramienta que repite otra** (`create_routine`) usa dos tipos más: `herramienta`,
 el nombre de una herramienta que se puede repetir, y `argumentos` con `de = "herramienta"`, un objeto
 con los argumentos de esa herramienta y *su* esquema. El modelo no puede dejarse nada: la gramática
-tiene una alternativa por cada combinación, con todo lo que esa combinación necesita (decisión 54).
+tiene una alternativa por cada combinación, con todo lo que esa combinación necesita. Si escribe el nombre
+de otra herramienta, va sin argumentos y `plan()` tiene que rechazarla (decisión 54).
 
 ### `tool.py`
 

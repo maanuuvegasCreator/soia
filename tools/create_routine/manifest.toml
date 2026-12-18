@@ -25,7 +25,7 @@ max_longitud = 5
 
 [argumentos.herramienta]
 tipo = "herramienta"
-descripcion = "La herramienta que se repite."
+descripcion = "La herramienta que se repite. Si ninguna hace justo lo que pide, pon el nombre de la que haría falta, p. ej. print_file."
 obligatorio = true
 
 [argumentos.argumentos]

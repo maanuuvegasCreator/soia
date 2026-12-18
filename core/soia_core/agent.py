@@ -234,7 +234,8 @@ class Agent:
                             "role": "user",
                             "content": f"{call.tool.name} no acepta esos argumentos: {exc}. "
                             "Todavía no se ha hecho nada: no digas que está hecho. Corrige la "
-                            "llamada o explica con texto qué falta.",
+                            "llamada o explica con texto qué falta. Si ninguna herramienta hace "
+                            "lo que pide, dile que no puedes en vez de usar una parecida.",
                         },
                     ]
                     continue

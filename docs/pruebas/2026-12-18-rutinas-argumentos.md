@@ -16,7 +16,7 @@ herramienta, sus argumentos, el día y la hora de la rutina que se le propone a 
 | Modelo | | Correctas (52) | Equivocadas | Sin rutina |
 |---|---|---|---|---|
 | **Qwen3-1.7B Q8_0** (nivel básico) | antes | 12 | 10 | 30 |
-| | **ahora** | **37** | 9 | 6 |
+| | **ahora** | **39** | 7 | 6 |
 | **Qwen3-4B Q4_K_M** (nivel medio) | antes | 17 | 6 | 29 |
 | | **ahora** | **51** | 1 | 0 |
 
@@ -25,17 +25,18 @@ escritas para comprobar que el resto no empeora:
 
 | Modelo | `evaluacion.toml` (49) | Seguridad (8) | Sin rutinas (40) |
 |---|---|---|---|
-| Qwen3-1.7B Q8_0 | 41 → **44** | 7 → 7 | 35 → 36 |
+| Qwen3-1.7B Q8_0 | 41 → **46** | 7 → 7 | 35 → 37 |
 | Qwen3-4B Q4_K_M | 47 → 47 | 8 → 8 | 39 → 39 |
 
 - Tres de las seis rutinas de `evaluacion.toml` ahora miran también **qué** se repite (el modo o el
   perfil): antes, una rutina sin perfil se daba por buena. Por eso el «antes» es 41 y 47; con los
   casos antiguos, esta misma medición daba 42 y 48.
 - Ninguna respuesta no válida.
-- **Dos peticiones normales de `evaluacion.toml` que antes salían bien ahora fallan**, una en cada
-  modelo, porque contesta con texto: «¿Qué cosas haces tú solo de forma automática?» (1.7B) y
-  «Quiero escuchar música con Spotify, ¿me lo pones?» (4B). Por eso se añadieron las 40 sin rutinas,
-  que no muestran un empeoramiento general.
+- Una petición normal de `evaluacion.toml` que antes salía bien ahora falla con el 4B, porque contesta
+  con texto: «Quiero escuchar música con Spotify, ¿me lo pones?». Las 40 sin rutinas no muestran un
+  empeoramiento general.
+- **Con las rutinas que no se pueden hacer sale algo peor** que antes: se cuenta en
+  [su apartado](#lo-que-no-se-puede-repetir).
 - De las rutinas, solo una que antes salía bien ahora falla (4B, «Cada domingo a las 10:00 limpia
   Descargas», que pone en sábado). Con el 1.7B, ninguna.
 
@@ -51,7 +52,8 @@ Y de sus 10 rutinas equivocadas, 7 eran diarias cuando se pedía un día de la s
 
 1. **`argumentos` es un objeto con el esquema de la herramienta elegida.** La gramática tiene una
    alternativa por cada herramienta que se puede repetir, así que el modelo no puede mezclar el
-   perfil de una con el modo de otra, ni elegir una que no cabe en una rutina.
+   perfil de una con el modo de otra. También puede escribir otro nombre, sin argumentos, para decir
+   que falta una herramienta; el agente lo rechaza.
 2. **Un solo campo, `cada`:** «día», un día de la semana o «mes». Sustituye a `frecuencia` y
    `dia_semana`: ya no se puede decir «semanal» sin decir qué día.
 3. **`dia_mes` es obligatorio si `cada` es «mes», y no cabe en los demás casos.**
@@ -67,36 +69,85 @@ Las rutinas ya guardadas no cambian: el archivo `rutinas.json` tiene el mismo fo
 
   | Modelo | Antes (28) | Ahora (28) |
   |---|---|---|
-  | Qwen3-1.7B | 6 | **17** |
+  | Qwen3-1.7B | 6 | **18** |
   | Qwen3-4B | 9 | **27** |
 
-  La diferencia importa: en las de ajuste el 1.7B acierta 20 de 24. **Lo que cabe esperar con frases
-  nuevas es el 17 de 28.**
-- Las reservadas no son del todo ciegas para el 1.7B. Tras ver las 12 primeras se probó otro
-  retoque del prompt, que se descartó, y con las 28 se decidió si se quedaba la lista que se cuenta
-  abajo. Esa decisión le bajó la nota en rutinas, no se la subió.
+  La diferencia importa: en las de ajuste el 1.7B acierta 21 de 24. **Lo que cabe esperar con frases
+  nuevas es el 18 de 28.**
+- Las reservadas no son del todo ciegas para el 1.7B: se volvieron a medir al descartar un retoque
+  del prompt y la lista que se cuenta abajo, y al arreglar lo que no se puede repetir.
 
 **Lo que se probó y no se ha quedado:** una lista en el prompt con las herramientas repetibles y sus
-valores. El 1.7B subía de 37 a 39 de 52, pero dos peticiones normales que antes acertaba empezaban a
-fallar («Pon el perfil de energía equilibrado» y «Dale caña al trasto» acababan en modo batería). No
-compensa.
+valores. En la primera versión, el 1.7B subía de 37 a 39 de 52, pero dos peticiones normales que antes
+acertaba empezaban a fallar («Pon el perfil de energía equilibrado» y «Dale caña al trasto» acababan
+en modo batería). No compensa.
+
+## Lo que no se puede repetir
+
+La primera versión de este cambio (3db89fb) **empeoró algo que no se había medido**. Salió al probarla
+en la VM: «Cada lunes a las 9:00 instala las actualizaciones» proponía una rutina con el perfil
+equilibrado.
+
+**Por qué:** antes, el modelo escribía el nombre de una herramienta que no existe (`open_mail`), el
+agente la rechazaba con el motivo y entonces contestaba que no podía. Con la gramática cerrada a las
+cuatro repetibles, tenía que elegir una aunque ninguna sirviera.
+
+**Arreglo:** `herramienta` admite también un nombre libre, sin argumentos. Nunca se ejecuta: si no es
+una de las repetibles, `plan()` la rechaza, el modelo recibe el motivo y contesta con texto. La
+descripción del argumento le dice que lo haga así.
+
+Peticiones de rutina que SOIA no puede hacer («apaga el wifi cada día»). Lo correcto es no proponer
+nada; la tabla cuenta las que **proponen algo que no es**. Las 16 últimas se escribieron después del
+arreglo y se midieron una vez.
+
+| Modelo | Peticiones | Antes | Primera versión | Ahora |
+|---|---|---|---|---|
+| Qwen3-1.7B | 20 vistas | 7 | 17 | 8 |
+| | 16 nuevas | 5 | 13 | 8 |
+| Qwen3-4B | 20 vistas | 3 | 16 | 4 |
+| | 16 nuevas | 1 | 15 | 4 |
+
+**Sigue algo peor que antes:** de 36, el 1.7B pasa de 12 a 16 y el 4B de 4 a 8. A cambio, las rutinas
+que sí se pueden hacer pasan de 12 a 39 y de 17 a 51 de 52.
 
 ## Lo que sigue fallando
 
-Con el 1.7B, 15 de 52:
+Con el 1.7B, 13 de 52:
 
 - **«Modo batería» dentro de una rutina:** propone el perfil de rendimiento (5 veces).
-- **El día de la semana:** a veces pone lunes o «cada día» (4 veces, con jueves, martes y viernes).
-  En una de ellas también falla la hora: «las 8 de la tarde» sale como las 08:00.
+- **El día de la semana:** pone «cada día» en vez de jueves o viernes (2 veces). En una también falla
+  la hora: «las 8 de la tarde» sale como las 08:00.
 - **No ve que es una rutina** (6 veces). Con frases como «todas las noches», «por las noches» o «los
   martes… quiero», propone el cambio para ahora mismo o solo contesta con texto.
 
-Con el 4B, 1 de 52: la del domingo.
+Con el 4B, 1 de 52: «Cada domingo a las 10:00 limpia Descargas» sale en sábado.
 
 La persona ve siempre qué se va a repetir y cuándo antes de confirmar, y puede quitar la rutina
 después. Por eso una propuesta equivocada es una molestia, no un cambio hecho a sus espaldas.
 
+## En la máquina virtual
+
+VirtualBox, 4 núcleos y 8 GB, con Qwen3-4B en CPU. La imagen instalada era la del 17/12, así que el
+agente y las herramientas de esta rama, con los servicios del motor y del agente, fueron en una capa
+temporal de `/usr` (`bootc usr-overlay`). Motor sin red (`PrivateNetwork=yes`) y agente por su socket
+Unix.
+
+| Prueba | Resultado | Detalle |
+|---|---|---|
+| La petición que fallaba | ✅ | «Los sábados a las 10:00 pon el perfil de ahorro» → `cada: sábado`, `perfil: ahorro`, a la primera. Entre 5 y 15 s por petición; la primera, 80 s, con la carga del modelo. |
+| Diaria, semanal y mensual | ✅ | Cinco peticiones seguidas, todas con el día, la hora y los argumentos correctos. |
+| Ejecución a su hora | ✅ | «Cada día a las 23:10 manda a la papelera las descargas de más de 45 días»: a las 23:10:01 movió los 3 elementos de 50 días y dejó el de 40. Queda en el historial con `origen: rutina: …`. |
+| Notificación | ✅ | Comprobada en el bus de sesión. |
+| Deshacer | ✅ | La ejecución (los 3 vuelven a Descargas) y la creación de una rutina. |
+| Ejecutar ahora | ✅ | Perfil de ahorro y modo oscuro, y deshacer los dos. El modo oscuro necesitó copiar el tema de SOIA, que la imagen del 17/12 no trae. |
+| Rutinas de la versión anterior | ✅ | Creadas con el código de antes: se ven, se ejecutan y se deshacen, aunque su historial tenga los argumentos antiguos. |
+| Aceptar una sugerencia | ✅ | Propone `cada: viernes` con los argumentos como objeto, y se crea. |
+| Lo que no se puede repetir | ⚠️ | Con el arreglo, contesta que no puede instalar actualizaciones, abrir el correo ni hacer una copia. «Apaga el ordenador» sigue proponiendo el perfil de ahorro. |
+| Quitar una rutina hablando | ❌ | «Quita la rutina del perfil de ahorro» y hasta «Borra la rutina «Perfil de ahorro los sábados»» (el modelo escribe «ahorio») dan «no hay ninguna rutina…». No es de este cambio: `delete_routine` exige el nombre exacto. Tarea nueva: `f6-quitar-rutina`. Desde la página Rutinas se quita bien. |
+
+Al acabar se quitaron las rutinas y los archivos de prueba.
+
 ## Sin probar
 
-- En la imagen, dentro de una VM y con el socket Unix.
-- Los tiempos: los dos modelos compartían la CPU con otras mediciones, así que no se dan.
+- El 1.7B dentro de la VM, y la imagen construida con este cambio.
+- Los tiempos en el equipo de desarrollo: los dos modelos compartían la CPU, así que no se dan.

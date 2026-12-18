@@ -21,6 +21,7 @@ from soia_core.daemon import answer, ask, serve
 from soia_core.llm import LlamaClient, LlmError
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
+REPO_TOOLS = Path(__file__).resolve().parents[2] / "tools"
 unix_only = pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or os.name == "nt", reason="AF_UNIX")
 
 
@@ -119,6 +120,26 @@ def test_text_after_a_rejection_keeps_the_error(tmp_path: Path) -> None:
     assert "no digas que está hecho" in model.calls[1][-1]["content"]
 
 
+@pytest.mark.parametrize("name", ["power_off", "install_app", "create_routine"])
+def test_routine_of_something_that_cannot_be_repeated_is_never_proposed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """El modelo puede nombrar lo que le falta: recibe el motivo y contesta que no puede."""
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    routine = call(
+        "create_routine", cada="día", hora="23:30", herramienta=name, argumentos={}, nombre="Apagar"
+    )
+    model = FakeModel(routine, call("responder", texto="No puedo apagar el equipo."))
+    reply = Agent(load_catalog(REPO_TOOLS), model).handle("Apaga el ordenador cada noche")
+    assert reply.pending is None and reply.text == "No puedo apagar el equipo."
+    assert reply.error is not None and f"«{name}»" in reply.error
+    assert "dile que no puedes en vez de usar una parecida" in model.calls[1][-1]["content"]
+
+    gives_up = Agent(load_catalog(REPO_TOOLS), FakeModel(*[routine] * (MAX_INVALID + 1)))
+    assert gives_up.handle("Apaga el ordenador cada noche").pending is None
+    assert not list(tmp_path.rglob("rutinas.json"))
+
+
 def test_invalid_answers_are_retried_and_never_executed() -> None:
     a, model = agent("rm -rf /", call("shell", cmd="ls"), call("responder", texto="Vale."))
     reply = a.handle("borra todo")
@@ -210,7 +231,7 @@ def test_daemon_end_to_end(fake_llama: Path, tmp_path: Path) -> None:
 
 
 def test_prompt_says_when_an_argument_is_needed() -> None:
-    catalog = load_catalog(Path(__file__).resolve().parents[2] / "tools")
+    catalog = load_catalog(REPO_TOOLS)
     [line] = [x for x in tools_description(catalog).splitlines() if "- create_routine:" in x]
     assert "cada (texto, obligatorio)" in line and "argumentos (objeto, obligatorio)" in line
     assert "dia_mes (entero, obligatorio si cada es mes)" in line

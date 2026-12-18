@@ -198,12 +198,18 @@ def _routine_options() -> list[dict[str, Any]]:
 
 
 def test_routine_schema_has_the_arguments_of_the_repeated_tool() -> None:
-    """Cada herramienta repetible va con SU esquema, y nada más se puede repetir."""
+    """Cada herramienta repetible va con SU esquema. Otro nombre cabe, pero sin argumentos: es
+    como el modelo dice que falta una herramienta, y `plan()` lo rechaza."""
     catalog = load_catalog(REPO_TOOLS)
     seen = set()
     for option in _routine_options():
         properties = option["properties"]
-        name = properties["herramienta"]["const"]
+        name = properties["herramienta"].get("const")
+        if name is None:
+            assert properties["herramienta"] == {"type": "string", "maxLength": 48}
+            assert properties["argumentos"]["properties"] == {}
+            assert properties["argumentos"]["additionalProperties"] is False
+            continue
         tool = catalog.get(name)
         assert tool is not None
         assert properties["argumentos"] == json_schema_for(tool.manifest)
@@ -224,7 +230,7 @@ def test_routine_schema_requires_the_day_of_the_month_only_every_month() -> None
         values = properties["cada"].get("enum") or [properties["cada"]["const"]]
         assert ("dia_mes" in properties) == (values == ["mes"])
         assert set(option["required"]) == set(properties)  # nada se puede omitir
-        allowed.setdefault(properties["herramienta"]["const"], set()).update(values)
+        allowed.setdefault(properties["herramienta"].get("const"), set()).update(values)
     # Cada herramienta se puede repetir con todas las opciones: no se pierde ninguna.
     assert all(values == set(every.options) for values in allowed.values())
 
@@ -251,9 +257,6 @@ def test_parse_call_checks_the_repeated_tool() -> None:
         ({"argumentos": {"modo": "oscuro"}}, "desconocido «modo»"),
         ({"argumentos": '{"perfil": "ahorro"}'}, "debe ser un objeto"),
         ({"argumentos": None}, "falta el argumento obligatorio «argumentos»"),
-        ({"herramienta": "install_app"}, "no es una herramienta que se pueda repetir"),
-        ({"herramienta": "create_routine"}, "no es una herramienta que se pueda repetir"),
-        ({"herramienta": "rm_rf"}, "no es una herramienta que se pueda repetir"),
         ({"cada": "mes"}, "falta el argumento obligatorio «dia_mes»"),
         ({"cada": "mes", "dia_mes": 31}, "como máximo 28"),
         ({"dia_mes": 3}, "solo va con cada = «mes»"),

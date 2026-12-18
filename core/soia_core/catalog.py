@@ -33,6 +33,13 @@ from .tool import Tool, ToolError, load_tool_module
 RESPOND = "responder"  # respuesta de texto: no ejecuta nada
 CALL_KEYS = {"herramienta", "argumentos"}
 MAX_RESPONSE = 20_000  # caracteres: una respuesta más larga se rechaza sin leerla
+MAX_NAME = 48  # caracteres del nombre de una herramienta (como NAME_PATTERN del manifiesto)
+NO_ARGUMENTS: dict[str, object] = {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": False,
+}
 # Herramientas que no tienen sentido (o no deben) repetirse solas.
 NOT_REPEATABLE = frozenset(
     {"create_routine", "delete_routine", "remember_preference", "remember_expression"}
@@ -148,20 +155,24 @@ def argument_schemas(manifest: Manifest, catalog: Catalog) -> list[dict[str, obj
     argumentos son los de la herramienta elegida». Por eso hay una alternativa por cada
     herramienta que se puede repetir y por cada valor del que depende otro argumento: en cada
     una, lo que hace falta es obligatorio y nada más cabe.
+
+    Y otra con un nombre libre y sin argumentos, que nunca se ejecuta: si no es una de esas
+    herramientas, la rechaza `plan()`. Sin ella, el modelo tenía que elegir una de las que hay
+    aunque ninguna sirviera («apaga el ordenador cada noche» → modo batería); así dice la que le
+    falta, recibe el motivo y contesta que no puede.
     """
     choices: list[list[dict[str, object]]] = []
     conditions = {a.only_if for a in manifest.arguments if a.only_if is not None}
     for spec in manifest.arguments:
         if spec.type is ArgType.TOOL:
             nested = [a.name for a in manifest.arguments if a.of == spec.name]
-            choices.append(
-                [
-                    {spec.name: {"const": t.name}}
-                    | {name: json_schema_for(t.manifest) for name in nested}
-                    for t in catalog.tools
-                    if repeatable(t)
-                ]
-            )
+            tools: list[dict[str, object]] = []
+            for tool in filter(repeatable, catalog.tools):
+                own = json_schema_for(tool.manifest)
+                tools.append({spec.name: {"const": tool.name}, **dict.fromkeys(nested, own)})
+            free_name = {"type": "string", "maxLength": MAX_NAME}
+            tools.append({spec.name: free_name, **dict.fromkeys(nested, NO_ARGUMENTS)})
+            choices.append(tools)
         elif values := [o for o in spec.options if (spec.name, o) in conditions]:
             schemas: list[dict[str, object]] = [{spec.name: {"const": v}} for v in values]
             rest = [o for o in spec.options if o not in values]  # de estos no depende nada
@@ -215,9 +226,9 @@ def call_errors(tool: Tool, arguments: Mapping[str, object], catalog: Catalog) -
             continue  # lo que falta o no es un objeto ya está entre los errores
         name = arguments.get(spec.of)
         inner = catalog.get(name) if isinstance(name, str) else None
-        if inner is None or not repeatable(inner):
-            errors.append(f"«{spec.of}»: «{name}» no es una herramienta que se pueda repetir.")
-        else:
+        # Si no existe o no se puede repetir, lo rechaza `plan()` (routines.check_call) con el
+        # motivo, que es lo que el modelo necesita para contestar que no puede.
+        if inner is not None and repeatable(inner):
             errors += [f"«{spec.name}»: {e}" for e in validate_arguments(inner.manifest, nested)]
     return errors
 
