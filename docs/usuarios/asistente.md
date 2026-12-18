@@ -33,6 +33,8 @@ si tarda demasiado, puedes pulsar **Cancelar**.
 | Jugar sin interrupciones | «Voy a jugar», «Necesito que dure la batería» | Sí, si lo apruebas |
 | Instalar un programa | «Instala GIMP», «Instálame Telegram» | Sí, si lo apruebas |
 | Que recuerde algo | «Recuerda que prefiero respuestas cortas» | Sí, si lo apruebas |
+| Limpiar Descargas | «Limpia Descargas de lo que tenga más de un mes» | Sí, si lo apruebas (va a la papelera) |
+| Que lo haga solo cada cierto tiempo | «Cada viernes a las 18:00, limpia Descargas» | Sí, si lo apruebas |
 
 Para responder sobre tu equipo, el asistente **consulta antes** (debajo de la respuesta
 verás «Ha consultado: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
@@ -72,6 +74,35 @@ permiso y lo tendrá en cuenta en las siguientes preguntas. En **Lo que recuerdo
 lo que sabe de ti y puedes **olvidarlo**. Nunca sale de tu equipo.
 
 **Nueva conversación** empieza de cero (lo que recuerda se mantiene).
+
+## Rutinas: que lo haga solo
+
+Si le pides algo que se repite («cada viernes a las 18:00, limpia Descargas»), te pedirá
+permiso **una vez**. Después lo hará solo a esa hora y te avisará con una notificación.
+Cada vez queda en el **Historial** y se puede **Deshacer**. Si el ordenador estaba apagado
+a esa hora, lo hace una sola vez al encenderlo.
+
+En **Rutinas** (arriba) ves las que tienes, cuándo toca la siguiente y puedes **Quitar**
+cualquiera.
+
+<p align="center"><img src="../pruebas/capturas/2026-12-18-rutinas-pagina.png" alt="Página Rutinas con la rutina Limpiar Descargas y el botón Quitar" width="560"></p>
+
+Solo pueden ser rutinas los cambios de tu usuario que se pueden deshacer y no usan
+internet: instalar programas, por ejemplo, no.
+
+## Sugerencias
+
+Si haces lo mismo a menudo (por ejemplo, limpias Descargas los viernes), al abrir el
+asistente verás una sugerencia: «Los viernes sueles pedirme «Limpiar Descargas». ¿Lo hago
+yo solo…?».
+
+- **Crear rutina** te enseña la rutina para que la apruebes. Hasta que pulses **Hacerlo**
+  no se crea nada.
+- **No, gracias** la quita y no te la vuelve a sugerir.
+
+El asistente lo saca de tu **Historial**, en tu ordenador. Para que deje de sugerir cosas,
+desmarca **Sugerencias según mi uso** en el menú (⋮). Para que olvide lo que ha visto,
+borra el historial.
 
 ## Apagar y encender la IA
 
