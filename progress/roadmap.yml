@@ -156,7 +156,7 @@ fases:
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
       - {id: f7-readme-comercial, titulo: "README principal con demo animada del asistente, recorrido y capturas reales", estado: hecho, fecha: 2026-12-17, responsable: Manu}
-      - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: en_curso, nota: "Web en la raíz de GitHub Pages; la página de progreso pasa a /progreso/. Falta publicarla (promoción a produccion).", responsable: Manu, suplente: Alejandro}
+      - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: hecho, fecha: 2026-12-18, pr: 74, nota: "Publicada en la raíz de GitHub Pages con la promoción #78; la página de progreso, en /progreso/.", responsable: Manu, suplente: Alejandro}
       - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: hecho, fecha: 2026-12-18, responsable: Manu, suplente: Alejandro}
-      - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente, responsable: Manu, suplente: Jorge}
+      - {id: f7-comunidad, titulo: "Canal de comunidad", estado: en_curso, nota: "GitHub Discussions, normas (CODE_OF_CONDUCT.md), SECURITY.md y plantillas de issues; enlazado desde la web. Falta publicarlo (promoción).", responsable: Manu, suplente: Jorge}
       - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-prueba-sin-internet, f3-caso-lento, f4-plan-apply-undo]}
