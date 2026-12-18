@@ -1,6 +1,6 @@
 // Rutinas (f6-automatizaciones): lo que el asistente hace solo cada día, semana o mes. Se
-// crean pidiéndoselo al asistente (con confirmación); aquí se ven y se quitan. Lo que ya
-// hicieron está en el Historial, con «Deshacer».
+// crean pidiéndoselo al asistente (con confirmación); aquí se ven, se ejecutan ya, se pausan
+// y se quitan (f6-rutinas-mejoras). Lo que ya hicieron está en el Historial, con «Deshacer».
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -12,6 +12,7 @@ Kirigami.ScrollablePage {
 
     property var rutinas: []
     property string aviso: ""
+    property bool avisoError: false
 
     title: i18n("Rutinas")
 
@@ -21,18 +22,41 @@ Kirigami.ScrollablePage {
         id: client
 
         onReplied: reply => {
-            page.aviso = reply.error ? reply.respuesta : "";
-            if (reply.rutinas !== undefined)
+            if (reply.rutinas !== undefined) {
                 page.rutinas = reply.rutinas;
-            else if (!reply.error)
-                client.requestRoutines(); // tras quitar una, se vuelve a leer
+                return;
+            }
+            page.aviso = reply.respuesta || "";
+            page.avisoError = !!reply.error;
+            if (reply.hecho && reply.hecho.se_puede_deshacer)
+                page.aviso += " " + i18n("Lo puedes deshacer en el Historial.");
+            if (!reply.error)
+                client.requestRoutines(); // tras quitar, pausar o ejecutar, se vuelve a leer
         }
-        onFailed: message => page.aviso = message
+        onFailed: message => {
+            page.aviso = message;
+            page.avisoError = true;
+        }
+    }
+
+    // Mientras la página está abierta, se relee cada minuto: «Próxima vez» cambia sola
+    // cuando una rutina se ejecuta.
+    Timer {
+        interval: 60000
+        repeat: true
+        running: page.visible
+        onTriggered: {
+            if (client.busy)
+                return;
+            if (!page.avisoError)
+                page.aviso = ""; // el aviso de éxito ya no hace falta y puede estar desfasado
+            client.requestRoutines();
+        }
     }
 
     header: Kirigami.InlineMessage {
         visible: page.aviso.length > 0
-        type: Kirigami.MessageType.Error
+        type: page.avisoError ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
         text: page.aviso
     }
 
@@ -47,8 +71,8 @@ Kirigami.ScrollablePage {
             required property var modelData
 
             width: ListView.view.width
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.largeSpacing
+            contentItem: ColumnLayout {
+                spacing: Kirigami.Units.smallSpacing
 
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -63,19 +87,40 @@ Kirigami.ScrollablePage {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: i18n("%1. Próxima vez: %2", fila.modelData.cuando, Qt.formatDateTime(new Date(fila.modelData.proxima), Qt.DefaultLocaleShortDate))
+                        text: fila.modelData.pausada ? i18n("%1. En pausa: no se hará hasta que la reactives.", fila.modelData.cuando) : i18n("%1. Próxima vez: %2", fila.modelData.cuando, Qt.formatDateTime(new Date(fila.modelData.proxima), Qt.DefaultLocaleShortDate))
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         opacity: 0.7
                     }
                 }
 
-                QQC2.Button {
-                    text: i18n("Quitar")
-                    icon.name: "edit-delete-remove"
-                    enabled: !client.busy
-                    Accessible.description: i18n("Quitar la rutina %1", fila.modelData.nombre)
-                    onClicked: client.removeRoutine(fila.modelData.id)
+                RowLayout {
+                    Layout.alignment: Qt.AlignRight
+                    spacing: Kirigami.Units.smallSpacing
+
+                    QQC2.Button {
+                        text: i18n("Ejecutar ahora")
+                        icon.name: "media-playback-start"
+                        enabled: !client.busy
+                        Accessible.description: i18n("Hacer ahora la rutina %1", fila.modelData.nombre)
+                        onClicked: client.runRoutine(fila.modelData.id)
+                    }
+
+                    QQC2.Button {
+                        text: fila.modelData.pausada ? i18n("Reactivar") : i18n("Pausar")
+                        icon.name: fila.modelData.pausada ? "media-playback-start" : "media-playback-pause"
+                        enabled: !client.busy
+                        Accessible.description: fila.modelData.pausada ? i18n("Reactivar la rutina %1", fila.modelData.nombre) : i18n("Pausar la rutina %1", fila.modelData.nombre)
+                        onClicked: fila.modelData.pausada ? client.resumeRoutine(fila.modelData.id) : client.pauseRoutine(fila.modelData.id)
+                    }
+
+                    QQC2.Button {
+                        text: i18n("Quitar")
+                        icon.name: "edit-delete-remove"
+                        enabled: !client.busy
+                        Accessible.description: i18n("Quitar la rutina %1", fila.modelData.nombre)
+                        onClicked: client.removeRoutine(fila.modelData.id)
+                    }
                 }
             }
         }
