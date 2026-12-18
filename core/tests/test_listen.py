@@ -105,6 +105,19 @@ def test_choose_listen(ram: float, vram: float, expected: str | None, tmp_path: 
     assert selection.on_gpu is (expected == "alto")
 
 
+def test_selection_has_what_the_downloader_and_the_app_need(tmp_path: Path) -> None:
+    data = choose(hw(4), CATALOG, CHAT_CATALOG, VOICE_CATALOG, tmp_path).to_dict()
+    basico = tiers()["basico"]
+    assert data["archivos"] == {
+        "modelo": {"sha256": basico.model.sha256, "tamano": basico.model.size},
+        "mmproj": {"sha256": basico.mmproj.sha256, "tamano": basico.mmproj.size},
+    }
+    assert data["tamano_mib"] == basico.size_mib > 0
+    assert data["licencia"] == "Apache-2.0" and "Cohere" in str(data["atribucion"])
+    nothing = choose(hw(2), CATALOG, CHAT_CATALOG, VOICE_CATALOG, tmp_path).to_dict()
+    assert nothing["archivos"] is None
+
+
 def test_voice_and_chat_reserve_vram() -> None:
     alto = tiers()["alto"]
     all_tiers = list(tiers().values())

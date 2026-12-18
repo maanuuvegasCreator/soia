@@ -10,16 +10,86 @@
 #   4. Lo activa con un cambio atómico de /var/lib/soia/modelos/actual.gguf, borra los
 #      modelos que ya no se usan y reinicia el motor (soia-ia-llama.service).
 # Si no cabe ningún modelo, no hace nada: la IA queda sin activar y el sistema sigue igual.
+#
+# Voz y escucha (decisión 51): SOLO si la persona las ha activado en el Asistente
+# («soia-ia voz activar» deja la marca /var/lib/soia/voz-activada). Mismo camino: el nivel lo
+# elige su selector (soia_core voz / escucha), se descarga <repo>:voz-<nivel> o
+# escucha-<nivel> con la firma verificada, se comprueba el SHA256 de sus dos archivos
+# (modelo.gguf y mmproj.gguf) y se activa con un cambio atómico del enlace «actual».
 set -euo pipefail
 
 REPO="$(cat /usr/share/soia/image-repo)"
 DIR=/var/lib/soia/modelos
 WORK=/var/lib/soia/descargas
+VOZ_MARCA=/var/lib/soia/voz-activada
+
+instalar_par() { # instalar_par voz|escucha
+    local clase="$1" dir="/var/lib/soia/$1" sel nivel msha psha sha blob
+    sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core "${clase}")"
+    nivel="$(jq -r '.nivel // empty' <<<"${sel}")"
+    if [[ -z "${nivel}" ]]; then
+        echo "No se instala ${clase}: $(jq -r '.motivo' <<<"${sel}")"
+        return 0
+    fi
+    msha="$(jq -r '.archivos.modelo.sha256' <<<"${sel}")"
+    psha="$(jq -r '.archivos.mmproj.sha256' <<<"${sel}")"
+    if [[ ! "${nivel}" =~ ^[a-z0-9_-]+$ || ! "${msha}" =~ ^[0-9a-f]{64}$ || ! "${psha}" =~ ^[0-9a-f]{64}$ ]]; then
+        echo "ERROR: el catálogo de ${clase} da un nivel o un SHA256 no válido." >&2
+        return 1
+    fi
+    install -d -m 0755 "${dir}"
+    if [[ ! -f "${dir}/${nivel}/modelo.gguf" || ! -f "${dir}/${nivel}/mmproj.gguf" ]]; then
+        echo "Descargando ${REPO}:${clase}-${nivel} (se verifica nuestra firma)…"
+        rm -rf "${WORK}"
+        install -d -m 0700 "${WORK}"
+        skopeo copy --retry-times 3 --remove-signatures \
+            "docker://${REPO}:${clase}-${nivel}" "oci:${WORK}/oci:${nivel}"
+        for sha in "${msha}" "${psha}"; do
+            blob="${WORK}/oci/blobs/sha256/${sha}"
+            if [[ ! -f "${blob}" ]]; then
+                echo "ERROR: el artefacto firmado no contiene el archivo esperado (sha256 ${sha})." >&2
+                rm -rf "${WORK}"
+                return 1
+            fi
+            echo "${sha}  ${blob}" | sha256sum -c --quiet -
+        done
+        rm -rf "${dir}/.${nivel}.tmp"
+        install -d -m 0755 "${dir}/.${nivel}.tmp"
+        install -m 0644 "${WORK}/oci/blobs/sha256/${msha}" "${dir}/.${nivel}.tmp/modelo.gguf"
+        install -m 0644 "${WORK}/oci/blobs/sha256/${psha}" "${dir}/.${nivel}.tmp/mmproj.gguf"
+        rm -rf "${dir:?}/${nivel}"
+        mv -T "${dir}/.${nivel}.tmp" "${dir}/${nivel}"
+        rm -rf "${WORK}"
+    fi
+    if [[ "$(readlink "${dir}/actual" 2>/dev/null || true)" != "${nivel}" ]]; then
+        ln -sfn "${nivel}" "${dir}/.actual.tmp"
+        mv -fT "${dir}/.actual.tmp" "${dir}/actual"
+        echo "${clase^} activa: ${nivel}"
+        # Si estaba cargado otro nivel, se para: la próxima petición carga el nuevo.
+        systemctl stop "soia-ia-${clase}-proxy.service" "soia-ia-${clase}.service" || true
+    fi
+    # Los demás niveles ya no se usan.
+    find "${dir}" -mindepth 1 -maxdepth 1 -type d ! -name "${nivel}" -print -exec rm -rf -- {} +
+    # Su socket solo escucha cuando hay modelo: se abre ahora, salvo con la IA apagada.
+    if systemctl is-active --quiet soia-ia.target; then
+        systemctl start "soia-ia-${clase}.socket"
+    fi
+}
+
+voz_y_escucha() {
+    if [[ ! -e "${VOZ_MARCA}" ]]; then
+        echo "Voz y escucha sin activar: no se descargan (se activan desde el Asistente)."
+        return 0
+    fi
+    instalar_par voz
+    instalar_par escucha
+}
 
 seleccion="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core modelo)"
 nivel="$(jq -r '.nivel // empty' <<<"${seleccion}")"
 if [[ -z "${nivel}" ]]; then
     echo "No se activa la IA: $(jq -r '.motivo' <<<"${seleccion}")"
+    voz_y_escucha
     exit 0
 fi
 archivo="$(jq -r '.archivo' <<<"${seleccion}")"
@@ -67,3 +137,4 @@ fi
 if systemctl is-active --quiet soia-ia.target; then
     systemctl start soia-ia-llama.socket
 fi
+voz_y_escucha

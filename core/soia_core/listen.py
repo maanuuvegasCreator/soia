@@ -44,6 +44,7 @@ from .voice import (
     VoiceFile,
     catalog_file,
     pick_tier,
+    tier_files,
 )
 
 DEFAULT_CATALOG = Path("/usr/share/soia/escucha.toml")
@@ -92,6 +93,7 @@ class ListenSelection:
             "modelo": self.tier.name if self.tier else None,
             "en_gpu": self.on_gpu,
             "motivo": self.reason,
+            **tier_files(self.tier),
         }
 
 

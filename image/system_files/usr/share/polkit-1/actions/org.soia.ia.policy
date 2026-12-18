@@ -15,4 +15,19 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/soia-ia</annotate>
   </action>
+  <!-- Voz bajo demanda (decisión 51): «soia-ia voz activar|desactivar» desde el Asistente.
+       pkexec elige esta acción por el primer argumento («voz»). Un administrador en la
+       sesión activa no vuelve a escribir la contraseña (50-soia-voz.rules): ya ha pulsado
+       «Activar la voz» después de ver cuánto ocupa. -->
+  <action id="org.soia.ia.voz">
+    <description>Activar o desactivar la voz de la IA local</description>
+    <message>Para descargar o quitar la voz de la IA hace falta la contraseña de administrador.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/soia-ia</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">voz</annotate>
+  </action>
 </policyconfig>

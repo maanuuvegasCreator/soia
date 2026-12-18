@@ -7,6 +7,13 @@
 #                      No arranca más hasta encenderla (también tras reiniciar o actualizar).
 #   soia-ia encender   la vuelve a encender.
 #
+#   soia-ia voz estado        JSON para el Asistente: si la voz está activada, qué nivel de voz
+#                             y de escucha caben, cuánto ocupan, si ya están descargados.
+#   soia-ia voz activar       la persona pide la voz (decisión 51): deja la marca
+#                             /var/lib/soia/voz-activada y lanza soia-modelos, que la descarga
+#                             firmada (respetando la red medida y el interruptor de la IA).
+#   soia-ia voz desactivar    quita la marca, para la voz y la escucha y borra sus modelos.
+#
 # Apagar deja la marca /etc/soia/ia-desactivada, que todas las unidades de la IA comprueban
 # (ConditionPathExists=!), y para lo que esté en marcha. El sistema sigue siendo un Fedora
 # KDE completo. Cambiarlo pide la contraseña de administrador (polkit, vía pkexec).
@@ -35,9 +42,75 @@ agentes() {
     done < <(loginctl list-users --no-legend 2>/dev/null | awk '$1 >= 1000 {print $2}')
 }
 
+VOZ_MARCA=/var/lib/soia/voz-activada
+VOZ=(soia-ia-voz.socket soia-ia-voz-proxy.service soia-ia-voz.service
+    soia-ia-escucha.socket soia-ia-escucha-proxy.service soia-ia-escucha.service)
+
+# Qué cabe de voz y de escucha en este equipo y si ya está instalado (lo lee la app).
+voz_estado() {
+    local clase sel instalada todo='{}' medida=false descargando=false
+    for clase in voz escucha; do
+        sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core "${clase}")"
+        instalada=false
+        if [[ -f "/var/lib/soia/${clase}/actual/modelo.gguf" ]]; then
+            instalada=true
+        fi
+        todo="$(jq -c --arg c "${clase}" --argjson s "${sel}" --argjson i "${instalada}" \
+            '.[$c] = ($s + {instalada: $i})' <<<"${todo}")"
+    done
+    if [[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
+        org.freedesktop.NetworkManager Metered 2>/dev/null | cut -c 3-)" == @(1|3) ]]; then
+        medida=true
+    fi
+    if [[ "$(systemctl is-active soia-modelos.service 2>/dev/null)" == @(active|activating) ]]; then
+        descargando=true
+    fi
+    jq -c --argjson a "$([[ -e "${VOZ_MARCA}" ]] && echo true || echo false)" \
+        --argjson off "$([[ -e "${MARCA}" ]] && echo true || echo false)" \
+        --argjson m "${medida}" --argjson d "${descargando}" \
+        '{activada: $a, ia_apagada: $off, red_medida: $m, descargando: $d} + .' <<<"${todo}"
+}
+
 case "${1:-estado}" in
 estado)
     estado
+    ;;
+voz)
+    case "${2:-estado}" in
+    estado)
+        voz_estado
+        ;;
+    activar | desactivar)
+        if [[ "${EUID}" -ne 0 ]]; then
+            exec pkexec /usr/bin/soia-ia voz "$2"
+        fi
+        if [[ "$2" == activar ]]; then
+            if [[ -e "${MARCA}" ]]; then
+                echo "La IA está apagada: enciéndela antes de activar la voz." >&2
+                exit 1
+            fi
+            install -d -m 0755 /var/lib/soia
+            printf 'Activada con «soia-ia voz activar» el %s.\n' "$(date -Is)" > "${VOZ_MARCA}"
+            # Descarga en segundo plano; si ya estaba en marcha, mira la marca al acabar.
+            systemctl start --no-block soia-modelos.service
+            echo "Voz activada: se descarga en segundo plano."
+        else
+            rm -f "${VOZ_MARCA}"
+            if systemctl is-active --quiet soia-modelos.service; then
+                # Puede estar bajando la voz: se corta (el modelo del chat se reintenta luego).
+                systemctl stop soia-modelos.service
+            fi
+            systemctl stop "${VOZ[@]}" 2>/dev/null || true
+            rm -rf /var/lib/soia/voz/* /var/lib/soia/escucha/* /var/lib/soia/voz/.[!.]* \
+                /var/lib/soia/escucha/.[!.]*
+            echo "Voz desactivada: sus modelos se han borrado."
+        fi
+        ;;
+    *)
+        echo "Uso: soia-ia voz [estado|activar|desactivar]" >&2
+        exit 2
+        ;;
+    esac
     ;;
 apagar | encender)
     if [[ "${EUID}" -ne 0 ]]; then
@@ -56,7 +129,7 @@ apagar | encender)
     estado
     ;;
 *)
-    echo "Uso: soia-ia [estado|apagar|encender]" >&2
+    echo "Uso: soia-ia [estado|apagar|encender|voz ...]" >&2
     exit 2
     ;;
 esac

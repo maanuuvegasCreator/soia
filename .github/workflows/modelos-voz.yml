@@ -101,7 +101,9 @@ jobs:
           # El catálogo viene del repositorio, pero se valida igual antes de usarlo.
           [[ "${CLASE}" =~ ^(voz|escucha)$ && "${NIVEL}" =~ ^[a-z0-9_-]+$ ]]
           [[ "${ORIGEN}" =~ ^https://huggingface\.co/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]
-          [[ "${REVISION}" =~ ^[0-9a-f]{40}$ && "${CARPETA}" =~ ^[A-Za-z0-9._-]*$ ]]
+          [[ "${REVISION}" =~ ^[0-9a-f]{40}$ ]]
+          # Una subcarpeta del repositorio (p. ej. languages/spanish), sin «..» ni ruta absoluta.
+          [[ -z "${CARPETA}" || ( "${CARPETA}" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$ && "${CARPETA}" != *..* ) ]]
           for v in "${MODELO_SHA256}" "${MMPROJ_SHA256}"; do [[ "${v}" =~ ^[0-9a-f]{64}$ ]]; done
           for v in "${MODELO_TAMANO}" "${MMPROJ_TAMANO}"; do [[ "${v}" =~ ^[0-9]+$ ]]; done
           for v in "${MODELO_TIPO}" "${MMPROJ_TIPO}"; do [[ "${v}" =~ ^(f16|bf16|q8_0|f32)$ ]]; done
@@ -125,8 +127,9 @@ jobs:
         run: |
           repo="${ORIGEN#https://huggingface.co/}"
           # La carpeta se llama como el repositorio: el conversor guarda su nombre en el GGUF.
+          # Con carpeta, solo esa (el repositorio de Pocket trae muchos idiomas).
           /mnt/w/venv/bin/hf download "${repo}" --revision "${REVISION}" \
-            --local-dir "/mnt/w/pesos/${repo##*/}"
+            ${CARPETA:+--include "${CARPETA}/*"} --local-dir "/mnt/w/pesos/${repo##*/}"
           echo "PESOS=/mnt/w/pesos/${repo##*/}${CARPETA:+/${CARPETA}}" >> "${GITHUB_ENV}"
 
       - name: Convertir a GGUF

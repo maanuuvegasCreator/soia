@@ -144,6 +144,9 @@ check() {
     check "soia-ia: la IA está encendida por defecto" 'soia-ia estado | grep -q encendida'
     check "soia-ia: todas las unidades respetan el apagado" 'for u in system/soia-ia.target system/soia-ia-llama.socket system/soia-ia-llama.service system/soia-modelos.service system/soia-instalador.socket system/soia-instalador.service user/soia-agente.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/$u" || exit 1; done'
     check "soia-ia: cambiarlo pide contraseña de administrador (polkit)" 'grep -q "<allow_active>auth_admin_keep</allow_active>" /usr/share/polkit-1/actions/org.soia.ia.policy'
+    check "Voz bajo demanda: sin activarla no se descarga (marca de soia-ia voz activar)" 'f=/usr/libexec/soia/soia-modelos; grep -q "VOZ_MARCA=/var/lib/soia/voz-activada" "$f" && grep -q "VOZ_MARCA=/var/lib/soia/voz-activada" /usr/bin/soia-ia && [ ! -e /var/lib/soia/voz-activada ]'
+    check "Voz bajo demanda: la app sabe qué ocupa (soia-ia voz estado)" 'soia-ia voz estado | jq -e "(.activada == false) and (.voz | has(\"tamano_mib\")) and (.escucha | has(\"atribucion\"))"'
+    check "Voz bajo demanda: polkit la elige por «voz» y la regla es solo para administradores" 'grep -q "org.soia.ia.voz" /usr/share/polkit-1/actions/org.soia.ia.policy && grep -q "exec.argv1\">voz<" /usr/share/polkit-1/actions/org.soia.ia.policy && grep -q "isInGroup(\"wheel\")" /usr/share/polkit-1/rules.d/50-soia-voz.rules'
 
     echo "== Asistente (app de chat)"
     check "Asistente instalado y su interfaz carga" 'QT_QPA_PLATFORM=offscreen soia-asistente --comprobar'
