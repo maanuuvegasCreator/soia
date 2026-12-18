@@ -7,18 +7,38 @@ comprueba que ningún módulo usa sockets TCP/UDP.
 Usa la API compatible con OpenAI de llama-server (`/v1/chat/completions`) con
 `response_format` = JSON Schema: llama.cpp lo convierte en una gramática y el modelo solo
 puede producir texto que cumpla el esquema (ver catalog.response_schema).
+
+En un equipo lento (f5-primera-pregunta, decisión 50), la primera pregunta tras un rato sin
+uso tiene que cargar el modelo y procesar el prompt fijo (instrucciones y herramientas), y
+con 2 núcleos eso pasa de 5 minutos. Por eso:
+
+- Se espera a que el motor esté listo (`/health`) con su propio plazo, aparte del de la
+  respuesta.
+- El prompt fijo (sin nada de la persona: lo que recuerda va después) se guarda procesado
+  en el disco del motor (`/slots/0?action=save`) y se recupera al volver a cargarlo, en
+  vez de procesarlo de nuevo. Si algo falla, se sigue sin caché.
 """
 
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
+import os
 import socket
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
 
 DEFAULT_SOCKET = Path("/run/soia-ia/llama.sock")
+# El modelo activo (lo pone soia-modelos): su nombre forma parte de la clave de la caché.
+DEFAULT_MODEL_LINK = Path("/var/lib/soia/modelos/actual.gguf")
+READY_TIMEOUT = 900.0  # cargar el modelo (TimeoutStartSec de soia-ia-llama.service)
+REPLY_TIMEOUT = 600.0  # procesar el prompt y contestar (con 2 núcleos, unos 5 min)
+# El motor se descarga tras 10 min sin uso (soia-ia-proxy): pasado este rato, al volver se
+# intenta recuperar el prompt fijo de la caché.
+IDLE_RELOAD = 540.0
 
 
 class LlmError(Exception):
@@ -44,16 +64,32 @@ class _UnixConnection(http.client.HTTPConnection):
 
 
 class LlamaClient:
-    # La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda).
     def __init__(
-        self, socket_path: Path = DEFAULT_SOCKET, timeout: float = 300.0, temperature: float = 0.2
+        self,
+        socket_path: Path = DEFAULT_SOCKET,
+        timeout: float = REPLY_TIMEOUT,
+        temperature: float = 0.2,
+        ready_timeout: float = READY_TIMEOUT,
+        model_link: Path = DEFAULT_MODEL_LINK,
     ) -> None:
         self.socket_path = socket_path
         self.timeout = timeout
+        self.ready_timeout = ready_timeout
         self.temperature = temperature  # 0: siempre la respuesta más probable (evaluar)
+        self.model_link = model_link
+        # Comienzo fijo del mensaje de sistema (instrucciones y herramientas). Lo pone el
+        # agente; nunca lleva datos de la persona.
+        self.prompt_prefix: str | None = None
+        self._last_use: float | None = None
 
     def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str:
-        body = json.dumps(
+        self._wait_ready()
+        if self.prompt_prefix and (
+            self._last_use is None or time.monotonic() - self._last_use > IDLE_RELOAD
+        ):
+            self._prepare_cache(self.prompt_prefix)
+        status, payload = self._post(
+            "/v1/chat/completions",
             {
                 "messages": list(messages),
                 "response_format": {"type": "json_schema", "json_schema": {"schema": schema}},
@@ -63,21 +99,12 @@ class LlamaClient:
                 # JSON; así la plantilla de chat coincide con lo que espera el modelo. Las
                 # plantillas que no conocen esta opción la ignoran.
                 "chat_template_kwargs": {"enable_thinking": False},
-            }
+            },
+            self.timeout,
         )
-        connection = _UnixConnection(self.socket_path, self.timeout)
-        try:
-            connection.request(
-                "POST", "/v1/chat/completions", body, {"Content-Type": "application/json"}
-            )
-            response = connection.getresponse()
-            payload = response.read()
-        except OSError as exc:
-            raise LlmError(f"no se puede hablar con el motor de IA ({exc}).") from exc
-        finally:
-            connection.close()
-        if response.status != 200:
-            raise LlmError(f"el motor de IA respondió {response.status}.")
+        self._last_use = time.monotonic()
+        if status != 200:
+            raise LlmError(f"el motor de IA respondió {status}.")
         try:
             data = json.loads(payload)
             content = data["choices"][0]["message"]["content"]
@@ -86,3 +113,68 @@ class LlamaClient:
         if not isinstance(content, str):
             raise LlmError("el motor de IA no devolvió texto.")
         return content
+
+    def _request(
+        self, method: str, path: str, body: str | None, timeout: float
+    ) -> tuple[int, bytes]:
+        connection = _UnixConnection(self.socket_path, timeout)
+        try:
+            headers = {"Content-Type": "application/json"} if body is not None else {}
+            connection.request(method, path, body, headers)
+            response = connection.getresponse()
+            return response.status, response.read()
+        except OSError as exc:
+            raise LlmError(f"no se puede hablar con el motor de IA ({exc}).") from exc
+        finally:
+            connection.close()
+
+    def _post(self, path: str, body: dict[str, object], timeout: float) -> tuple[int, bytes]:
+        return self._request("POST", path, json.dumps(body), timeout)
+
+    def _wait_ready(self) -> None:
+        """Espera a que el motor haya cargado el modelo (la primera conexión lo arranca)."""
+        deadline = time.monotonic() + self.ready_timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise LlmError("el motor de IA no ha terminado de cargar el modelo a tiempo.")
+            status, _ = self._request("GET", "/health", None, remaining)
+            if status == 200:
+                return
+            if status != 503:  # 503: todavía cargando
+                raise LlmError(f"el motor de IA respondió {status}.")
+            time.sleep(min(1.0, max(0.0, deadline - time.monotonic())))
+
+    def cache_name(self, prefix: str) -> str | None:
+        """Archivo de la caché: depende del modelo activo y del prompt fijo."""
+        try:
+            model = os.readlink(self.model_link)
+        except OSError:
+            return None  # sin saber qué modelo es, no se arriesga a usar una caché ajena
+        digest = hashlib.sha256(f"{model}\n{prefix}".encode()).hexdigest()
+        return f"prompt-{digest[:32]}.bin"
+
+    def _prepare_cache(self, prefix: str) -> None:
+        """Deja el prompt fijo ya procesado en el motor: de la caché o procesándolo y
+        guardándolo. Es solo una ayuda: si falla, la pregunta sigue igual."""
+        name = self.cache_name(prefix)
+        if name is None:
+            return
+        try:
+            status, _ = self._post("/slots/0?action=restore", {"filename": name}, self.timeout)
+            if status == 200:
+                return
+            status, _ = self._post(
+                "/v1/chat/completions",
+                {
+                    "messages": [{"role": "system", "content": prefix}],
+                    "max_tokens": 1,
+                    "temperature": 0.0,
+                    "chat_template_kwargs": {"enable_thinking": False},
+                },
+                self.timeout,
+            )
+            if status == 200:
+                self._post("/slots/0?action=save", {"filename": name}, self.timeout)
+        except LlmError:
+            return
