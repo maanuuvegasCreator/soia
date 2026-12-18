@@ -92,8 +92,30 @@ Kirigami.ApplicationWindow {
             input.forceActiveFocus();
     }
 
+    // Sugerencias aprendidas del uso (f6-sugerencias-uso): las calcula el agente en local. Se
+    // enseñan con la conversación vacía; «Crear rutina» solo trae la propuesta, que hay que
+    // confirmar como cualquier otra.
+    property var sugerencias: []
+    property bool sugerenciasActivadas: true
+
+    function acceptSuggestion(sugerencia) {
+        if (agent.busy)
+            return;
+        sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
+        add("usuario", i18n("Sí, crea la rutina «%1» (%2).", sugerencia.nombre, sugerencia.cuando));
+        agent.acceptSuggestion(sugerencia.id);
+    }
+
+    function dismissSuggestion(sugerencia) {
+        sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
+        suggestionClient.dismissSuggestion(sugerencia.id);
+    }
+
     // Al abrir la ventana (también con Meta+I) se puede escribir directamente.
-    Component.onCompleted: Qt.callLater(() => input.forceActiveFocus())
+    Component.onCompleted: {
+        suggestionClient.requestSuggestions();
+        Qt.callLater(() => input.forceActiveFocus());
+    }
 
     AgentClient {
         id: agent
@@ -103,6 +125,20 @@ Kirigami.ApplicationWindow {
         onBusyChanged: {
             if (!busy)
                 input.forceActiveFocus();
+        }
+    }
+
+    // Otro cliente para las sugerencias: no ocupa al de la conversación.
+    AgentClient {
+        id: suggestionClient
+
+        onReplied: reply => {
+            if (reply.sugerencias !== undefined) {
+                root.sugerencias = reply.sugerencias;
+                root.sugerenciasActivadas = reply.sugerencias_activadas;
+            } else if (!reply.error) {
+                suggestionClient.requestSuggestions(); // tras activar o descartar
+            }
         }
     }
 
@@ -151,7 +187,19 @@ Kirigami.ApplicationWindow {
                 text: i18n("Nueva conversación")
                 icon.name: "edit-clear-history"
                 enabled: conversation.count > 0 && !agent.busy
-                onTriggered: conversation.clear()
+                onTriggered: {
+                    conversation.clear();
+                    suggestionClient.requestSuggestions();
+                }
+            },
+            Kirigami.Action {
+                text: i18n("Sugerencias según mi uso")
+                icon.name: "games-hint"
+                checkable: true
+                checked: root.sugerenciasActivadas
+                displayHint: Kirigami.DisplayHint.AlwaysHide
+                tooltip: i18n("El asistente mira en tu historial lo que sueles hacer y te propone hacerlo solo. Se calcula en este equipo.")
+                onTriggered: suggestionClient.setSuggestionsEnabled(checked)
             }
         ]
 
@@ -173,6 +221,43 @@ Kirigami.ApplicationWindow {
                     if (item && item.enfocar()) {
                         list.positionViewAtIndex(i, ListView.Contain);
                         return;
+                    }
+                }
+            }
+
+            header: ColumnLayout {
+                width: list.width
+                spacing: Kirigami.Units.smallSpacing
+                visible: conversation.count === 0 && root.sugerencias.length > 0
+
+                Repeater {
+                    model: conversation.count === 0 ? root.sugerencias : []
+
+                    delegate: Kirigami.InlineMessage {
+                        id: sugerencia
+
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.largeSpacing
+                        Layout.rightMargin: Kirigami.Units.largeSpacing
+                        visible: true
+                        type: Kirigami.MessageType.Information
+                        icon.name: "games-hint"
+                        text: sugerencia.modelData.texto
+                        actions: [
+                            Kirigami.Action {
+                                text: i18n("Crear rutina")
+                                icon.name: "view-calendar-tasks"
+                                enabled: !agent.busy
+                                onTriggered: root.acceptSuggestion(sugerencia.modelData)
+                            },
+                            Kirigami.Action {
+                                text: i18n("No, gracias")
+                                icon.name: "dialog-cancel"
+                                onTriggered: root.dismissSuggestion(sugerencia.modelData)
+                            }
+                        ]
                     }
                 }
             }
@@ -200,7 +285,7 @@ Kirigami.ApplicationWindow {
             Kirigami.PlaceholderMessage {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: list.count === 0
+                visible: list.count === 0 && root.sugerencias.length === 0
                 icon.name: "dialog-messages"
                 text: i18n("Pregunta lo que quieras sobre tu equipo")
                 explanation: i18n("Por ejemplo: «¿Por qué va lento?» o «¿Cuánto espacio me queda?». La IA funciona en este equipo: nada de lo que escribes sale de él. Si propone un cambio, no se hace hasta que lo confirmes, y se puede deshacer.")

@@ -14,14 +14,16 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 
 from .catalog import Call, CallError, Catalog, parse_call, response_schema
 from .executor import Executor
-from .history import History
+from .history import MAX_ENTRIES, History
 from .llm import ChatModel, LlmError
-from .manifest import Permission
+from .manifest import Permission, validate_arguments
 from .memory import Memory
 from .routines import Routines
+from .suggestions import Settings, Suggestion, find
 from .tool import TOOL_FAILURES
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
@@ -125,12 +127,14 @@ class Agent:
         executor: Executor | None = None,
         memory: Memory | None = None,
         routines: Routines | None = None,
+        suggestions: Settings | None = None,
     ) -> None:
         self.catalog = catalog
         self.model = model
         self.executor = executor or Executor(catalog, History())
         self.memory = memory or Memory()
         self.routines = routines or Routines()
+        self.suggestions = suggestions or Settings()
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
 
@@ -206,6 +210,35 @@ class Agent:
                 },
             ]
         return Reply("No he podido terminar la respuesta.", tuple(actions))
+
+    def suggestion_list(self, now: datetime | None = None) -> list[Suggestion]:
+        """Sugerencias del uso (f6-sugerencias-uso): se calculan aquí, en local."""
+        if not self.suggestions.enabled:
+            return []
+        return find(
+            self.executor.history.entries(MAX_ENTRIES),
+            self.catalog,
+            self.routines.items(),
+            now or datetime.now().astimezone(),
+            self.suggestions.dismissed(),
+        )
+
+    def accept_suggestion(self, suggestion_id: str, now: datetime | None = None) -> Reply:
+        """Aceptar una sugerencia NO crea nada: prepara la propuesta de `create_routine`,
+        que la persona confirma o no, igual que si la pidiera en el chat."""
+        found = next((s for s in self.suggestion_list(now) if s.id == suggestion_id), None)
+        tool = self.catalog.get("create_routine")
+        if found is None or tool is None:
+            return Reply("Esa sugerencia ya no está.", error="no existe")
+        arguments = found.routine_arguments()
+        errors = validate_arguments(tool.manifest, arguments)
+        if errors:
+            return Reply("No puedo preparar esa rutina.", error="; ".join(errors))
+        try:
+            pending = self._propose(Call(tool, arguments))
+        except TOOL_FAILURES as exc:
+            return Reply("No puedo preparar esa rutina ahora mismo.", error=str(exc))
+        return Reply(f"Para hacerlo necesito que lo confirmes: {pending.summary}", (), pending)
 
     def _propose(self, call: Call) -> Pending:
         assert call.tool is not None

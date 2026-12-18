@@ -109,6 +109,26 @@ void AgentClient::removeRoutine(const QString &routineId)
     send(QStringLiteral("borrar_rutina"), routineId);
 }
 
+void AgentClient::requestSuggestions()
+{
+    send(QStringLiteral("sugerencias"), true);
+}
+
+void AgentClient::acceptSuggestion(const QString &suggestionId)
+{
+    send(QStringLiteral("aceptar_sugerencia"), suggestionId);
+}
+
+void AgentClient::dismissSuggestion(const QString &suggestionId)
+{
+    send(QStringLiteral("descartar_sugerencia"), suggestionId);
+}
+
+void AgentClient::setSuggestionsEnabled(bool enabled)
+{
+    send(QStringLiteral("activar_sugerencias"), enabled);
+}
+
 void AgentClient::send(const QString &key, const QJsonValue &value)
 {
     if (m_busy) {
