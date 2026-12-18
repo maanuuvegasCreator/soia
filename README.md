@@ -309,6 +309,15 @@ Todo el proyecto se rige por seis reglas que no se negocian
 red**, **el modelo decide y las herramientas ejecutan**, **todo cambio es reversible**,
 **IA desactivable** y **español por defecto**.
 
+## Comunidad
+
+- 💬 **[Conversaciones](https://github.com/maanuuvegasCreator/soia/discussions)**: preguntas, ideas y lo que quieras contar.
+- 🐞 **[Avisar de un fallo](https://github.com/maanuuvegasCreator/soia/issues/new/choose)**:
+  con una plantilla que te guía. S.O.I.A. no envía informes automáticos.
+- 🔒 **Fallos de seguridad**: en privado, según la [política de seguridad](SECURITY.md).
+- 🤝 **[Normas de la comunidad](CODE_OF_CONDUCT.md)**: respeto, paciencia y cuidado con los
+  datos personales.
+
 ## Contribuir
 
 Somos un equipo pequeño y cada persona trabaja en su rama. ¿Te quieres sumar?

@@ -1,0 +1,61 @@
+[Unit]
+Description=SOIA: voz de la IA (llama.cpp, texto a voz), sin acceso a red
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Voz por niveles (f6-voz-salida, decisión 46): /var/lib/soia/voz/actual apunta a la carpeta
+# del nivel instalado (basico: Pocket TTS; alto: Qwen3-TTS), con modelo.gguf y mmproj.gguf.
+ConditionPathExists=/var/lib/soia/voz/actual/modelo.gguf
+ConditionPathExists=!/etc/soia/ia-desactivada
+PartOf=soia-ia.target
+# Carga bajo demanda, como el motor del chat: la arranca la primera petición a
+# /run/soia-ia/voz.sock (soia-ia-voz.socket → soia-ia-voz-proxy.service) y se para sola,
+# liberando la memoria, cuando el puente sale tras 10 minutos sin uso.
+StopWhenUnneeded=yes
+
+[Service]
+Type=simple
+# El mismo llama-server de la imagen (sin OpenSSL, decisión 34), solo en un socket Unix y sin
+# interfaz web. Una petición cada vez: las frases se piden en orden. 4096 de contexto caben la
+# grabación de referencia de Qwen3-TTS y la frase (Pocket usa ~210 MiB con este valor).
+ExecStart=/usr/libexec/soia/llama-server \
+    --host /run/soia-ia-voz-motor/voz.sock \
+    --model /var/lib/soia/voz/actual/modelo.gguf \
+    --mmproj /var/lib/soia/voz/actual/mmproj.gguf \
+    --no-webui \
+    --parallel 1 \
+    --ctx-size 4096
+# «Arrancada» = modelo cargado y respondiendo. Se pregunta cada 0,1 s: Pocket carga en ~0,3 s y
+# con 0,5 s de espera la primera frase tardaba medio segundo más (medido en VM).
+ExecStartPost=/bin/bash -c 'for _ in $$(seq 3000); do curl -sf --unix-socket /run/soia-ia-voz-motor/voz.sock http://localhost/health >/dev/null && exit 0; sleep 0.1; done; exit 1'
+TimeoutStartSec=5min
+RuntimeDirectory=soia-ia-voz-motor
+RuntimeDirectoryMode=0755
+UMask=0000
+Restart=on-failure
+RestartSec=5s
+
+# --- Aislamiento (principio 2: la IA no tiene red; lo impone systemd, no el programa) ---
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# Aceleración con la GPU (Vulkan) en el nivel alto: solo los nodos de render de /dev/dri.
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+SupplementaryGroups=render video

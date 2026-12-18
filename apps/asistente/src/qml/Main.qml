@@ -92,8 +92,31 @@ Kirigami.ApplicationWindow {
             input.forceActiveFocus();
     }
 
+    // Sugerencias aprendidas del uso (f6-sugerencias-uso): las calcula el agente en local. Se
+    // enseñan con la conversación vacía; «Crear rutina» solo trae la propuesta, que hay que
+    // confirmar como cualquier otra.
+    property var sugerencias: []
+    property bool sugerenciasActivadas: true
+
+    function acceptSuggestion(sugerencia) {
+        if (agent.busy)
+            return;
+        sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
+        add("usuario", i18n("Sí, crea la rutina «%1» (%2).", sugerencia.nombre, sugerencia.cuando));
+        agent.acceptSuggestion(sugerencia.id);
+    }
+
+    function dismissSuggestion(sugerencia) {
+        sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
+        suggestionClient.dismissSuggestion(sugerencia.id);
+        input.forceActiveFocus();
+    }
+
     // Al abrir la ventana (también con Meta+I) se puede escribir directamente.
-    Component.onCompleted: Qt.callLater(() => input.forceActiveFocus())
+    Component.onCompleted: {
+        suggestionClient.requestSuggestions();
+        Qt.callLater(() => input.forceActiveFocus());
+    }
 
     AgentClient {
         id: agent
@@ -103,6 +126,20 @@ Kirigami.ApplicationWindow {
         onBusyChanged: {
             if (!busy)
                 input.forceActiveFocus();
+        }
+    }
+
+    // Otro cliente para las sugerencias: no ocupa al de la conversación.
+    AgentClient {
+        id: suggestionClient
+
+        onReplied: reply => {
+            if (reply.sugerencias !== undefined) {
+                root.sugerencias = reply.sugerencias;
+                root.sugerenciasActivadas = reply.sugerencias_activadas;
+            } else if (!reply.error) {
+                suggestionClient.requestSuggestions(); // tras activar o descartar
+            }
         }
     }
 
@@ -151,7 +188,19 @@ Kirigami.ApplicationWindow {
                 text: i18n("Nueva conversación")
                 icon.name: "edit-clear-history"
                 enabled: conversation.count > 0 && !agent.busy
-                onTriggered: conversation.clear()
+                onTriggered: {
+                    conversation.clear();
+                    suggestionClient.requestSuggestions();
+                }
+            },
+            Kirigami.Action {
+                text: i18n("Sugerencias según mi uso")
+                icon.name: "games-hint"
+                checkable: true
+                checked: root.sugerenciasActivadas
+                displayHint: Kirigami.DisplayHint.AlwaysHide
+                tooltip: i18n("El asistente mira en tu historial lo que sueles hacer y te propone hacerlo solo. Se calcula en este equipo.")
+                onTriggered: suggestionClient.setSuggestionsEnabled(checked)
             }
         ]
 
@@ -168,11 +217,97 @@ Kirigami.ApplicationWindow {
             onActiveFocusChanged: {
                 if (!activeFocus)
                     return;
+                // Con la conversación vacía, Tab lleva a la primera sugerencia.
+                if (conversation.count === 0 && list.headerItem && suggestionCards.count > 0) {
+                    suggestionCards.itemAt(0).enfocar();
+                    return;
+                }
                 for (let i = conversation.count - 1; i >= 0; --i) {
                     const item = list.itemAtIndex(i);
                     if (item && item.enfocar()) {
                         list.positionViewAtIndex(i, ListView.Contain);
                         return;
+                    }
+                }
+            }
+
+            header: ColumnLayout {
+                id: suggestionsBox
+
+                width: list.width
+                spacing: Kirigami.Units.smallSpacing
+                visible: conversation.count === 0 && root.sugerencias.length > 0
+
+                Repeater {
+                    id: suggestionCards
+
+                    model: conversation.count === 0 ? root.sugerencias : []
+
+                    // Botones normales (no InlineMessage): se llega a los dos con Tab y se ve
+                    // el foco, también con lector de pantalla.
+                    delegate: QQC2.Frame {
+                        id: sugerencia
+
+                        required property var modelData
+                        required property int index
+
+                        function enfocar() {
+                            crear.forceActiveFocus(Qt.TabFocusReason);
+                        }
+
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.largeSpacing
+                        Layout.rightMargin: Kirigami.Units.largeSpacing
+                        Accessible.role: Accessible.Grouping
+                        Accessible.name: i18n("Sugerencia")
+                        Accessible.description: sugerencia.modelData.texto
+                        background: Rectangle {
+                            radius: Kirigami.Units.cornerRadius
+                            color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12)
+                            border.color: Kirigami.Theme.highlightColor
+                        }
+
+                        contentItem: ColumnLayout {
+                            spacing: Kirigami.Units.smallSpacing
+
+                            RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+
+                                Kirigami.Icon {
+                                    source: "games-hint"
+                                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                                    implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.alignment: Qt.AlignTop
+                                }
+
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: sugerencia.modelData.texto
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignRight
+                                spacing: Kirigami.Units.smallSpacing
+
+                                QQC2.Button {
+                                    id: crear
+
+                                    text: i18n("Crear rutina")
+                                    icon.name: "view-calendar-tasks"
+                                    enabled: !agent.busy
+                                    onClicked: root.acceptSuggestion(sugerencia.modelData)
+                                }
+
+                                QQC2.Button {
+                                    text: i18n("No, gracias")
+                                    icon.name: "dialog-cancel"
+                                    onClicked: root.dismissSuggestion(sugerencia.modelData)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -200,7 +335,7 @@ Kirigami.ApplicationWindow {
             Kirigami.PlaceholderMessage {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: list.count === 0
+                visible: list.count === 0 && root.sugerencias.length === 0
                 icon.name: "dialog-messages"
                 text: i18n("Pregunta lo que quieras sobre tu equipo")
                 explanation: i18n("Por ejemplo: «¿Por qué va lento?» o «¿Cuánto espacio me queda?». La IA funciona en este equipo: nada de lo que escribes sale de él. Si propone un cambio, no se hace hasta que lo confirmes, y se puede deshacer.")

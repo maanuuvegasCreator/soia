@@ -1,0 +1,65 @@
+[Unit]
+Description=SOIA: escucha de la IA (llama.cpp, voz a texto), sin acceso a red
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Reconocimiento de voz por niveles (f6-voz-entrada, decisión 47): /var/lib/soia/escucha/actual
+# apunta a la carpeta del nivel instalado (basico: Cohere Transcribe 2 Nano; alto: Cohere
+# Transcribe 2), con modelo.gguf (el decodificador) y mmproj.gguf (el codificador de audio).
+ConditionPathExists=/var/lib/soia/escucha/actual/modelo.gguf
+ConditionPathExists=!/etc/soia/ia-desactivada
+PartOf=soia-ia.target
+# Carga bajo demanda, como el motor del chat: la arranca la primera petición a
+# /run/soia-ia/escucha.sock (soia-ia-escucha.socket → soia-ia-escucha-proxy.service) y se para
+# sola, liberando la memoria, cuando el puente sale tras 10 minutos sin uso.
+StopWhenUnneeded=yes
+
+[Service]
+Type=simple
+# El mismo llama-server de la imagen (sin OpenSSL, decisión 34), solo en un socket Unix y sin
+# interfaz web. Este servicio NO tiene micrófono (ni /dev/snd ni el PipeWire de nadie): graba
+# el programa de la persona, soia-escuchar, cuando ella lo pide, y aquí solo llega esa
+# grabación (en memoria, nunca en disco) para devolver el texto. 4096 de contexto caben 30 s.
+ExecStart=/usr/libexec/soia/llama-server \
+    --host /run/soia-ia-escucha-motor/escucha.sock \
+    --model /var/lib/soia/escucha/actual/modelo.gguf \
+    --mmproj /var/lib/soia/escucha/actual/mmproj.gguf \
+    --no-webui \
+    --parallel 1 \
+    --ctx-size 4096
+# «Arrancada» = modelo cargado y respondiendo; se pregunta cada 0,1 s, como en la voz.
+ExecStartPost=/bin/bash -c 'for _ in $$(seq 3000); do curl -sf --unix-socket /run/soia-ia-escucha-motor/escucha.sock http://localhost/health >/dev/null && exit 0; sleep 0.1; done; exit 1'
+TimeoutStartSec=5min
+RuntimeDirectory=soia-ia-escucha-motor
+RuntimeDirectoryMode=0755
+UMask=0000
+Restart=on-failure
+RestartSec=5s
+
+# --- Aislamiento (principio 2: la IA no tiene red; lo impone systemd, no el programa) ---
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# Aceleración con la GPU (Vulkan) en el nivel alto: solo los nodos de render de /dev/dri.
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+SupplementaryGroups=render video
+# Ningún dispositivo de sonido: DevicePolicy=closed ya le impide abrirlos y, además, /dev/snd ni
+# siquiera existe para este servicio (el micrófono lo abre soia-escuchar, nunca la IA).
+InaccessiblePaths=-/dev/snd

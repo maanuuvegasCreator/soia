@@ -20,6 +20,9 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
    - Pantalla: controlador **VMSVGA**, 128 MB de vídeo, aceleración 3D **desactivada** (la
      primera vez; luego podéis probar activándola).
    - Red: NAT.
+   - Audio: controlador **ICH AC97**. Con el HDA que pone VirtualBox por defecto, en un
+     anfitrión Windows el sonido iba muchísimo más lento y sonaba fatal (prueba de la voz,
+     17/12/2026). Con la VM apagada: `VBoxManage modifyvm <vm> --audio-controller ac97`.
    - Almacenamiento: montar la ISO en la unidad óptica.
 
 > Si la VM no arranca con EFI, probad sin EFI y anotadlo: la ISO debería arrancar de las dos formas.

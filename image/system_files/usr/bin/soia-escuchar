@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Escribe lo que dices, con la escucha de S.O.I.A. (f6-voz-entrada, decisión 47).
+# No usa la red: graba el micrófono SOLO mientras se ejecuta (se para sola cuando te callas, o
+# a los 30 s), manda la grabación en memoria al servicio de escucha por
+# /run/soia-ia/escucha.sock y escribe el texto. No guarda el audio en ningún sitio.
+#   soia-escuchar                          (habla y escribe lo que has dicho)
+#   soia-escuchar --archivo nota.wav       (transcribe un audio)
+#   soia-escuchar | soia-decir             (repite lo que has dicho)
+set -euo pipefail
+PYTHONPATH=/usr/share/soia/core exec /usr/bin/python3 -P -m soia_core escuchar "$@"

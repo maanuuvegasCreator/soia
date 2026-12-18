@@ -45,16 +45,19 @@ class _UnixConnection(http.client.HTTPConnection):
 
 class LlamaClient:
     # La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda).
-    def __init__(self, socket_path: Path = DEFAULT_SOCKET, timeout: float = 300.0) -> None:
+    def __init__(
+        self, socket_path: Path = DEFAULT_SOCKET, timeout: float = 300.0, temperature: float = 0.2
+    ) -> None:
         self.socket_path = socket_path
         self.timeout = timeout
+        self.temperature = temperature  # 0: siempre la respuesta más probable (evaluar)
 
     def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str:
         body = json.dumps(
             {
                 "messages": list(messages),
                 "response_format": {"type": "json_schema", "json_schema": {"schema": schema}},
-                "temperature": 0.2,
+                "temperature": self.temperature,
                 "stream": False,
                 # Qwen3: sin el modo «pensar». La gramática ya obliga a contestar solo con el
                 # JSON; así la plantilla de chat coincide con lo que espera el modelo. Las

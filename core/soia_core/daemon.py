@@ -24,6 +24,14 @@ Rutinas (f6-automatizaciones; se crean con el asistente y se ven y borran aquí)
     → {"rutinas": true}                    ← ... "rutinas": [{id, nombre, cuando, proxima, ...}]
     → {"borrar_rutina": "<id>"}
 
+Sugerencias aprendidas del uso (f6-sugerencias-uso; se calculan del historial, en local):
+
+    → {"sugerencias": true}                ← ... "sugerencias": [{id, texto, cuando, ...}],
+                                                   "sugerencias_activadas": true | false
+    → {"aceptar_sugerencia": "<id>"}       ← ... "pendiente": {create_routine} (hay que confirmar)
+    → {"descartar_sugerencia": "<id>"}
+    → {"activar_sugerencias": true | false}
+
 Las rutinas las ejecuta este mismo proceso (`Scheduler`): cada minuto mira cuáles tocan y
 las hace con el ejecutor, como si la persona las confirmara (cada una queda en el historial
 y se puede deshacer). Avisa con una notificación del escritorio.
@@ -54,6 +62,7 @@ from .executor import ExecutorError
 from .history import HistoryError
 from .memory import MemoryStoreError
 from .routines import RoutineError
+from .suggestions import SuggestionError
 
 MAX_REQUEST = 16_000  # bytes por petición
 
@@ -119,12 +128,25 @@ def answer(agent: Agent, line: bytes) -> dict[str, object]:
             if removed is None:
                 return _reply("Esa rutina ya no existía.", "no existe")
             return _reply(f"He quitado la rutina «{removed.nombre}».")
+        if key == "sugerencias" and data[key] is True:
+            found = [s.public() for s in agent.suggestion_list()]
+            return _reply("", sugerencias=found, sugerencias_activadas=agent.suggestions.enabled)
+        if key == "aceptar_sugerencia":
+            return agent.accept_suggestion(_text_field(data, key)).to_dict()
+        if key == "descartar_sugerencia":
+            agent.suggestions.dismiss(_text_field(data, key))
+            return _reply("De acuerdo, no te lo vuelvo a sugerir.")
+        if key == "activar_sugerencias" and isinstance(data[key], bool):
+            agent.suggestions.set_enabled(data[key])
+            if data[key]:
+                return _reply("Te avisaré si veo algo que sueles hacer y puedo hacer yo solo.")
+            return _reply("No te sugeriré nada más. Puedes volver a activarlo cuando quieras.")
         raise ValueError
     except (ValueError, KeyError, TypeError):
         return _reply("No he entendido la petición.", "formato no válido")
     except ExecutorError as exc:
         return _reply(str(exc), str(exc))
-    except (HistoryError, MemoryStoreError, RoutineError, OSError) as exc:
+    except (HistoryError, MemoryStoreError, RoutineError, SuggestionError, OSError) as exc:
         return _reply("No puedo leer o guardar mis datos locales.", str(exc))
 
 
