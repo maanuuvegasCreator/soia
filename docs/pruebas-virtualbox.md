@@ -55,14 +55,19 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 
 ## 3. Escritorio
 
-- [ ] **3.1** El fondo de pantalla es el de S.O.I.A. (degradado azul y verde con anillos).
+- [ ] **3.1** El fondo de pantalla es el de S.O.I.A. (ondas azules suaves sobre fondo claro).
 - [ ] **3.2** La barra de tareas está **abajo**, pegada al borde (no flotante).
 - [ ] **3.3** El menú de inicio está a la **izquierda** de la barra.
-- [ ] **3.4** El tema es Breeze **claro** (ventanas y barra claras).
+- [ ] **3.4** El tema es **S.O.I.A. claro**: ventanas gris claro con la barra de título del
+  mismo color que la ventana, acento azul, letra Inter y sombras amplias (Preferencias del
+  sistema → Colores y temas → Tema global).
 - [ ] **3.5** En Dolphin, un clic **selecciona** y **doble clic abre** (archivos y carpetas).
 - [ ] **3.6** La pantalla de bloqueo (Meta+L) usa el fondo de S.O.I.A.
 - [ ] **3.7** Cambiad el fondo y el tema a mano, cerrad sesión y volved a entrar: se
   mantienen vuestros cambios.
+- [ ] **3.8** Elegid el tema global **S.O.I.A. oscuro** (o pedid al Asistente «pon el modo
+  oscuro»): ventanas oscuras y el fondo pasa a su versión oscura. Se lee bien todo el texto,
+  también el gris de los textos secundarios. Volved al claro.
 
 ## 4. Aplicaciones
 

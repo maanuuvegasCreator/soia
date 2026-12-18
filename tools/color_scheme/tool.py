@@ -16,8 +16,10 @@ from pathlib import Path
 
 from soia_core.tool import Outcome, Plan
 
-SCHEMES = {"claro": "BreezeLight", "oscuro": "BreezeDark"}
-DEFAULT_SCHEME = "BreezeLight"  # lo que usa KDE si kdeglobals no dice nada
+# Los esquemas del tema de S.O.I.A. (decisión 48). El claro es el del sistema: lo fija
+# /etc/xdg/kdeglobals, así que es el que hay si el kdeglobals de la persona no dice nada.
+SCHEMES = {"claro": "SOIAClaro", "oscuro": "SOIAOscuro"}
+DEFAULT_SCHEME = "SOIAClaro"
 APPLY = "/usr/bin/plasma-apply-colorscheme"
 SCHEME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$")  # nunca empieza por «-»
 

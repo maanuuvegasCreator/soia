@@ -7,11 +7,23 @@
 #   - panel abajo (ShellCorona::addPanel prueba primero BottomEdge)
 #   - lanzador (Kickoff) como primer elemento del panel, a la izquierda
 #   - doble clic para abrir archivos (desde Plasma 6.0; lo fijamos igualmente en kdeglobals)
-# Cambiamos: tema Breeze claro explícito (en vez del look-and-feel de Fedora), panel
-# no flotante y fondo de pantalla de S.O.I.A.
+# Cambiamos: tema propio de S.O.I.A. (claro y oscuro; decisión 46), letra Inter, panel no
+# flotante y fondo de pantalla de S.O.I.A.
 set -euxo pipefail
 
+# Tema de S.O.I.A.: solo estilo (colores, letra, sombras); se apoya en Breeze para todo lo
+# demás (estilo de controles, iconos, cursor, decoración de ventanas, pantalla de bloqueo).
 test -d /usr/share/plasma/look-and-feel/org.kde.breeze.desktop
+for lnf in org.soia.claro.desktop org.soia.oscuro.desktop; do
+    test -s "/usr/share/plasma/look-and-feel/$lnf/metadata.json"
+    test -s "/usr/share/plasma/look-and-feel/$lnf/contents/defaults"
+done
+test -s /usr/share/color-schemes/SOIAClaro.colors
+test -s /usr/share/color-schemes/SOIAOscuro.colors
+
+# Letra Inter (rsms-inter-fonts, de Fedora, licencia OFL-1.1): la de la interfaz en kdeglobals.
+rpm -q rsms-inter-fonts || dnf5 install -y rsms-inter-fonts
+test -n "$(fc-list Inter family)"
 test -f /usr/share/wallpapers/SOIA/metadata.json
 test -f /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js
 # Pantalla de inicio de sesión: Fedora 45 KDE usa Plasma Login Manager (no SDDM).
