@@ -55,6 +55,7 @@ class Routine:
     hora: str  # HH:MM, hora local
     creada: str  # ISO, hora local
     ultima: str | None = None  # última vez que se intentó (ISO, hora local)
+    pausada: bool = False  # en pausa no se ejecuta (f6-rutinas-mejoras)
 
     def when(self) -> str:
         """Cuándo se repite, en palabras: «cada viernes a las 18:00»."""
@@ -109,6 +110,8 @@ def next_run(routine: Routine, after: datetime) -> datetime:
 
 
 def is_due(routine: Routine, now: datetime) -> bool:
+    if routine.pausada:
+        return False
     since = datetime.fromisoformat(routine.ultima or routine.creada)
     return next_run(routine, since) <= now
 
@@ -219,6 +222,20 @@ class Routines:
                     routine.ultima = when.isoformat()
             self._write(routines)
 
+    def set_paused(self, routine_id: str, paused: bool, now: datetime | None = None) -> Routine:
+        """Pausa o reactiva. Al reactivar se cuenta desde ahora: lo que tocó durante la pausa
+        no se recupera (la persona la pausó para que no se hiciera)."""
+        with self._lock:
+            routines = self._read()
+            found = next((r for r in routines if r.id == routine_id), None)
+            if found is None:
+                raise RoutineError("Esa rutina ya no existe.")
+            if found.pausada and not paused:
+                found.ultima = (now or _now()).isoformat()
+            found.pausada = paused
+            self._write(routines)
+            return found
+
     def items(self) -> list[Routine]:
         with self._lock:
             return self._read()
@@ -232,9 +249,13 @@ class Routines:
         for routine in self.items():
             data: dict[str, object] = asdict(routine)
             data["cuando"] = routine.when()
-            data["proxima"] = next_run(
-                routine, datetime.fromisoformat(routine.ultima or routine.creada)
-            ).isoformat()
+            data["proxima"] = (
+                None
+                if routine.pausada
+                else next_run(
+                    routine, datetime.fromisoformat(routine.ultima or routine.creada)
+                ).isoformat()
+            )
             out.append(data)
         return out
 

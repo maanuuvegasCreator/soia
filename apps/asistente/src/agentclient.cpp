@@ -109,6 +109,21 @@ void AgentClient::removeRoutine(const QString &routineId)
     send(QStringLiteral("borrar_rutina"), routineId);
 }
 
+void AgentClient::pauseRoutine(const QString &routineId)
+{
+    send(QStringLiteral("pausar_rutina"), routineId);
+}
+
+void AgentClient::resumeRoutine(const QString &routineId)
+{
+    send(QStringLiteral("reactivar_rutina"), routineId);
+}
+
+void AgentClient::runRoutine(const QString &routineId)
+{
+    send(QStringLiteral("ejecutar_rutina"), routineId);
+}
+
 void AgentClient::requestSuggestions()
 {
     send(QStringLiteral("sugerencias"), true);
@@ -151,7 +166,8 @@ void AgentClient::send(const QString &key, const QJsonValue &value)
         m_socket->write(line);
     });
     setBusy(true);
-    const bool slow = key == QLatin1String("confirmar") || key == QLatin1String("deshacer");
+    const bool slow = key == QLatin1String("confirmar") || key == QLatin1String("deshacer")
+        || key == QLatin1String("ejecutar_rutina");
     m_timeout.start(slow ? ActionTimeoutMs : TimeoutMs);
     m_socket->connectToServer(socketPath());
 }
