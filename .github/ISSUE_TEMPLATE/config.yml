@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Preguntas y ayuda
+    url: https://github.com/maanuuvegasCreator/soia/discussions
+    about: Dudas sobre cómo instalar o usar S.O.I.A. La comunidad te ayuda en las conversaciones.
+  - name: Guía de uso
+    url: https://github.com/maanuuvegasCreator/soia/blob/produccion/docs/usuarios/README.md
+    about: Instalar, usar el asistente, deshacer cambios, actualizaciones y problemas frecuentes.
+  - name: Fallo de seguridad
+    url: https://github.com/maanuuvegasCreator/soia/security/advisories/new
+    about: No lo publiques. Avísanos en privado.

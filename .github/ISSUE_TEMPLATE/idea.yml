@@ -1,0 +1,29 @@
+name: Proponer una idea
+description: Algo que te gustaría que S.O.I.A. hiciera o hiciera mejor.
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Si aún le estás dando vueltas, también puedes comentarla en las [conversaciones](https://github.com/maanuuvegasCreator/soia/discussions).
+        Ten en cuenta los [principios del proyecto](https://github.com/maanuuvegasCreator/soia#principios): por ejemplo, nada que envíe datos fuera del equipo sin que lo pidas, y el asistente solo actúa con herramientas que se pueden deshacer.
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué problema resolvería
+      description: Cuéntalo desde lo que te pasa a ti, no desde la solución.
+      placeholder: "Cada semana se me llena la carpeta Descargas y…"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Cómo te lo imaginas
+    validations:
+      required: true
+  - type: textarea
+    id: otros
+    attributes:
+      label: Algo más (opcional)
+      description: Cómo lo haces ahora, cómo lo hace otro sistema, capturas…
