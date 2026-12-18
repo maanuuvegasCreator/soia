@@ -1,6 +1,6 @@
 # Sugerencias aprendidas del uso, en VM (18/12/2026)
 
-**Tarea:** `f6-sugerencias-uso`. **Diseño:** decisión 46 ([arquitectura.md](../arquitectura.md)). **Bitácora:** issue #49.
+**Tarea:** `f6-sugerencias-uso`. **Diseño:** decisión 49 ([arquitectura.md](../arquitectura.md)). **Bitácora:** issue #49.
 
 **Entorno**
 

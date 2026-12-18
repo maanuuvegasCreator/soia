@@ -1,4 +1,4 @@
-"""Sugerencias aprendidas del uso (f6-sugerencias-uso, decisión 33, capa 3; decisión 46).
+"""Sugerencias aprendidas del uso (f6-sugerencias-uso, decisión 33, capa 3; decisión 49).
 
 «Los viernes sueles limpiar Descargas: ¿lo convierto en una rutina?». Se calculan en el
 equipo, cada vez que se piden, a partir del historial de acciones (`history.py`):
