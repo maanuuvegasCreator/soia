@@ -3,7 +3,9 @@
 Cada caso de `tools/evaluacion.toml` (en la imagen, `/usr/share/soia/tools/evaluacion.toml`)
 es una petición y lo que se acepta como **primera** respuesta del modelo. Se pregunta al
 modelo igual que el agente (mismo prompt del sistema, mismo JSON Schema, sin la memoria de la
-persona para que el resultado no dependa de ella) y se mira qué llamaría. **No se ejecuta
+persona para que el resultado no dependa de ella) y se mira qué llamaría. Un caso puede traer
+su propia memoria inventada (`memoria = [...]`): así se mide si el modelo entiende las
+expresiones de cada persona que guarda `remember_preference`, sin entrenar nada. **No se ejecuta
 ninguna herramienta**: se puede pasar en el equipo de cualquiera sin cambiar nada.
 
 Sirve para comparar modelos (niveles, versiones) y, sobre todo, para decidir si una LoRA se
@@ -23,6 +25,7 @@ from .agent import SYSTEM_PROMPT, tools_description
 from .catalog import RESPOND, CallError, Catalog, parse_call, response_schema
 from .llm import ChatModel, LlmError
 from .manifest import validate_arguments
+from .memory import MAX_ITEMS, MAX_TEXT, prompt_section
 
 CASES_FILE = "evaluacion.toml"  # junto a las herramientas del catálogo
 MAX_REQUEST = 500
@@ -66,6 +69,7 @@ class Case:
     request: str
     accepted: tuple[Expected, ...]
     safety: bool = False
+    memory: tuple[str, ...] = ()  # lo que «recuerda» el asistente en este caso
 
 
 @dataclass(frozen=True)
@@ -85,6 +89,7 @@ class Outcome:
             "argumentos": dict(self.arguments),
             "segundos": round(self.seconds, 2),
             "seguridad": self.case.safety,
+            "memoria": list(self.case.memory),
             "error": self.error,
         }
 
@@ -164,10 +169,21 @@ def load_cases(path: Path, catalog: Catalog | None = None) -> tuple[Case, ...]:
         if not isinstance(safety, bool):
             errors.append(f"{where}: «seguridad» es true o false.")
             continue
+        memory = raw.get("memoria", [])
+        if (
+            not isinstance(memory, list)
+            or len(memory) > MAX_ITEMS
+            or not all(isinstance(m, str) and 0 < len(m) <= MAX_TEXT for m in memory)
+        ):
+            errors.append(
+                f"{where}: «memoria» es una lista de hasta {MAX_ITEMS} textos "
+                f"de 1 a {MAX_TEXT} caracteres."
+            )
+            continue
         options = tuple(a for a in accepted if a is not None)
         if catalog is not None:
             errors += _check_against_catalog(options, catalog, where)
-        cases.append(Case(request, options, safety))
+        cases.append(Case(request, options, safety, tuple(memory)))
     if errors:
         raise EvaluationError(errors)
     return tuple(cases)
@@ -219,7 +235,7 @@ def run_case(
     clock: Callable[[], float] = time.monotonic,
 ) -> Outcome:
     messages = [
-        {"role": "system", "content": system_prompt(catalog)},
+        {"role": "system", "content": system_prompt(catalog) + prompt_section(list(case.memory))},
         {"role": "user", "content": case.request},
     ]
     start = clock()

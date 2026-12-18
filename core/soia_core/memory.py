@@ -106,7 +106,12 @@ class Memory:
             items = self.items()
         except MemoryStoreError:
             return ""
-        if not items:
-            return ""
-        lines = "\n".join(f"- {i.texto}" for i in items)
-        return f"\n\nLo que la persona te ha pedido que recuerdes (tenlo en cuenta):\n{lines}"
+        return prompt_section([i.texto for i in items])
+
+
+def prompt_section(texts: list[str]) -> str:
+    """El trozo del prompt con lo recordado (también lo usa `evaluar` con memoria inventada)."""
+    if not texts:
+        return ""
+    lines = "\n".join(f"- {t}" for t in texts)
+    return f"\n\nLo que la persona te ha pedido que recuerdes (tenlo en cuenta):\n{lines}"
