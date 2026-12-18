@@ -122,6 +122,12 @@ Kirigami.ApplicationWindow {
         Memoria {}
     }
 
+    Component {
+        id: routinesPage
+
+        Rutinas {}
+    }
+
     pageStack.initialPage: Kirigami.ScrollablePage {
         title: i18n("Asistente")
 
@@ -135,6 +141,11 @@ Kirigami.ApplicationWindow {
                 text: i18n("Lo que recuerdo")
                 icon.name: "user-identity"
                 onTriggered: root.pageStack.push(memoryPage)
+            },
+            Kirigami.Action {
+                text: i18n("Rutinas")
+                icon.name: "view-calendar-tasks"
+                onTriggered: root.pageStack.push(routinesPage)
             },
             Kirigami.Action {
                 text: i18n("Nueva conversación")

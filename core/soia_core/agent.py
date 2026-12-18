@@ -21,6 +21,7 @@ from .history import History
 from .llm import ChatModel, LlmError
 from .manifest import Permission
 from .memory import Memory
+from .routines import Routines
 from .tool import TOOL_FAILURES
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
@@ -123,11 +124,13 @@ class Agent:
         model: ChatModel,
         executor: Executor | None = None,
         memory: Memory | None = None,
+        routines: Routines | None = None,
     ) -> None:
         self.catalog = catalog
         self.model = model
         self.executor = executor or Executor(catalog, History())
         self.memory = memory or Memory()
+        self.routines = routines or Routines()
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
 

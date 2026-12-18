@@ -23,11 +23,13 @@ from __future__ import annotations
 import secrets
 import threading
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from .catalog import Call, Catalog
 from .history import History, HistoryError
-from .tool import TOOL_FAILURES, Plan, check_outcome
+from .routines import Routine, RoutineError, check_call
+from .tool import TOOL_FAILURES, Plan, Tool, check_outcome
 
 PROPOSAL_TTL = 15 * 60  # segundos que dura una propuesta sin confirmar
 MAX_PROPOSALS = 20
@@ -87,8 +89,26 @@ class Executor:
         proposal = self._take(proposal_id)
         tool = proposal.call.tool
         assert tool is not None
+        return self._execute(tool, proposal.call.arguments)
+
+    def run_routine(self, routine: Routine) -> dict[str, object]:
+        """Una rutina que toca (la persona la confirmó al crearla): igual que confirmar.
+
+        Se vuelve a comprobar que la herramienta pueda ir en una rutina, por si el catálogo
+        ha cambiado desde entonces (p. ej. con una actualización del sistema).
+        """
+        try:
+            check_call(self.catalog, routine.herramienta, routine.argumentos)
+        except RoutineError as exc:
+            raise ExecutorError(str(exc)) from exc
+        tool = self.catalog.get(routine.herramienta)
+        assert tool is not None
+        return self._execute(tool, routine.argumentos, origin=f"rutina: {routine.nombre}")
+
+    def _execute(
+        self, tool: Tool, arguments: Mapping[str, object], origin: str | None = None
+    ) -> dict[str, object]:
         manifest = tool.manifest
-        arguments = proposal.call.arguments
         try:
             plan = tool.plan(arguments)  # instantánea del estado de ahora mismo
         except TOOL_FAILURES as exc:
@@ -106,6 +126,7 @@ class Executor:
                 reversible=manifest.reversible,
                 undo_text=manifest.undo_text,
                 undo_data=plan.undo_data,
+                origin=origin,
             )
         except (HistoryError, OSError) as exc:
             # Sin poder anotar cómo deshacerlo, no se toca nada (principio 4).

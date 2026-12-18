@@ -1,0 +1,11 @@
+nombre = "delete_routine"
+descripcion = "Quita una rutina (por su nombre). Lo que ya hizo sigue en el historial. Úsala cuando la persona quiera que algo deje de hacerse solo."
+permiso = "usuario"
+reversible = true
+deshacer = "Se vuelve a poner la rutina tal como estaba."
+
+[argumentos.rutina]
+tipo = "texto"
+descripcion = "Nombre de la rutina, p. ej. «Limpiar Descargas»."
+obligatorio = true
+max_longitud = 80
