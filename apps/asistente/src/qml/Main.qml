@@ -162,45 +162,60 @@ Kirigami.ApplicationWindow {
     Component {
         id: routinesPage
 
-        Rutinas {}
+        Rutinas {
+            sugerenciasActivadas: root.sugerenciasActivadas
+            onSugerenciasCambiadas: activadas => {
+                root.sugerenciasActivadas = activadas;
+                suggestionClient.setSuggestionsEnabled(activadas);
+            }
+        }
+    }
+
+    // Atajo de «Nueva conversación», con el foco en cualquier parte de la ventana.
+    Shortcut {
+        sequences: [StandardKey.New]
+        enabled: newConversationAction.enabled
+        onActivated: newConversationAction.trigger()
     }
 
     pageStack.initialPage: Kirigami.ScrollablePage {
         title: i18n("Asistente")
 
+        // Todas las acciones se quedan siempre en la barra (KeepVisible: si no caben, solo con
+        // el icono). El menú de desbordamiento (⋮) de Kirigami no responde a las flechas ni a
+        // Intro (f2-menu-teclado; bugs.kde.org 453591 y 464160), así que no se usa.
         actions: [
             Kirigami.Action {
                 text: i18n("Historial")
                 icon.name: "view-history"
+                displayHint: Kirigami.DisplayHint.KeepVisible
                 onTriggered: root.pageStack.push(historyPage)
             },
             Kirigami.Action {
                 text: i18n("Lo que recuerdo")
                 icon.name: "user-identity"
+                displayHint: Kirigami.DisplayHint.KeepVisible
                 onTriggered: root.pageStack.push(memoryPage)
             },
             Kirigami.Action {
                 text: i18n("Rutinas")
                 icon.name: "view-calendar-tasks"
+                displayHint: Kirigami.DisplayHint.KeepVisible
                 onTriggered: root.pageStack.push(routinesPage)
             },
             Kirigami.Action {
+                id: newConversationAction
+
                 text: i18n("Nueva conversación")
                 icon.name: "edit-clear-history"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Empezar de cero (Ctrl+N). Lo que recuerdo se mantiene.")
                 enabled: conversation.count > 0 && !agent.busy
                 onTriggered: {
                     conversation.clear();
                     suggestionClient.requestSuggestions();
+                    input.forceActiveFocus();
                 }
-            },
-            Kirigami.Action {
-                text: i18n("Sugerencias según mi uso")
-                icon.name: "games-hint"
-                checkable: true
-                checked: root.sugerenciasActivadas
-                displayHint: Kirigami.DisplayHint.AlwaysHide
-                tooltip: i18n("El asistente mira en tu historial lo que sueles hacer y te propone hacerlo solo. Se calcula en este equipo.")
-                onTriggered: suggestionClient.setSuggestionsEnabled(checked)
             }
         ]
 
