@@ -105,6 +105,10 @@ run-vm:
 fondo:
     python3 image/art/generar_fondo.py
 
+# Regenerar los esquemas de color SOIAClaro y SOIAOscuro (y sus colores en /etc/xdg/kdeglobals)
+colores:
+    python3 image/art/generar_colores.py
+
 # Regenerar las imágenes del README (banner, demo, recorrido y galería; requiere Pillow)
 readme-imagenes:
     python3 docs/readme/generar.py

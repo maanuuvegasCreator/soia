@@ -1,0 +1,30 @@
+# S.O.I.A. oscuro: lo que aplica este tema global al elegirlo en Preferencias del sistema.
+# Solo estilo (colores, iconos, cursor, ventanas y fondo), con el mismo formato que el de
+# Breeze. No trae disposición de paneles: el escritorio se queda como esté. Lo que no define
+# (pantalla de bloqueo, pantalla de carga…) se toma de Breeze.
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=SOIAOscuro
+
+[kdeglobals][Icons]
+Theme=breeze
+
+[plasmarc][Theme]
+name=default
+
+# Fondo de S.O.I.A. (Plasma elige la versión oscura con el esquema oscuro).
+[Wallpaper]
+Image=SOIA
+
+[ksplashrc][KSplash]
+Theme=org.kde.breeze.desktop
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze

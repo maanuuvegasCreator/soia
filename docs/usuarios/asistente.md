@@ -73,7 +73,8 @@ Si le pides que recuerde algo («prefiero respuestas cortas», «hablo con usted
 permiso y lo tendrá en cuenta en las siguientes preguntas. En **Lo que recuerdo** ves todo
 lo que sabe de ti y puedes **olvidarlo**. Nunca sale de tu equipo.
 
-**Nueva conversación** empieza de cero (lo que recuerda se mantiene).
+**Nueva conversación** (o **Ctrl+N**) empieza de cero (lo que recuerda se mantiene).
+Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
 
 ## Rutinas: que lo haga solo
 
@@ -105,7 +106,7 @@ yo solo…?».
 - **No, gracias** la quita y no te la vuelve a sugerir.
 
 El asistente lo saca de tu **Historial**, en tu ordenador. Para que deje de sugerir cosas,
-desmarca **Sugerencias según mi uso** en el menú (⋮). Para que olvide lo que ha visto,
+apaga **Proponerme rutinas según mi uso** arriba en **Rutinas**. Para que olvide lo que ha visto,
 borra el historial.
 
 ## Apagar y encender la IA

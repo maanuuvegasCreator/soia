@@ -1,6 +1,8 @@
 // Rutinas (f6-automatizaciones): lo que el asistente hace solo cada día, semana o mes. Se
 // crean pidiéndoselo al asistente (con confirmación); aquí se ven, se ejecutan ya, se pausan
 // y se quitan (f6-rutinas-mejoras). Lo que ya hicieron está en el Historial, con «Deshacer».
+// Aquí también se apagan las sugerencias de rutinas (decisión 49), con un interruptor que se
+// maneja con el teclado (f2-menu-teclado).
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -13,6 +15,10 @@ Kirigami.ScrollablePage {
     property var rutinas: []
     property string aviso: ""
     property bool avisoError: false
+    // Lo pone la ventana con lo que dice el agente; al cambiarlo se avisa con la señal.
+    property bool sugerenciasActivadas: true
+
+    signal sugerenciasCambiadas(bool activadas)
 
     title: i18n("Rutinas")
 
@@ -54,10 +60,31 @@ Kirigami.ScrollablePage {
         }
     }
 
-    header: Kirigami.InlineMessage {
-        visible: page.aviso.length > 0
-        type: page.avisoError ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
-        text: page.aviso
+    header: ColumnLayout {
+        spacing: 0
+
+        QQC2.Switch {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            text: i18n("Proponerme rutinas según mi uso")
+            checked: page.sugerenciasActivadas
+            Accessible.description: i18n("El asistente mira en tu historial lo que sueles hacer y te propone hacerlo solo. Se calcula en este equipo.")
+            onToggled: {
+                page.sugerenciasCambiadas(checked);
+                checked = Qt.binding(() => page.sugerenciasActivadas);
+            }
+
+            QQC2.ToolTip.text: Accessible.description
+            QQC2.ToolTip.visible: hovered || visualFocus
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: page.aviso.length > 0
+            type: page.avisoError ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
+            text: page.aviso
+        }
     }
 
     ListView {
