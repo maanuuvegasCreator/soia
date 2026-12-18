@@ -86,6 +86,12 @@ check() {
     check "llama-server sin bibliotecas que falten" '! ldd /usr/libexec/soia/llama-server /usr/lib/soia/llama/lib/*.so | grep -q "not found"'
     check "llama-server sin OpenSSL (no puede descargar nada)" '! ldd /usr/libexec/soia/llama-server /usr/lib/soia/llama/lib/*.so | grep -q libssl'
     check "Backend Vulkan presente" 'ls /usr/lib/soia/llama/lib/libggml-vulkan*.so'
+    # f5-drivers-gpu: el backend se carga de verdad (aquí solo hay lavapipe, la CPU por Vulkan,
+    # que llama.cpp descarta salvo que se le pida) y Mesa trae Vulkan para AMD, Intel y NVIDIA.
+    check "Backend Vulkan: llama.cpp lo carga y ve un dispositivo Vulkan" 'GGML_VK_VISIBLE_DEVICES=0 /usr/libexec/soia/llama-server --list-devices 2>&1 | grep -q "Vulkan0"'
+    check "Vulkan de Mesa para AMD (RADV), Intel (ANV, hasvk) y NVIDIA (NVK)" 'for i in radeon intel intel_hasvk nouveau; do test -s "/usr/share/vulkan/icd.d/${i}_icd.x86_64.json" || exit 1; done'
+    check "Sin controladores privativos de NVIDIA (decisión 44)" '! rpm -qa | grep -q -E "^(nvidia-driver|akmod-nvidia|kmod-nvidia)"'
+    check "Detector: dice por qué la IA usa o no cada gráfica" 'PYTHONPATH=/usr/share/soia/core python3 -P -c "from soia_core.hardware import ai_acceleration as a; assert a(\"AMD\", \"amdgpu\", 0x73bf)[0] and not a(\"NVIDIA\", \"nouveau\", 0x1c82)[0]"'
     check "Servicio de IA: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-llama.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict ProtectHome=yes NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
     check "Servicio de IA: solo socket Unix y sin interfaz web" 'u=/usr/lib/systemd/system/soia-ia-llama.service; grep -q -- "--host /run/soia-ia-motor/llama.sock" "$u" && grep -q -- "--no-webui" "$u"'
     check "Carga bajo demanda: solo el socket se habilita; el motor no arranca con el equipo" '[ "$(systemctl is-enabled soia-ia-llama.socket 2>/dev/null)" = enabled ] && [ "$(systemctl is-enabled soia-ia-llama.service 2>/dev/null)" = static ] && grep -qx StopWhenUnneeded=yes /usr/lib/systemd/system/soia-ia-llama.service'

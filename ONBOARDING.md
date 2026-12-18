@@ -104,7 +104,7 @@ Diseño completo y las decisiones tomadas hasta ahora: [docs/arquitectura.md](do
 
 El proyecto avanza por fases. La fuente única de verdad es
 [progress/roadmap.yml](progress/roadmap.yml), y la versión visual, la
-[página de progreso](https://maanuuvegascreator.github.io/soia/).
+[página de progreso](https://maanuuvegascreator.github.io/soia/progreso/).
 
 | Fase | Qué es | Estado |
 |---|---|---|
@@ -114,7 +114,7 @@ El proyecto avanza por fases. La fuente única de verdad es
 | **3 · Agente de solo lectura** | El asistente consulta el equipo con herramientas de solo lectura | **Hecha** (17/12/2026): «¿por qué va lento?», disco y hardware funcionan en VM con el modelo real |
 | **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | **Hecha** (17/12/2026), pendiente de validar por Manu o Jorge: permisos, confirmar/deshacer, historial, memoria, interruptor, apariencia, energía e instalar aplicaciones de Flathub (nivel sistema, con punto de restauración) probados en VM |
 | **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | **En curso**: zram con zstd y perfil del equipo hechos y probados ([docs/hardware.md](docs/hardware.md)); modos juego/batería probados con la imagen publicada; faltan los drivers de NVIDIA y la medición en un PC antiguo |
-| **6 · Extras** | Voz, búsqueda semántica, automatizaciones | Sin empezar |
+| **6 · Extras** | Voz, búsqueda semántica, automatizaciones | En curso: rutinas del asistente hechas (decisión 45); falta voz, búsqueda semántica y sugerencias |
 | **7 · Beta pública** | Web, documentación para usuarios, primeros 100 usuarios | Sin empezar |
 
 **Lo que ya funciona hoy (fase 1):** una ISO que instala un Fedora KDE 45 renombrado a

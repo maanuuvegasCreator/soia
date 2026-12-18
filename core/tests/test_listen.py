@@ -53,7 +53,8 @@ unix_only = pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or os.name == "nt"
 
 
 def hw(ram_gib: float, vram_gib: float = 0, disk_gib: float | None = 100) -> Hardware:
-    gpus = (Gpu("AMD", "amdgpu", False, int(vram_gib * 1024), "0x0300"),) if vram_gib else ()
+    gpu = Gpu("AMD", "amdgpu", False, int(vram_gib * 1024), "0x0300", ai_acceleration=True)
+    gpus = (gpu,) if vram_gib else ()
     disk = None if disk_gib is None else int(disk_gib * 1024)
     return Hardware(CPU, int(ram_gib * 1024), int(ram_gib * 1024), gpus, disk, False)
 

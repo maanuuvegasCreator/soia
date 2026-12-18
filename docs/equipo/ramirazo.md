@@ -71,7 +71,7 @@ Lee [ONBOARDING.md](../../ONBOARDING.md) (sobre todo el *Frente B*).
 
 ## Tu progreso y tu IA
 
-- **La página de progreso** (<https://maanuuvegascreator.github.io/soia/>) tiene tu ficha
+- **La página de progreso** (<https://maanuuvegascreator.github.io/soia/progreso/>) tiene tu ficha
   con tu porcentaje, lo que puedes empezar ya, lo bloqueado y a qué espera. Cuenta también
   lo que llevas en tu rama aunque no esté integrado, y se actualiza sola en cada push.
 - **Si trabajas con una IA** (Claude Code, Cursor, Copilot…), sigue el protocolo de

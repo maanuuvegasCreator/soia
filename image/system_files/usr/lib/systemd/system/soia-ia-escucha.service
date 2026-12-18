@@ -1,7 +1,7 @@
 [Unit]
 Description=SOIA: escucha de la IA (llama.cpp, voz a texto), sin acceso a red
 Documentation=file:///usr/share/doc/soia/conexiones.md
-# Reconocimiento de voz por niveles (f6-voz-entrada, decisión 45): /var/lib/soia/escucha/actual
+# Reconocimiento de voz por niveles (f6-voz-entrada, decisión 47): /var/lib/soia/escucha/actual
 # apunta a la carpeta del nivel instalado (basico: Cohere Transcribe 2 Nano; alto: Cohere
 # Transcribe 2), con modelo.gguf (el decodificador) y mmproj.gguf (el codificador de audio).
 ConditionPathExists=/var/lib/soia/escucha/actual/modelo.gguf

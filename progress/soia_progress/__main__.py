@@ -2,6 +2,7 @@
 
     python -m soia_progress check                 # valida roadmap.yml
     python -m soia_progress build --out ../site   # valida y genera el sitio
+    python -m soia_progress build --out ../site --web ../web   # con la web pública en la raíz
     python -m soia_progress equipo [--persona X]   # estado de todas las ramas (para personas e IAs)
 
 Se ejecuta desde la carpeta progress/ (o con PYTHONPATH=progress).
@@ -39,6 +40,7 @@ from .sources import (
     recent_commits,
     roadmap_snapshots,
 )
+from .web import WebError, render_web, web_files
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 PROGRESS_DIR = PACKAGE_DIR.parent
@@ -131,7 +133,20 @@ def cmd_build(args: argparse.Namespace) -> int:
         team=team,
     )
     html = render_page(data)
-    outputs = {"index.html": html}
+    # Con --web, la web pública va en la raíz y la página de progreso en progreso/.
+    web_dir: Path | None = args.web
+    page_dir = "progreso/" if web_dir is not None else ""
+    outputs = {f"{page_dir}index.html": html}
+    copies = {f"{page_dir}{name}": PACKAGE_DIR / "static" / name for name in STATIC_FILES}
+    if web_dir is not None:
+        try:
+            template = (web_dir / "index.html").read_text(encoding="utf-8")
+            outputs["index.html"] = render_web(template, roadmap, now)
+            copies |= web_files(repo_dir, web_dir)
+        except (OSError, WebError) as exc:
+            print(f"ERROR: no se puede generar la web: {exc}", file=sys.stderr)
+            return 1
+        copies["favicon.svg"] = PACKAGE_DIR / "static" / "favicon.svg"
     if team is not None:
         outputs["estado.json"] = to_json(team, now)
         outputs["estado.md"] = to_markdown(team, now)
@@ -149,9 +164,11 @@ def cmd_build(args: argparse.Namespace) -> int:
     out: Path = args.out
     out.mkdir(parents=True, exist_ok=True)
     for name, text in outputs.items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
         (out / name).write_text(text, encoding="utf-8", newline="\n")
-    for name in STATIC_FILES:
-        shutil.copyfile(PACKAGE_DIR / "static" / name, out / name)
+    for name, source in copies.items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, out / name)
     print(f"OK: sitio generado en {out} ({display_percent(project_percent(roadmap))} %).")
     return 0
 
@@ -211,6 +228,11 @@ def main(argv: list[str] | None = None) -> int:
         help="título del bloque de estado del build",
     )
     build.add_argument("--offline", action="store_true", help="no consultar la API de GitHub")
+    build.add_argument(
+        "--web",
+        type=Path,
+        help="carpeta de la web pública (p. ej. ../web): va en la raíz y el progreso en progreso/",
+    )
     build.add_argument(
         "--no-branches", action="store_true", help="no leer las ramas del equipo (solo el roadmap)"
     )

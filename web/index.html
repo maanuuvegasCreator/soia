@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<meta name="referrer" content="no-referrer">
+<title>S.O.I.A. · Sistema operativo libre con IA local y privada</title>
+<meta name="description" content="S.O.I.A. es un sistema operativo libre basado en Fedora KDE con un asistente de IA que funciona en tu ordenador, sin internet y sin enviar tus datos a nadie.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="cabecera">
+  <div class="ancho fila">
+    <a class="marca" href="#contenido"><img src="favicon.svg" alt="" width="28" height="28"> S.O.I.A.</a>
+    <nav aria-label="Secciones">
+      <a href="#asistente">El asistente</a>
+      <a href="#privacidad">Privacidad</a>
+      <a href="#estado">Estado</a>
+      <a href="#probar">Pruébalo</a>
+      <a href="progreso/">Progreso</a>
+      <a href="https://github.com/maanuuvegasCreator/soia">Código</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenido">
+
+<section class="portada">
+  <div class="ancho portada-rejilla">
+    <div>
+      <p class="etiqueta">En desarrollo · {{progreso}} % hecho</p>
+      <h1>Tu ordenador, con una IA que no sale de casa.</h1>
+      <p class="entradilla">
+        S.O.I.A. es un sistema operativo libre, basado en Fedora KDE, con un asistente que
+        te ayuda a usar y cuidar tu equipo. Funciona en tu ordenador, <strong>sin
+        internet</strong>, y no envía tus datos a nadie.
+      </p>
+      <div class="botones">
+        <a class="boton principal" href="#probar">Pruébalo</a>
+        <a class="boton" href="progreso/">Ver cómo vamos</a>
+      </div>
+      <p class="nota">Libre y gratuito (Apache-2.0) · En español desde el primer minuto</p>
+    </div>
+    <figure class="demo">
+      <img src="img/asistente.svg" width="880" height="640"
+           alt="Demo animada: el asistente consulta el procesador y la gráfica del equipo y propone pasar el escritorio a modo oscuro, que solo se aplica al pulsar «Hacerlo»">
+      <figcaption>Recreación de conversaciones reales de una prueba sin conexión a internet.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="asistente" class="seccion">
+  <div class="ancho">
+    <h2>Un asistente que ayuda sin tomar el control</h2>
+    <p class="intro">Le hablas como a una persona: «¿por qué va lento?», «pon el modo
+      oscuro», «instala GIMP». Por dentro sigue tres reglas que no se pueden saltar.</p>
+    <ol class="tres">
+      <li>
+        <h3>Consulta antes de hablar</h3>
+        <p>Para responder sobre tu equipo usa herramientas de solo lectura: mira la memoria,
+          el disco o el procesador de verdad, no se lo inventa.</p>
+      </li>
+      <li>
+        <h3>Propone, no impone</h3>
+        <p>Nunca ejecuta órdenes que escriba la IA. Solo puede elegir una herramienta de un
+          catálogo cerrado, y un cambio no se hace hasta que pulsas <strong>Hacerlo</strong>.</p>
+      </li>
+      <li>
+        <h3>Todo tiene vuelta atrás</h3>
+        <p>Antes de cambiar nada guarda cómo deshacerlo. Cada cambio queda en un historial con
+          su botón <strong>Deshacer</strong>.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="seccion alterna">
+  <div class="ancho">
+    <h2>Por qué S.O.I.A.</h2>
+    <ul class="tarjetas">
+      <li><h3>Privacidad comprobable</h3><p>Sin telemetría ni analíticas. Cada conexión del
+        sistema está documentada y puedes comprobarlo en tu equipo con
+        <code>soia-privacy-check</code>.</p></li>
+      <li><h3>IA que vive en tu equipo</h3><p>El modelo (Qwen3, con llama.cpp) se ejecuta en
+        tu ordenador y el sistema le impide usar la red. Se elige solo según tu memoria y tu
+        gráfica.</p></li>
+      <li><h3>No se rompe</h3><p>Cada actualización es una imagen completa y firmada. Si algo
+        falla, vuelves a la versión anterior en un reinicio.</p></li>
+      <li><h3>Familiar desde el primer día</h3><p>Escritorio KDE Plasma con la barra abajo y el
+        menú a la izquierda. Firefox, LibreOffice y VLC se instalan solos tras el primer arranque.</p></li>
+      <li><h3>En español de verdad</h3><p>Instalador, escritorio, asistente y documentación en
+        español desde el primer minuto.</p></li>
+      <li><h3>Tú mandas</h3><p>La IA se carga solo cuando la usas y se puede apagar del
+        todo. Sin ella tienes un Fedora KDE completo.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="seccion">
+  <div class="ancho">
+    <h2>Así se ve</h2>
+    <p class="intro">Capturas reales de las pruebas en máquina virtual.</p>
+    <div class="galeria">
+      <figure><img src="img/escritorio.png" width="960" height="640" loading="lazy" alt="Escritorio KDE Plasma de S.O.I.A. con el centro de bienvenida"></figure>
+      <figure><img src="img/inicio-sesion.png" width="960" height="640" loading="lazy" alt="Pantalla de inicio de sesión de S.O.I.A."></figure>
+      <figure><img src="img/writer.png" width="960" height="640" loading="lazy" alt="LibreOffice Writer con el corrector en español"></figure>
+      <figure><img src="img/firefox.png" width="960" height="640" loading="lazy" alt="Firefox con las políticas que desactivan la telemetría"></figure>
+    </div>
+  </div>
+</section>
+
+<section id="privacidad" class="seccion alterna">
+  <div class="ancho">
+    <h2>Privacidad que se puede comprobar</h2>
+    <p class="intro">No te pedimos que te fíes: cada promesa la impone el sistema y se puede
+      verificar.</p>
+    <div class="comparar">
+      <table>
+        <caption>S.O.I.A. frente a un asistente típico en la nube</caption>
+        <thead><tr><th scope="col"></th><th scope="col">S.O.I.A.</th><th scope="col">En la nube</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Dónde se procesan tus preguntas</th><td>En tu ordenador</td><td>En servidores de terceros</td></tr>
+          <tr><th scope="row">Funciona sin internet</th><td>Sí</td><td>No</td></tr>
+          <tr><th scope="row">Ejecuta órdenes que escribe la IA</th><td>Nunca: solo herramientas de un catálogo cerrado</td><td>Depende del producto</td></tr>
+          <tr><th scope="row">Cambios con confirmación y deshacer</th><td>Siempre</td><td>Depende del producto</td></tr>
+          <tr><th scope="row">Telemetría</th><td>Ninguna, y se puede comprobar</td><td>Habitual</td></tr>
+          <tr><th scope="row">Coste</th><td>Libre y gratuito</td><td>Suscripción o tus datos</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="lista">
+      <li><strong>La IA no tiene red.</strong> El motor y el agente corren con la red cortada
+        por systemd (<code>PrivateNetwork=yes</code>, solo sockets locales). No es una promesa
+        del código: el sistema no les da conexión.</li>
+      <li><strong>Lo que sí se conecta, por escrito.</strong> Actualizaciones, aplicaciones,
+        hora y descarga del modelo: cada conexión, para qué sirve y cómo desactivarla, en
+        <a href="https://github.com/maanuuvegasCreator/soia/blob/produccion/docs/conexiones.md">conexiones.md</a>.</li>
+      <li><strong>Firmado de principio a fin.</strong> El sistema y los modelos de IA llegan
+        firmados; tu equipo rechaza cualquier actualización que no sea nuestra.</li>
+      <li><strong>Esta web tampoco te sigue.</strong> Ni cookies, ni analíticas, ni
+        JavaScript, ni nada cargado de otros sitios.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="estado" class="seccion">
+  <div class="ancho">
+    <h2>Cómo vamos</h2>
+    <p class="intro">S.O.I.A. todavía no tiene versión para el público. Esto es lo que ya
+      está hecho y publicado, por fases, a {{fecha}}.</p>
+    <ol class="fases">
+{{fases}}
+    </ol>
+    <p><a href="progreso/">Detalle tarea a tarea en la página de progreso →</a></p>
+  </div>
+</section>
+
+<section id="probar" class="seccion alterna">
+  <div class="ancho">
+    <h2>Pruébalo</h2>
+    <p class="aviso"><strong>Es una versión de desarrollo.</strong> Pruébala en una máquina
+      virtual o en un equipo de pruebas: instalarla borra el disco que elijas.</p>
+    <ol class="pasos">
+      <li><h3>Descarga la ISO</h3><p>En GitHub:
+        <a href="https://github.com/maanuuvegasCreator/soia/actions/workflows/build.yml?query=branch%3Aproduccion+is%3Asuccess">Construir imagen</a>
+        → la última ejecución en verde → <em>Artifacts</em> → <code>soia-iso-…</code>. Hace
+        falta una cuenta de GitHub.</p></li>
+      <li><h3>Comprueba que está bien</h3><p>El <code>.zip</code> trae <code>SHA256SUMS</code>
+        para verificar que la ISO no se ha dañado ni modificado.</p></li>
+      <li><h3>Instálala</h3><p>En VirtualBox o en un USB, paso a paso, en la
+        <a href="https://github.com/maanuuvegasCreator/soia/blob/produccion/docs/usuarios/instalar.md">guía de instalación</a>.</p></li>
+      <li><h3>Úsala</h3><p>Todo lo demás (el asistente, deshacer, actualizaciones, problemas
+        frecuentes) está en la
+        <a href="https://github.com/maanuuvegasCreator/soia/blob/produccion/docs/usuarios/README.md">guía de uso</a>.</p></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer class="pie">
+  <div class="ancho">
+    <p><strong>S.O.I.A.</strong> · Software libre con licencia Apache-2.0 ·
+      <a href="https://github.com/maanuuvegasCreator/soia">Código en GitHub</a> ·
+      <a href="https://github.com/maanuuvegasCreator/soia/issues">Avisar de un fallo</a> ·
+      <a href="progreso/">Progreso</a></p>
+    <p class="nota">Basado en Fedora y Universal Blue; no es un producto oficial de Fedora.
+      Esta web no usa cookies, ni analíticas, ni JavaScript.</p>
+  </div>
+</footer>
+</body>
+</html>

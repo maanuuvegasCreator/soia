@@ -1,7 +1,7 @@
 # Voz de salida: elección de voz y prueba en VM — 17/12/2026
 
 Prueba de `f6-voz-salida` ([issue #34](https://github.com/maanuuvegasCreator/soia/issues/34)),
-hecha por la IA de Ramirazo. Sostiene la [decisión 44](../arquitectura.md#decisiones).
+hecha por la IA de Ramirazo. Sostiene la [decisión 46](../arquitectura.md#decisiones).
 **Resultado:** el `llama-server` de la imagen (llama.cpp v1.2.0) genera voz en español sin red,
 con un servicio aislado por systemd. Para equipos modestos se elige **Pocket TTS, voz «lola»**
 (×8 tiempo real con 2 hilos, 211 MiB). Para equipos con GPU, **Qwen3-TTS 0.6B clonando la voz

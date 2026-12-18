@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Escribe lo que dices, con la escucha de S.O.I.A. (f6-voz-entrada, decisión 45).
+# Escribe lo que dices, con la escucha de S.O.I.A. (f6-voz-entrada, decisión 47).
 # No usa la red: graba el micrófono SOLO mientras se ejecuta (se para sola cuando te callas, o
 # a los 30 s), manda la grabación en memoria al servicio de escucha por
 # /run/soia-ia/escucha.sock y escribe el texto. No guarda el audio en ningún sitio.

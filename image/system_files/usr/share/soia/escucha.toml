@@ -1,4 +1,4 @@
-# Escucha de S.O.I.A.: reconocimiento de voz (f6-voz-entrada, decisión 45).
+# Escucha de S.O.I.A.: reconocimiento de voz (f6-voz-entrada, decisión 47).
 #
 # El selector (python3 -m soia_core escucha) elige el MEJOR modelo que el equipo mueve con soltura,
 # con las mismas reglas que la voz (voz.toml):

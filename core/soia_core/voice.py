@@ -1,4 +1,4 @@
-"""Voz de salida (`f6-voz-salida`, decisión 44): el asistente lee sus respuestas en voz alta.
+"""Voz de salida (`f6-voz-salida`, decisión 46): el asistente lee sus respuestas en voz alta.
 
 Por niveles, como el modelo del chat (`/usr/share/soia/voz.toml`):
 

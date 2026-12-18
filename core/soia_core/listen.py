@@ -1,4 +1,4 @@
-"""Voz de entrada (`f6-voz-entrada`, decisión 45): la persona le habla al asistente.
+"""Voz de entrada (`f6-voz-entrada`, decisión 47): la persona le habla al asistente.
 
 Por niveles, como el modelo del chat y la voz (`/usr/share/soia/escucha.toml`):
 

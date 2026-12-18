@@ -30,8 +30,20 @@ al reiniciar. Antes, instantánea `antes-flatpak` con la VM apagada. Diseño: de
 | Deshacer | ✅ | «Deshacer» → «Deshecho: Instalar «mpv»». La aplicación queda desinstalada y `~/.var/app/io.mpv.Mpv` (los datos de la persona) se conserva ([captura](capturas/2026-12-17-instalar-deshecho.png)). |
 | Otra vez, con la línea de órdenes y la unidad final | ✅ | `preguntar` → `confirmar` → instalada → `deshacer` → desinstalada, ya con el aislamiento definitivo. |
 
-## Pendiente
+## Con la imagen publicada (promoción #67, `sha256:dbd86d4f…`)
 
-- Repetirlo con la imagen publicada que lleve estos cambios (sin la capa temporal).
-- La app del escritorio de la imagen aún espera 330 s como máximo al confirmar. La nueva espera
-  hasta 65 minutos, para aplicaciones grandes; llega con la próxima imagen.
+`bootc upgrade` y reinicio, sin capa temporal: todo viene en la imagen.
+
+| Prueba | Resultado | Detalle |
+|---|---|---|
+| Unidades | ✅ | `soia-instalador.socket` habilitado de serie (el enlace de `/etc` viene en la imagen), activo; regla de polkit presente; `systemd-analyze security` 4.1. |
+| Instalar desde el escritorio | ✅ | Meta+I, «instala el reproductor mpv» → la misma propuesta → «Hacerlo» → sin contraseña, instalada en unos 15 s; `flatpak run io.mpv.Mpv --version` → mpv 0.42.0. Historial: nivel `sistema` con `datos_deshacer` guardados antes. |
+| Deshacer | ✅ | «Deshacer» → «Deshecho: Instalar «mpv»», desinstalada, `~/.var/app/io.mpv.Mpv` conservado ([captura](capturas/2026-12-17-instalar-imagen-publicada.png)). |
+
+Observación (no bloquea): mientras el modelo pensaba, la pantalla se bloqueó por inactividad.
+Al desbloquear, «Hacerlo» ya no tenía el foco y Mayús+Tab llevaba primero a «Nueva
+conversación»; con Tab se llegaba a «Hacerlo». Convendría devolver el foco a la propuesta
+cuando la ventana vuelve a estar activa.
+
+Limpieza: se quitaron el inicio de sesión automático y los datos de prueba de mpv; el
+historial del usuario `soia` conserva las entradas de la prueba.
