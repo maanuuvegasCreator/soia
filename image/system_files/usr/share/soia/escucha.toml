@@ -1,0 +1,39 @@
+# Escucha de S.O.I.A.: reconocimiento de voz (f6-voz-entrada, decisión 47).
+#
+# El selector (python3 -m soia_core escucha) elige el MEJOR modelo que el equipo mueve con soltura,
+# con las mismas reglas que la voz (voz.toml):
+#
+# - Los niveles `solo_gpu` exigen GPU dedicada y la VRAM que necesitan (`memoria_mib`) libre
+#   DESPUÉS de la que ocupan el modelo del chat (modelos.toml) y la voz, si va en la GPU.
+# - Los demás van en CPU: caben si `memoria_mib` es como mucho la cuarta parte de la RAM.
+# - Además tiene que haber sitio en el disco (los dos archivos + 1 GiB), salvo que ya esté.
+#
+# Cada nivel son dos GGUF Q8_0: `modelo` (el decodificador de texto) y `mmproj` (el codificador
+# de audio), convertidos desde los pesos oficiales (`origen` y `revision` fijados) con el
+# convertidor de la misma versión de llama.cpp que lleva la imagen (necesita transformers 5).
+# Se instalan en /var/lib/soia/escucha/<id>/ (modelo.gguf y mmproj.gguf) y el enlace
+# /var/lib/soia/escucha/actual apunta al nivel activo; antes se comprueba su SHA256.
+# `memoria_mib`: pico medido con llama-server (--parallel 1 --ctx-size 4096) en VM, 17/12/2026.
+
+[[nivel]]
+id = "basico"
+nombre = "Cohere Transcribe 2 Nano"
+memoria_mib = 800  # medido: 630-710 MiB; en CPU (4 núcleos) 3 s de voz se escriben en 0,2 s
+origen = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+revision = "d99838e261282b5198596c33d7a106ca66230ff0"
+licencia = "Apache-2.0"
+atribucion = "Cohere Transcribe 2 Nano, de Cohere Labs (Apache-2.0)"
+modelo = { tamano = 89563136, sha256 = "9bdc010448d22014def7f532a5456cf02020e343ed32800406b048d647a5fc24" }
+mmproj = { tamano = 383457888, sha256 = "92ef84452f12e58da468c488b3c3d362247ac5cddaaf7f5c2b8fd50e5af00408" }
+
+[[nivel]]
+id = "alto"
+nombre = "Cohere Transcribe 2"
+solo_gpu = true
+memoria_mib = 2600  # medido en CPU: 2,3 GiB (y 3 s de voz en 0,36 s); en GPU, por medir
+origen = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+revision = "e7a14c47621a0b2f905fe22e42f601ac0e218201"
+licencia = "Apache-2.0"
+atribucion = "Cohere Transcribe 2, de Cohere Labs (Apache-2.0)"
+modelo = { tamano = 160928160, sha256 = "5339f199f274f8efd65a5f36305e8962455143912cf1c9406df058e3903321bd" }
+mmproj = { tamano = 2105130272, sha256 = "089f0d6cec1c8b64ca42543fe62e16282a32025d43bcbaab1802ab0219ddd55d" }

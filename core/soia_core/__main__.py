@@ -5,7 +5,12 @@
     python -m soia_core hardware                         # detector de hardware (JSON)
     python -m soia_core modelo [--catalogo F]            # qué nivel de modelo cabe (JSON)
     python -m soia_core perfil [--aplicar DIR]           # perfil del equipo (fase 5, JSON)
+    python -m soia_core voz [--catalogo F]               # qué voz cabe (JSON)
+    python -m soia_core decir "texto" [--salida F.wav]   # lo dice en voz alta (o a un WAV)
+    python -m soia_core escucha [--catalogo F]           # qué modelo de escucha cabe (JSON)
+    python -m soia_core escuchar [--archivo F]           # graba y escribe lo que se dice
     python -m soia_core agente [--socket S] [--motor M]  # daemon del agente (socket Unix)
+    python -m soia_core evaluar [--motor M] [--json]     # ¿elige bien la herramienta? (nota)
     python -m soia_core preguntar "texto" [--socket S]   # cliente de prueba del daemon
     python -m soia_core confirmar|cancelar|deshacer ID   # fase 4: lo mismo que los botones
     python -m soia_core historial [--borrar]             # historial de acciones del asistente
@@ -37,6 +42,13 @@ def _load(directory: Path) -> Catalog | None:
         return None
 
 
+def _seconds(value: str) -> float:
+    seconds = float(value)
+    if not 1 <= seconds <= 120:
+        raise argparse.ArgumentTypeError("entre 1 y 120 segundos")
+    return seconds
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="soia_core", description="Agente de S.O.I.A.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -53,10 +65,37 @@ def main(argv: list[str] | None = None) -> int:
     perfil = sub.add_parser("perfil", help="perfil del equipo según su hardware (JSON)")
     perfil.add_argument("--aplicar", type=Path, default=None, help="escribe el perfil en DIR")
     perfil.add_argument("--forzar", type=Path, default=None, help=argparse.SUPPRESS)
+    voz = sub.add_parser("voz", help="qué voz cabe en este equipo (JSON)")
+    voz.add_argument("--catalogo", type=Path, default=None, help="voz.toml")
+    decir = sub.add_parser("decir", help="lee un texto en voz alta (- o nada: entrada estándar)")
+    decir.add_argument("texto", nargs="*")
+    decir.add_argument("--socket", type=Path, default=None, help="socket del servicio de voz")
+    decir.add_argument("--catalogo", type=Path, default=None, help="voz.toml")
+    decir.add_argument("--salida", type=Path, default=None, help="guardar en un WAV")
+    decir.add_argument(
+        "--texto", dest="texto_solo", action="store_true", help="solo mostrar lo que diría"
+    )
+    escucha = sub.add_parser("escucha", help="qué modelo de escucha cabe en este equipo (JSON)")
+    escucha.add_argument("--catalogo", type=Path, default=None, help="escucha.toml")
+    escuchar = sub.add_parser("escuchar", help="graba el micrófono y escribe lo que se dice")
+    escuchar.add_argument("--archivo", type=Path, default=None, help="transcribir un audio")
+    escuchar.add_argument("--fuente", default=None, help="micrófono (nodo de PipeWire)")
+    escuchar.add_argument(
+        "--segundos", type=_seconds, default=30.0, help="máximo de grabación (1-120)"
+    )
+    escuchar.add_argument("--socket", type=Path, default=None, help="socket del servicio")
+    escuchar.add_argument("--catalogo", type=Path, default=None, help="escucha.toml")
     agente = sub.add_parser("agente", help="arranca el daemon del agente")
     agente.add_argument("--socket", type=Path, default=None, help="socket del agente")
     agente.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
     agente.add_argument("--herramientas", type=Path, default=DEFAULT_TOOLS)
+    evaluar = sub.add_parser(
+        "evaluar", help="¿elige bien el modelo la herramienta? (no ejecuta nada)"
+    )
+    evaluar.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
+    evaluar.add_argument("--herramientas", type=Path, default=DEFAULT_TOOLS)
+    evaluar.add_argument("--casos", type=Path, default=None, help="evaluacion.toml")
+    evaluar.add_argument("--json", action="store_true", help="resultado completo en JSON")
     preguntar = sub.add_parser("preguntar", help="envía una petición al daemon (pruebas)")
     preguntar.add_argument("texto")
     preguntar.add_argument("--socket", type=Path, default=None)
@@ -113,6 +152,14 @@ def main(argv: list[str] | None = None) -> int:
         reply = send(args.socket or default_socket(), message, ACTION_TIMEOUT if slow else 330.0)
         print(json.dumps(reply, ensure_ascii=False, indent=2))
         return 0 if reply.get("error") is None else 1
+    if args.command in ("voz", "decir"):
+        from .voice import voice_command
+
+        return voice_command(args)
+    if args.command in ("escucha", "escuchar"):
+        from .listen import listen_command
+
+        return listen_command(args)
     if args.command == "instalador":
         from .installer import InstallerError, listener_from_systemd
         from .installer import serve as serve_installer
@@ -145,8 +192,31 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "esquema":
         print(json.dumps(response_schema(catalog), ensure_ascii=False, indent=2))
         return 0
+    from .evaluation import CASES_FILE, EvaluationError, load_cases, uncovered_tools
+
+    if args.command == "evaluar":
+        from .evaluation import evaluate_command
+        from .llm import DEFAULT_SOCKET, LlamaClient
+
+        model = LlamaClient(args.motor or DEFAULT_SOCKET, temperature=0.0)
+        cases_path = args.casos or args.herramientas / CASES_FILE
+        return evaluate_command(catalog, cases_path, model, args.json)
     names = ", ".join(catalog.names) or "ninguna todavía"
     print(f"OK: catálogo válido ({len(catalog.tools)} herramientas: {names}).")
+    cases_path = args.herramientas / CASES_FILE
+    if catalog.tools and cases_path.is_file():
+        try:
+            cases = load_cases(cases_path, catalog)
+        except EvaluationError as exc:
+            print(f"ERROR: {cases_path} no es válido:", file=sys.stderr)
+            for error in exc.errors:
+                print(f"  - {error}", file=sys.stderr)
+            return 1
+        missing = uncovered_tools(cases, catalog)
+        if missing:
+            print(f"ERROR: sin casos en {CASES_FILE}: {', '.join(missing)}.", file=sys.stderr)
+            return 1
+        print(f"OK: {len(cases)} casos de la prueba de elección de herramientas.")
     return 0
 
 
