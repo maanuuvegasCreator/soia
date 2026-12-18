@@ -110,6 +110,31 @@ Posibles arreglos, a decidir:
 - Precalentar el prompt del sistema al cargar el modelo.
 - Acortar el prompt de las herramientas en el perfil «ligero».
 
+## Arreglo de la primera pregunta (`f5-primera-pregunta`, decisión 50)
+
+**Cambios**
+
+- El cliente del motor espera a `/health` con su propio plazo, de 15 minutos. Después, la respuesta tiene otros 10.
+- La app y el daemon esperan hasta 30 minutos, y a los 20 s la app avisa de que la IA puede estar cargándose.
+- La parte fija del prompt se guarda ya procesada en la caché del motor y se recupera al volver a cargarlo.
+
+**Medición en VM (18/12, 17:07-17:30)**
+
+- SOIA-auto con 2 núcleos, la CPU **al 50 %** y 4 GB; modelo 4B.
+- Agente y unidad del motor de la rama `manu-ia-lenta`, copiados sobre `bootc usr-overlay`.
+- Antes de cada pregunta se paraba el motor, como cuando se descarga solo tras 10 minutos sin uso.
+
+| Pregunta en frío | Resultado | Tiempo | Detalle del motor |
+|---|---|---|---|
+| Sin caché | ✅ responde bien | 721 s | Carga en 178 s, procesa las 923 fichas del prompt fijo en 198 s y lo guarda (136 MB). |
+| Con caché | ✅ responde bien | **209 s** | Carga en 125 s, recupera la caché y solo procesa 20 fichas nuevas. |
+
+Antes del arreglo, la misma pregunta se cortaba a los 300 s, y eso con la CPU al 100 %.
+
+La primera vez, el registro del motor dice «Unable to restore slot»: todavía no había caché. Es lo esperado. Después la procesa y la guarda.
+
+**En la app**, con la app compilada por el CI: a los 20 s de «Pensando…» sale el aviso «Sigue pensando. Si llevabas un rato sin usarla, la IA se está cargando…» ([captura](capturas/2026-12-18-primera-pregunta-aviso.png)). Desaparece al llegar la respuesta. La primera versión no lo enseñaba: un `Timer` que no se repite se para solo al dispararse, y eso borraba el aviso en el mismo instante. Está corregido.
+
 ## Limpieza
 
 SOIA-auto volvió a tener 4 núcleos, 8 GB y la CPU al 50 %. También se dejó como antes de la medición:

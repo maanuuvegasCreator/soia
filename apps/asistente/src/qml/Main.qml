@@ -124,8 +124,10 @@ Kirigami.ApplicationWindow {
         onReplied: reply => root.addReply(reply)
         onFailed: message => root.add("error", message)
         onBusyChanged: {
-            if (!busy)
+            if (!busy) {
+                slowTimer.slow = false;
                 input.forceActiveFocus();
+            }
         }
     }
 
@@ -169,6 +171,19 @@ Kirigami.ApplicationWindow {
                 suggestionClient.setSuggestionsEnabled(activadas);
             }
         }
+    }
+
+    // En un equipo lento, la primera pregunta tras un rato sin uso carga la IA y tarda
+    // minutos (decisión 50): a los 20 s se dice para que no parezca colgada.
+    Timer {
+        id: slowTimer
+
+        property bool slow: false
+
+        interval: 20000
+        running: agent.busy
+        // Al dispararse, el Timer se para solo: el aviso se quita al acabar (onBusyChanged).
+        onTriggered: slow = agent.busy
     }
 
     // Atajo de «Nueva conversación», con el foco en cualquier parte de la ventana.
@@ -355,6 +370,12 @@ Kirigami.ApplicationWindow {
                 text: i18n("Pregunta lo que quieras sobre tu equipo")
                 explanation: i18n("Por ejemplo: «¿Por qué va lento?» o «¿Cuánto espacio me queda?». La IA funciona en este equipo: nada de lo que escribes sale de él. Si propone un cambio, no se hace hasta que lo confirmes, y se puede deshacer.")
             }
+        }
+
+        header: Kirigami.InlineMessage {
+            visible: slowTimer.slow
+            type: Kirigami.MessageType.Information
+            text: i18n("Sigue pensando. Si llevabas un rato sin usarla, la IA se está cargando: en un equipo modesto puede tardar unos minutos. Puedes cancelar cuando quieras.")
         }
 
         footer: QQC2.ToolBar {

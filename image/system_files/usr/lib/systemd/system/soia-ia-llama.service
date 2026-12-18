@@ -20,10 +20,20 @@ ExecStart=/usr/libexec/soia/llama-server \
     --host /run/soia-ia-motor/llama.sock \
     --model /var/lib/soia/modelos/actual.gguf \
     --no-webui \
-    --ctx-size 4096
+    --ctx-size 4096 \
+    --parallel 1 \
+    --slot-save-path /var/cache/soia-ia-motor
+# Caché del prompt fijo (instrucciones y herramientas, nunca datos de la persona) ya procesado,
+# para no repetirlo en cada carga (decisión 50). La pide el agente (core/soia_core/llm.py).
+# Las de hace más de 30 días se borran: son de un modelo o un prompt anteriores (o se rehacen).
+CacheDirectory=soia-ia-motor
+CacheDirectoryMode=0700
+ExecStartPre=-/usr/bin/find /var/cache/soia-ia-motor -maxdepth 1 -name prompt-*.bin -mtime +30 -delete
 # «Arrancado» = modelo cargado y respondiendo: así el proxy no pasa peticiones antes de tiempo.
-ExecStartPost=/bin/bash -c 'for _ in $$(seq 600); do curl -sf --unix-socket /run/soia-ia-motor/llama.sock http://localhost/health >/dev/null && exit 0; sleep 0.5; done; exit 1'
-TimeoutStartSec=5min
+# En un equipo lento (disco mecánico, 2 núcleos) cargar el modelo pasa de 2 minutos: hasta
+# 15, igual que la espera del agente (READY_TIMEOUT de llm.py).
+ExecStartPost=/bin/bash -c 'for _ in $$(seq 1800); do curl -sf --unix-socket /run/soia-ia-motor/llama.sock http://localhost/health >/dev/null && exit 0; sleep 0.5; done; exit 1'
+TimeoutStartSec=15min
 RuntimeDirectory=soia-ia-motor
 RuntimeDirectoryMode=0755
 # El proxy corre con otro usuario dinámico: el socket interno tiene que admitir su conexión.

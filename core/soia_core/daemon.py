@@ -268,14 +268,19 @@ def serve(agent: Agent, path: Path) -> None:
 # Confirmar o deshacer puede instalar o quitar una aplicación (soia-instalador): hasta una
 # hora de descarga más margen. Igual que ActionTimeoutMs de la app (agentclient.cpp).
 ACTION_TIMEOUT = 3900.0
+# Una pregunta: en un equipo lento, cargar el modelo y hasta varias llamadas al motor
+# (decisión 50). La persona puede cancelar antes. Igual que TimeoutMs de la app.
+REPLY_TIMEOUT = 1800.0
 
 
-def ask(path: Path, request: str, timeout: float = 330.0) -> dict[str, object]:
+def ask(path: Path, request: str, timeout: float = REPLY_TIMEOUT) -> dict[str, object]:
     """Cliente: envía una pregunta al daemon y devuelve su respuesta (pruebas y terminal)."""
     return send(path, {"peticion": request}, timeout)
 
 
-def send(path: Path, message: dict[str, object], timeout: float = 330.0) -> dict[str, object]:
+def send(
+    path: Path, message: dict[str, object], timeout: float = REPLY_TIMEOUT
+) -> dict[str, object]:
     """Cliente: envía un mensaje del protocolo y devuelve la respuesta."""
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
         sock.settimeout(timeout)
