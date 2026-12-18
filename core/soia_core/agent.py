@@ -19,7 +19,7 @@ from datetime import datetime
 from .catalog import Call, CallError, Catalog, parse_call, response_schema
 from .executor import Executor
 from .history import MAX_ENTRIES, History
-from .llm import ChatModel, LlmError
+from .llm import ChatModel, LlamaClient, LlmError
 from .manifest import Permission, validate_arguments
 from .memory import Memory
 from .routines import Routines
@@ -137,6 +137,10 @@ class Agent:
         self.suggestions = suggestions or Settings()
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
+        if isinstance(model, LlamaClient):
+            # La parte fija del prompt se guarda procesada en el motor (decisión 50). Lo que
+            # recuerda de la persona va detrás y no entra en la caché.
+            model.prompt_prefix = self.system
 
     def handle(self, request: str) -> Reply:
         messages = [

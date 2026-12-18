@@ -11,8 +11,9 @@ namespace
 constexpr qsizetype MaxRequest = 16000;
 // Una respuesta nunca debería pasar de esto; si pasa, algo va mal.
 constexpr qsizetype MaxReply = 4 * 1024 * 1024;
-// La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda).
-constexpr int TimeoutMs = 330 * 1000;
+// La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda): en
+// un equipo lento, varios minutos (decisión 50). Igual que REPLY_TIMEOUT de daemon.py.
+constexpr int TimeoutMs = 1800 * 1000;
 // Confirmar o deshacer puede instalar o quitar una aplicación: hasta una hora de descarga
 // más margen (igual que ACTION_TIMEOUT de core/soia_core/daemon.py).
 constexpr int ActionTimeoutMs = 3900 * 1000;
