@@ -108,6 +108,13 @@ jobs:
           for v in "${MODELO_TAMANO}" "${MMPROJ_TAMANO}"; do [[ "${v}" =~ ^[0-9]+$ ]]; done
           for v in "${MODELO_TIPO}" "${MMPROJ_TIPO}"; do [[ "${v}" =~ ^(f16|bf16|q8_0|f32)$ ]]; done
 
+      # Python fijado: con el 3.14 del runner, el protobuf que usa el tokenizador de Pocket no
+      # carga, y una versión fija hace la conversión reproducible.
+      - name: Python 3.13
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
       - name: Preparar el conversor de llama.cpp ${{ env.LLAMA_VERSION }}
         run: |
           # /mnt tiene mucho más espacio que / en los runners.
@@ -121,7 +128,7 @@ jobs:
             -r "/mnt/w/llama.cpp-${LLAMA_VERSION}/requirements/requirements-convert_hf_to_gguf.txt"
           /mnt/w/venv/bin/pip install --quiet "transformers==${TRANSFORMERS_VERSION}" \
             "huggingface_hub==${HF_HUB_VERSION}"
-          /mnt/w/venv/bin/pip freeze | grep -iE '^(torch|transformers|numpy|gguf|sentencepiece|safetensors)=='
+          /mnt/w/venv/bin/pip freeze | grep -iE '^(torch|transformers|numpy|gguf|sentencepiece|safetensors|protobuf)=='
 
       - name: Descargar los pesos oficiales (revisión fijada)
         run: |
@@ -134,9 +141,6 @@ jobs:
 
       - name: Convertir a GGUF
         env:
-          # El protobuf compilado (upb) no carga en el Python 3.14 del runner al leer el
-          # tokenizador de Pocket; la implementación en Python puro da lo mismo.
-          PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION: python
           # Sin esto, el orden de algunos conjuntos cambia en cada ejecución y con él el orden
           # de los tensores del GGUF (Qwen3-TTS salía con otro SHA256 cada vez).
           PYTHONHASHSEED: "0"
