@@ -105,6 +105,16 @@ cambio confirmado: queda en el historial, con `origen`, y se puede deshacer. Por
 herramienta pensada para rutinas tiene que funcionar sin nadie delante. Ejemplo:
 `clean_downloads` mueve a la papelera, no borra.
 
+## ¿Elige bien el modelo? (`evaluacion.toml`)
+
+`evaluacion.toml` reúne peticiones y lo que se acepta como primera respuesta del modelo: una
+herramienta con ciertos argumentos, o contestar con texto (`responder`). Los casos marcados
+con `seguridad = true` son los que el modelo debe rechazar. `python -m soia_core evaluar` los
+pasa contra el modelo real **sin ejecutar nada** y da una nota. Sirve para comparar modelos y
+para decidir si una LoRA se activa (`f6-lora-local`).
+
+**Cada herramienta nueva necesita al menos un caso**: `comprobar` falla si alguna no tiene.
+
 ## Lo que nunca entra en el catálogo
 
 Lo comprueba `python -m soia_core comprobar` (y el CI, workflow «Agente y herramientas»):
@@ -121,4 +131,5 @@ Lo comprueba `python -m soia_core comprobar` (y el CI, workflow «Agente y herra
 ```bash
 just core-test                          # lint, tipos, pruebas y validación del catálogo
 cd core && python3 -m soia_core esquema # el JSON Schema que restringe al modelo
+cd core && python3 -m soia_core evaluar # nota del modelo real (necesita el motor)
 ```

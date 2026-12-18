@@ -1,0 +1,19 @@
+[Unit]
+Description=SOIA: socket de la escucha (reconocimiento de voz; se carga solo cuando se usa)
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Sin modelo instalado no se escucha: soia-escuchar responde que aún no está listo.
+ConditionPathExists=/var/lib/soia/escucha/actual/modelo.gguf
+# Interruptor de la IA (f4-interruptor-ia): con la IA apagada tampoco se escucha.
+ConditionPathExists=!/etc/soia/ia-desactivada
+PartOf=soia-ia.target
+
+[Socket]
+# Solo un socket Unix, nunca TCP (principio 2). Lo usa soia-escuchar de cada usuario local.
+ListenStream=/run/soia-ia/escucha.sock
+SocketMode=0666
+DirectoryMode=0755
+RemoveOnStop=yes
+Service=soia-ia-escucha-proxy.service
+
+[Install]
+WantedBy=soia-ia.target

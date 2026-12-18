@@ -1,0 +1,52 @@
+name: Avisar de un fallo
+description: Algo no funciona como debería en S.O.I.A.
+title: "Fallo: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. S.O.I.A. no envía informes de errores automáticos: lo que nos cuentes aquí es lo único que sabremos.
+        **No escribas contraseñas, claves ni datos personales.** Si es un fallo de seguridad, no lo publiques aquí: usa el [aviso privado](https://github.com/maanuuvegasCreator/soia/security/advisories/new).
+  - type: textarea
+    id: que_hacias
+    attributes:
+      label: Qué hacías
+      description: Los pasos para que nos pase lo mismo.
+      placeholder: "1. Abro el asistente\n2. Le pido «pon el modo oscuro»\n3. Pulso «Hacerlo»"
+    validations:
+      required: true
+  - type: textarea
+    id: que_esperabas
+    attributes:
+      label: Qué esperabas que pasara
+    validations:
+      required: true
+  - type: textarea
+    id: que_paso
+    attributes:
+      label: Qué pasó
+      description: El mensaje de error, si lo hubo, copiado tal cual. Puedes arrastrar aquí una captura (revísala antes).
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde lo usas
+      options:
+        - Máquina virtual
+        - Ordenador de verdad
+        - No lo sé
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: Versión
+      description: "En la terminal (Konsole): `cat /etc/os-release | grep -E 'PRETTY_NAME|IMAGE_VERSION'` y `bootc status | head -5`."
+      render: text
+  - type: textarea
+    id: equipo
+    attributes:
+      label: Tu equipo (opcional)
+      description: "Si el fallo tiene que ver con el hardware, adjunta el archivo que crea `soia-informe-hardware` en tu carpeta personal. No incluye tu nombre, números de serie ni direcciones de red, pero revísalo antes de subirlo."
