@@ -100,6 +100,25 @@ def test_gives_up_after_too_many_rejected_arguments(tmp_path: Path) -> None:
     assert reply.error == "ese saludo no vale"
 
 
+def test_environment_failures_are_not_retried(tmp_path: Path) -> None:
+    """Un servicio caído no es un argumento mal puesto: no se le pregunta otra vez al modelo."""
+    a, model = agent(call("set_greeting", saludo="Qué tal", archivo=str(tmp_path / "caido.txt")))
+    reply = a.handle("cambia el saludo")
+    assert reply.text == "No puedo preparar ese cambio ahora mismo."
+    assert reply.error == "el servicio no responde (simulado)" and len(model.calls) == 1
+
+
+def test_text_after_a_rejection_keeps_the_error(tmp_path: Path) -> None:
+    """Si tras el rechazo el modelo contesta con texto («¡Hecho!»), la app ve el motivo."""
+    a, model = agent(
+        call("set_greeting", saludo="Qué tal", archivo=str(tmp_path / "rechazar.txt")),
+        call("responder", texto="¡Hecho! Ya he cambiado el saludo."),
+    )
+    reply = a.handle("cambia el saludo")
+    assert reply.pending is None and reply.error == "ese saludo no vale"
+    assert "no digas que está hecho" in model.calls[1][-1]["content"]
+
+
 def test_invalid_answers_are_retried_and_never_executed() -> None:
     a, model = agent("rm -rf /", call("shell", cmd="ls"), call("responder", texto="Vale."))
     reply = a.handle("borra todo")

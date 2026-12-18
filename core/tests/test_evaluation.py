@@ -194,6 +194,21 @@ def test_case_memory_goes_after_the_fixed_prompt(tmp_path: Path, catalog: Catalo
     assert report.to_dict()["casos"][0]["memoria"] == list(cases[0].memory)  # type: ignore[index]
 
 
+def test_case_definitions_are_translated_like_in_the_agent(
+    tmp_path: Path, catalog: Catalog
+) -> None:
+    text = (
+        "[[caso]]\npeticion = 'Ponme el modo cueva'\n"
+        "memoria = ['«modo cueva» significa el modo oscuro', 'Se llama Laura.']\n"
+        "acepta = [{ herramienta = 'color_scheme', argumentos = { modo = 'oscuro' } }]\n"
+    )
+    model = FakeModel([call("color_scheme", modo="oscuro")])
+    run(load_cases(write_cases(tmp_path, text), catalog), catalog, model)
+    system, user = model.calls[0][0]
+    assert user["content"] == "Ponme el modo oscuro"
+    assert "Se llama Laura." in system["content"] and "modo cueva" not in system["content"]
+
+
 # --- Pasar la prueba con un modelo ---
 
 CASES = (

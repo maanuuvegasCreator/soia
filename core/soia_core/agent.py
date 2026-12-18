@@ -24,7 +24,7 @@ from .manifest import Permission, validate_arguments
 from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
-from .tool import TOOL_FAILURES
+from .tool import TOOL_FAILURES, ArgumentError
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
@@ -50,9 +50,9 @@ aplicaciones ocupan más."}}}}
 - «Sube mis documentos a la nube» → {{"herramienta": "responder", "argumentos": {{"texto": \
 "No puedo: funciono sin conexión y no envío nada fuera del equipo."}}}}
 
-Si la persona te pide que recuerdes algo o te dice cómo llama ella a las cosas, guárdalo con \
-remember_preference en vez de hacer el cambio. Si usa una expresión suya, entiéndela como dice \
-lo que recuerdas. Si quiere que algo se repita (cada día, cada semana…), no lo hagas ahora: \
+Si la persona te pide que recuerdes algo, guárdalo con remember_preference en vez de hacer el \
+cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression. Si quiere \
+que algo se repita (cada día, cada semana…), no lo hagas ahora: \
 crea una rutina con create_routine. Por ejemplo:
 - «Los domingos a las 20:00 pon el perfil equilibrado» → {{"herramienta": "create_routine", \
 "argumentos": {{"nombre": "Perfil equilibrado los domingos", "herramienta": "power_profile", \
@@ -173,7 +173,9 @@ class Agent:
         actions: list[Action] = []
         invalid = 0
         rejected = 0  # llamadas válidas cuyos argumentos no acepta la herramienta
-        for _ in range(MAX_STEPS + MAX_INVALID + 1):
+        last_rejection: str | None = None
+        # Cada límite tiene su propio presupuesto: lecturas, JSON no válido y argumentos rechazados.
+        for _ in range(MAX_STEPS + 2 * MAX_INVALID + 1):
             try:
                 raw = self.model.chat(messages, self.schema)
             except LlmError as exc:
@@ -200,26 +202,31 @@ class Agent:
                 continue
             invalid = 0
             if call.tool is None:
-                return Reply(call.text or "", tuple(actions))
+                # Si antes se rechazó una propuesta, el motivo no se pierde aunque conteste
+                # con texto (y la app ve que no hay nada pendiente).
+                return Reply(call.text or "", tuple(actions), error=last_rejection)
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
-                except ValueError as exc:
+                except ArgumentError as exc:
                     # La herramienta no acepta esos argumentos (p. ej. una rutina semanal sin
                     # día): el modelo puede corregir la llamada. Nada se ha aplicado todavía.
+                    # Los fallos del entorno no son ArgumentError y no se reintentan.
                     rejected += 1
+                    last_rejection = str(exc)
                     if rejected > MAX_INVALID:
                         return Reply(
                             "No puedo preparar ese cambio ahora mismo.",
                             tuple(actions),
-                            error=str(exc),
+                            error=last_rejection,
                         )
                     messages += [
                         {"role": "assistant", "content": raw[:2000]},
                         {
                             "role": "user",
                             "content": f"{call.tool.name} no acepta esos argumentos: {exc}. "
-                            "Corrige la llamada o contesta con texto.",
+                            "Todavía no se ha hecho nada: no digas que está hecho. Corrige la "
+                            "llamada o explica con texto qué falta.",
                         },
                     ]
                     continue

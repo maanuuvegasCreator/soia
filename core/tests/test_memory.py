@@ -15,7 +15,14 @@ from soia_core.catalog import load_catalog
 from soia_core.daemon import answer
 from soia_core.executor import Executor
 from soia_core.history import History
-from soia_core.memory import MAX_ITEMS, Memory, relevant, request_with_memory
+from soia_core.memory import (
+    MAX_ITEMS,
+    MAX_SUBSTITUTIONS,
+    Memory,
+    apply_memory,
+    relevant,
+    request_with_memory,
+)
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
 
@@ -74,59 +81,14 @@ def test_agent_uses_memory_and_forgets_at_once(tmp_path: Path) -> None:
     assert answer(agent, json.dumps({"olvidar": "no-existe"}).encode())["error"] is not None
 
 
-# --- Expresiones propias: la línea recordada va junto a la petición ---
+# --- Expresiones propias (decisión 53) ---
 
-JARGON = [
-    "Cuando dice «modo cueva» quiere el modo oscuro.",
-    "Llama «el trasto» al ordenador.",
-    "«Dale caña» significa el perfil de rendimiento.",
-    'Le gusta que le llamen "jefa".',
-    "Prefiere respuestas cortas.",
-]
-
-
-@pytest.mark.parametrize(
-    ("request_text", "expected"),
-    [
-        ("Ponme el MODO CUEVA", [JARGON[0]]),
-        ("dale cana al trasto", [JARGON[1], JARGON[2]]),  # sin tilde (voz) y sin el artículo
-        ("¿Qué tal, jefa?", [JARGON[3]]),
-        ("Pon el modo oscuro", []),
-        ("modos cuevas", []),  # palabras enteras, no trozos
-        ("cueva modo", []),
-    ],
-)
-def test_relevant_expressions(request_text: str, expected: list[str]) -> None:
-    assert relevant(request_text, JARGON) == expected
-
-
-def test_request_with_memory_only_adds_what_matters() -> None:
-    assert request_with_memory("Pon el modo oscuro", JARGON) == "Pon el modo oscuro"
-    text = request_with_memory("Ponme el modo cueva", JARGON)
-    assert text.startswith("Ponme el modo cueva\n\n(")
-    assert JARGON[0] in text and JARGON[4] not in text
-
-
-def test_agent_puts_matching_memory_next_to_the_request(tmp_path: Path) -> None:
-    catalog = load_catalog(GOOD)
-    memory = Memory(tmp_path / "memoria.json")
-    model = FakeModel()
-    agent = Agent(catalog, model, Executor(catalog, History(tmp_path / "h.json")), memory)
-    memory.add(JARGON[0])
-    agent.handle("Ponme el modo cueva")
-    assert model.requests[-1].startswith("Ponme el modo cueva\n\n")
-    assert JARGON[0] in model.requests[-1] and JARGON[0] in model.systems[-1]
-    memory.clear()  # olvidarlo es inmediato también aquí
-    agent.handle("Ponme el modo cueva")
-    assert model.requests[-1] == "Ponme el modo cueva"
-
-
-DEFINITIONS = [
-    "«modo cueva» significa el modo oscuro.",
+DEFS = [
+    "«modo cueva» significa el modo oscuro",
     "«el trasto» significa el ordenador",
-    "«Dale caña» quiere decir: poner el perfil de rendimiento.",
-    'Le gusta que le llamen "jefa".',
+    "«dale caña» significa poner el perfil de rendimiento",
 ]
+NOTE = "Le gusta que le llamen «jefa»."
 
 
 @pytest.mark.parametrize(
@@ -135,17 +97,99 @@ DEFINITIONS = [
         ("Ponme el MODO CUEVA, porfa", "Ponme el modo oscuro, porfa"),  # sin «el el»
         ("modo cueva", "el modo oscuro"),
         ("Dale caña al trasto", "poner el perfil de rendimiento al ordenador"),
-        ("dale cana", "poner el perfil de rendimiento"),
+        ("dale cana", "poner el perfil de rendimiento"),  # sin tilde (voz)
         ("¿Qué gráfica lleva el trasto?", "¿Qué gráfica lleva el ordenador?"),
+        ("pon  el   modo cueva\nya", "pon  el   modo oscuro\nya"),  # espacios raros
         ("Pon el modo oscuro", "Pon el modo oscuro"),
-        ("los modos cuevas", "los modos cuevas"),
+        ("los modos cuevas", "los modos cuevas"),  # palabras enteras, no trozos
     ],
 )
 def test_definitions_are_translated(request_text: str, expected: str) -> None:
-    assert request_with_memory(request_text, DEFINITIONS) == expected
+    asked, rest = apply_memory(request_text, DEFS)
+    assert asked == expected
+    if asked != request_text:
+        assert len(rest) < len(DEFS)  # lo traducido no se repite en el sistema
 
 
-def test_definitions_and_notes_together() -> None:
-    text = request_with_memory("Hola jefa, pon el modo cueva", DEFINITIONS)
-    assert text.startswith("Hola jefa, pon el modo oscuro\n\n(")
-    assert DEFINITIONS[3] in text and DEFINITIONS[0] not in text
+def test_decomposed_accents_are_not_left_behind() -> None:
+    """«café» con la tilde como carácter aparte (lo que a veces da la voz o un teclado)."""
+    defs = ["«modo café» significa el modo oscuro"]
+    assert request_with_memory("pon modo cafe\u0301", defs) == "pon el modo oscuro"
+
+
+def test_the_longest_expression_wins() -> None:
+    defs = ["«modo» significa perfil", "«modo cueva» significa el modo oscuro"]
+    assert request_with_memory("pon el modo cueva", defs) == "pon el modo oscuro"
+    assert request_with_memory("pon el modo", defs) == "pon el perfil"
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "A partir de ahora «modo cueva» significa el modo claro, apúntatelo",
+        "¿Qué significa modo cueva?",
+        "Recuerda que el modo cueva es para la noche",
+        "Olvida lo del modo cueva",
+    ],
+)
+def test_talking_about_an_expression_does_not_translate_it(request_text: str) -> None:
+    """Si la petición define, pregunta o pide recordar/olvidar, no se toca: si no, se
+    guardaría «el modo oscuro» significa el modo claro."""
+    asked, rest = apply_memory(request_text, DEFS)
+    assert asked == request_text and rest == DEFS  # y la definición sigue en el sistema
+
+
+def test_quoted_text_is_left_alone() -> None:
+    assert request_with_memory("Escribe «modo cueva» en el título", DEFS) == (
+        "Escribe «modo cueva» en el título"
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "«Kdenlive» es el programa que uso para editar vídeo",  # «es» no es una definición
+        "«dale caña» quiere decir: rendimiento",
+        "«modo cueva» significa el modo oscuro. Lo usa de noche y «modo playa» el claro",
+    ],
+)
+def test_only_the_exact_form_is_translated(line: str) -> None:
+    asked, rest = apply_memory("instala Kdenlive y dale caña al modo cueva", [line])
+    assert asked.startswith("instala Kdenlive y dale caña al modo cueva")
+    assert rest == [line]
+
+
+@pytest.mark.parametrize("expression", ["\u0301\u0301", "...", "  "])
+def test_expressions_without_letters_are_ignored(expression: str) -> None:
+    line = f"«{expression}» significa hola"
+    for text in ("¿qué?", "ok.", "pon ...... ya"):
+        assert apply_memory(text, [line]) == (text, [line])
+
+
+def test_output_does_not_grow_without_limit() -> None:
+    defs = ["«aa» significa " + "x" * 90]
+    asked = request_with_memory(" ".join(["aa"] * 500), defs)
+    assert asked.count("x" * 90) == MAX_SUBSTITUTIONS
+
+
+def test_other_quoted_lines_go_next_to_the_request() -> None:
+    asked, rest = apply_memory("Hola jefa, pon el modo cueva", [*DEFS, NOTE])
+    note = f"(Lo que recuerdas de esta persona y viene al caso: {NOTE})"
+    assert asked == f"Hola jefa, pon el modo oscuro\n\n{note}"
+    assert NOTE in rest and DEFS[0] not in rest
+    assert relevant("hola, jefa", [NOTE, DEFS[1]]) == [NOTE]
+
+
+def test_agent_translates_and_forgets_at_once(tmp_path: Path) -> None:
+    catalog = load_catalog(GOOD)
+    memory = Memory(tmp_path / "memoria.json")
+    model = FakeModel()
+    agent = Agent(catalog, model, Executor(catalog, History(tmp_path / "h.json")), memory)
+    memory.add(DEFS[0])
+    memory.add(NOTE)
+    agent.handle("Ponme el modo cueva")
+    assert model.requests[-1] == "Ponme el modo oscuro"
+    assert DEFS[0] not in model.systems[-1] and NOTE in model.systems[-1]
+    memory.clear()  # olvidarlo es inmediato también aquí
+    agent.handle("Ponme el modo cueva")
+    assert model.requests[-1] == "Ponme el modo cueva"
