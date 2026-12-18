@@ -7,6 +7,10 @@ es la decisión 19 de [arquitectura.md](../../docs/arquitectura.md)).
 `soia-probar-dock` cambia la configuración **de tu usuario** y guarda antes una copia, así que
 todo se deshace con `soia-probar-dock restaurar`.
 
+Todos los modos cambian también la **animación de abrir y cerrar ventanas** por una más
+corta y nítida que responde desde el primer fotograma ([soia-ventanas/](soia-ventanas/),
+efecto de KWin propio; por qué y medidas: [docs/dock-macos.md §6](../../docs/dock-macos.md#6-abrir-y-cerrar-ventanas-181226)).
+
 | Modo | Qué pone | Aumento al pasar el ratón | Rebote al abrir | Minimizar tipo genio |
 |---|---|---|---|---|
 | `soia` | Barra de menú arriba + **Dock de S.O.I.A.** abajo ([soia-dock/](soia-dock/), propio, optimizado) | Sí (×2) | Sí | Sí, hacia su icono |
@@ -101,6 +105,8 @@ Cómo gasta tan poco y por qué va fluido: [docs/dock-macos.md §5](../../docs/d
   papelera.
 - **Dos pantallas:** «Configurar el Dock…» → Ocultar y pantallas → «En todas las pantallas».
 - **Minimizar** una ventana: ¿el "genio" va hacia su icono del Dock?
+- **Abrir y cerrar ventanas:** ¿responde enseguida al cerrar? ¿Se ve suave al abrir, sin
+  golpe? (En la VM los tirones al abrir vienen del controlador gráfico de VirtualBox.)
 - **Ventanas maximizadas:** ¿se meten debajo del Dock o de la barra de arriba?
 - **Menú global:** abre Dolphin; su menú debe aparecer en la barra de arriba.
 - **Suspender y reanudar** (si la VM lo permite): ¿el Dock sigue ahí?

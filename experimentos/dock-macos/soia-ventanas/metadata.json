@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Equipo S.O.I.A."
+            }
+        ],
+        "Category": "Window Open/Close Animation",
+        "Description": "Las ventanas aparecen y desaparecen con un zoom corto y nítido que responde desde el primer fotograma. EXPERIMENTO de S.O.I.A.: no va en la imagen.",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-scale",
+        "Id": "soiaventanas",
+        "License": "Apache-2.0",
+        "Name": "Ventanas de S.O.I.A. (experimento)",
+        "Version": "0.1"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "toplevel-open-close-animation",
+    "X-Plasma-API": "javascript"
+}

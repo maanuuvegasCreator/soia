@@ -11,7 +11,9 @@
 #   soia-probar-dock crystal    barra de menú arriba + Crystal Dock abajo (zoom y rebote)
 #   soia-probar-dock restaurar  vuelve a como estaba antes de la primera prueba
 #
-# Todos los modos activan la "Lámpara mágica" de KWin (minimizar tipo genio).
+# Todos los modos activan la "Lámpara mágica" de KWin (minimizar tipo genio) y la animación
+# de abrir y cerrar ventanas de S.O.I.A. (efecto de KWin de la carpeta soia-ventanas/, solo
+# para tu usuario; sustituye a «Escalar»).
 # El modo soia instala el applet de la carpeta soia-dock/ (junto a este script) solo para tu
 # usuario, con kpackagetool6; corre dentro de plasmashell y no se conecta a la red.
 # El modo crystal instala el paquete crystal-dock de los repositorios de Fedora
@@ -29,6 +31,8 @@ CRYSTAL_CONF_DIR="${CRYSTAL_DIR}/KDE"
 CRYSTAL_AUTOSTART="${CONFIG}/autostart/crystal-dock.desktop"
 DOCK_ID=org.soia.dock
 DOCK_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/soia-dock"
+VENTANAS_ID=soiaventanas
+VENTANAS_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/soia-ventanas"
 
 # Aplicaciones fijadas en el Dock (las que trae S.O.I.A. y las básicas de KDE).
 APPS=(org.kde.dolphin org.mozilla.firefox org.libreoffice.LibreOffice org.videolan.VLC
@@ -45,7 +49,7 @@ comprobar_entorno() {
     [[ "${XDG_SESSION_TYPE:-}" == wayland ]] ||
         die "ejecútalo desde Konsole dentro de la sesión de Plasma (Wayland)."
     local orden
-    for orden in busctl kwriteconfig6 systemctl; do
+    for orden in busctl kreadconfig6 kwriteconfig6 systemctl; do
         command -v "${orden}" >/dev/null || die "falta la orden ${orden}."
     done
 }
@@ -162,11 +166,50 @@ instalar_dock_soia() {
     fi
 }
 
-lampara_magica() {
+# KWin no carga ni descarga efectos al releer kwinrc (reconfigure): se le pide por D-Bus,
+# según diga kwinrc o, si no dice nada, según vengan de serie. Primero se descargan (así
+# nunca hay dos de la misma categoría a la vez) y luego se cargan.
+EFECTOS=(magiclamp:false squash:true scale:true "${VENTANAS_ID}:false")
+sincronizar_efectos() {
+    local paso par id activo
+    for paso in unloadEffect loadEffect; do
+        for par in "${EFECTOS[@]}"; do
+            id=${par%%:*}
+            activo=$(kreadconfig6 --file kwinrc --group Plugins --key "${id}Enabled" --default "${par#*:}")
+            if { [[ "${paso}" == loadEffect ]] && [[ "${activo}" == true ]]; } ||
+                { [[ "${paso}" == unloadEffect ]] && [[ "${activo}" != true ]]; }; then
+                busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects "${paso}" s "${id}" \
+                    >/dev/null 2>&1 || true
+            fi
+        done
+    done
+}
+
+efecto_ventanas_instalado() {
+    kpackagetool6 --type KWin/Effect --show "${VENTANAS_ID}" >/dev/null 2>&1
+}
+
+# Lámpara mágica al minimizar y la animación de S.O.I.A. al abrir y cerrar ventanas.
+efectos_ventanas() {
+    [[ -f "${VENTANAS_SRC}/metadata.json" ]] ||
+        die "no encuentro ${VENTANAS_SRC}. Descarga la carpeta dock-macos completa (README.md)."
+    command -v kpackagetool6 >/dev/null || die "falta la orden kpackagetool6."
     info "Activando la Lámpara mágica (minimizar tipo genio)"
     kwriteconfig6 --file kwinrc --group Plugins --key magiclampEnabled true
     kwriteconfig6 --file kwinrc --group Plugins --key squashEnabled false
+    info "Activando la animación de abrir y cerrar ventanas de S.O.I.A."
+    if efecto_ventanas_instalado; then
+        kpackagetool6 --type KWin/Effect --upgrade "${VENTANAS_SRC}" >/dev/null
+    else
+        kpackagetool6 --type KWin/Effect --install "${VENTANAS_SRC}" >/dev/null
+    fi
+    kwriteconfig6 --file kwinrc --group Plugins --key "${VENTANAS_ID}Enabled" true
+    kwriteconfig6 --file kwinrc --group Plugins --key scaleEnabled false
+    # KWin guarda el efecto ya cargado: se descarga para que lea la versión nueva.
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s "${VENTANAS_ID}" \
+        >/dev/null 2>&1 || true
     busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
+    sincronizar_efectos
 }
 
 parar_crystal() {
@@ -258,7 +301,7 @@ modo_panel() {
     parar_crystal
     info "Barra de menú arriba y Dock nativo de Plasma abajo"
     plasma_script "${JS_BARRA_SUPERIOR}$(js_dock_nativo)"
-    lampara_magica
+    efectos_ventanas
     info "Listo. Para volver a como estaba: soia-probar-dock restaurar"
 }
 
@@ -269,7 +312,7 @@ modo_soia() {
     instalar_dock_soia
     info "Barra de menú arriba y Dock de S.O.I.A. abajo"
     plasma_script "${JS_BARRA_SUPERIOR}$(js_dock_soia)"
-    lampara_magica
+    efectos_ventanas
     info "Listo. Para volver a como estaba: soia-probar-dock restaurar"
 }
 
@@ -281,7 +324,7 @@ modo_crystal() {
     info "Barra de menú arriba (Crystal Dock hará de Dock)"
     plasma_script "${JS_BARRA_SUPERIOR}"
     configurar_crystal
-    lampara_magica
+    efectos_ventanas
     arrancar_crystal
     info "Listo. Para volver a como estaba: soia-probar-dock restaurar"
 }
@@ -311,8 +354,15 @@ restaurar() {
     if dock_soia_instalado; then
         kpackagetool6 --type Plasma/Applet --remove "${DOCK_ID}" >/dev/null
     fi
+    busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects unloadEffect s "${VENTANAS_ID}" \
+        >/dev/null 2>&1 || true
+    if efecto_ventanas_instalado; then
+        kpackagetool6 --type KWin/Effect --remove "${VENTANAS_ID}" >/dev/null
+    fi
     systemctl --user start plasma-plasmashell.service
     busctl --user call org.kde.KWin /KWin org.kde.KWin reconfigure >/dev/null
+    # Vuelven la animación de minimizar y la de abrir y cerrar que hubiera antes.
+    sincronizar_efectos
     rm -rf "${COPIA}"
     info "Restaurado."
     if command -v crystal-dock >/dev/null; then

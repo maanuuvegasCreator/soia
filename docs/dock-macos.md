@@ -454,9 +454,10 @@ Son efectos de KWin (`scale`, Lámpara mágica), no del Dock. Medido en la VM:
   núcleo mientras duran esas animaciones (gráfica VMSVGA con 3D sobre una RTX 3060,
   VirtualBox 7.0.6). Los tirones que se ven al abrir y cerrar ventanas en la VM vienen de
   emular la gráfica, no de S.O.I.A.
-- Por eso no se han cambiado los efectos de KWin: la fluidez real de abrir, cerrar y
-  minimizar hay que juzgarla en un equipo de verdad (tarea `f1-prueba-hardware-real`).
-  Una versión más nueva de VirtualBox podría ir mejor [E].
+- La fluidez real de abrir, cerrar y minimizar hay que juzgarla en un equipo de verdad
+  (tarea `f1-prueba-hardware-real`). Una versión más nueva de VirtualBox podría ir mejor
+  [E]. Lo que sí dependía de nosotros, el diseño de la animación de abrir y cerrar, se ha
+  rehecho: §6.
 
 ### Lo que falta
 
@@ -478,3 +479,64 @@ Son efectos de KWin (`scale`, Lámpara mágica), no del Dock. Medido en la VM:
 - `org.kde.taskmanager` no es API estable: ya cambió la firma de
   `requestPublishDelegateGeometry` entre Plasma 6.8 y la rama principal. Hay que probarlo con
   cada versión de Plasma.
+
+## 6. Abrir y cerrar ventanas (18/12/26)
+
+Al abrir y cerrar ventanas se notaba un retraso y un golpe. La animación es un efecto de
+KWin: Plasma trae **«Escalar»** (`scale`), y el kit lo cambia por uno propio, **«Ventanas de
+S.O.I.A.»** (`soia-ventanas/`, efecto en JavaScript de KWin, solo para el usuario y con
+vuelta atrás).
+
+### Qué fallaba en «Escalar»
+
+Cálculo con su código (KWin 6.8) para una ventana de 1000 px de ancho a 60 Hz:
+
+| | «Escalar» | «Ventanas de S.O.I.A.» |
+|---|---|---|
+| Abrir | 200 ms, del 80 % al 100 %, curva de salida | 220 ms, del **94 %** al 100 %, curva de salida |
+| Primer fotograma al abrir | el borde salta **23 px** | el borde se mueve **6 px** |
+| Cerrar | 200 ms, hasta el 80 %, curva de **entrada** | **160 ms**, hasta el 95 %, curva de salida |
+| Primeros 50 ms al cerrar | la ventana sigue opaca al **98 %**: parece que no ha hecho caso | ya está al **32 %** de opacidad |
+| Último fotograma al cerrar | el borde salta 23 px | casi quieto |
+
+- **El retraso al cerrar** venía de la curva de entrada: arranca casi parada, así que en los
+  primeros 50 ms la ventana apenas cambia y luego desaparece de golpe. Ahora responde desde
+  el primer fotograma (un 28 % más transparente) y frena al final, como un muelle sin rebote.
+- **El golpe al abrir** venía del recorrido: empezar al 80 % obliga a mover mucho el borde en
+  pocos fotogramas. Con un recorrido corto el movimiento por fotograma es casi cuatro veces
+  menor y se ve continuo; con una VM o un equipo que pierda algún fotograma, el salto que se
+  nota también es menor.
+- **Más nítida:** escalar una ventana emborrona su texto mientras dura. Al 94 % se emborrona
+  mucho menos que al 80 %, y a los dos tercios de la animación la ventana ya está opaca al
+  96 % y a poco más de 1 px de su tamaño final.
+- Si una ventana se cierra mientras aún aparece, su animación se redirige hacia el cierre
+  desde donde va, sin saltar antes a tamaño completo (comprobado en la VM cerrando Konsole
+  en cuanto aparece).
+- Igual que «Escalar», no anima menús, ventanas emergentes, el Dock, los paneles ni la
+  pantalla de bloqueo, mantiene el desenfoque de las ventanas que lo piden y respeta la
+  velocidad de animación de Plasma.
+
+### Medido en la VM
+
+Konsole abierta y cerrada 4 veces por ronda, 3 rondas con cada efecto, alternándolos:
+
+- **Gasta lo mismo:** KWin 6,9–8,9 % con «Escalar» y 6,4–7,8 % con el nuevo (es el mismo
+  trabajo: un escalado y una opacidad por fotograma, en la gráfica).
+- **Los fotogramas que llegan tarde no dependen del efecto:** en los 350 ms después de
+  aparecer la ventana llega tarde (más de 25 ms) el 19–21 % de los fotogramas con los dos;
+  al cerrar, el 3–4 %. Medido con una sonda en el Dock que apunta la hora de cada
+  fotograma.
+- **Esos tirones al abrir son de la VM:** cada vez que aparece una ventana, KWin escribe en
+  el registro errores del controlador gráfico de VirtualBox («Failed referencing shared
+  surface», «Error -22»): 231 en una hora de pruebas, desde el arranque y con cualquier
+  efecto. Es la gráfica emulada (VMSVGA, VirtualBox 7.0.6), no S.O.I.A.
+- Grabar la pantalla con VirtualBox no sirve para medir esto: guarda unos 14 fotogramas por
+  segundo aunque se le pidan 60.
+
+### En el kit
+
+`soia-probar-dock` (cualquier modo) instala el efecto con `kpackagetool6`, lo activa en
+`kwinrc` en lugar de «Escalar» y lo carga; `restaurar` lo quita y vuelve a cargar los
+efectos que hubiera antes. Al probarlo salió un fallo del kit: KWin **no carga ni descarga
+efectos al releer `kwinrc`**, así que tras `restaurar` seguía la Lámpara mágica (y sin
+«Squash») hasta volver a iniciar sesión. Ahora el kit se los pide por D-Bus uno a uno.
