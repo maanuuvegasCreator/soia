@@ -4,15 +4,22 @@
 #
 # Cada nivel de /usr/share/soia/voz.toml y escucha.toml son dos GGUF (`modelo` y `mmproj`) que
 # NO se publican hechos: se convierten aquí desde los pesos oficiales (`origen`, `revision`
-# fijada) con convert_hf_to_gguf.py de la MISMA versión de llama.cpp que lleva la imagen, y
-# cada archivo tiene que dar exactamente el SHA256 y el tamaño del catálogo.
+# fijada) con convert_hf_to_gguf.py de la MISMA versión de llama.cpp que lleva la imagen.
 #
-# - En cualquier rama (al cambiar un catálogo o este archivo): solo convierte y compara, sin
-#   publicar nada. Así se comprueba la conversión antes de llegar a `produccion`.
-# - En `produccion`: si todo coincide, sube cada nivel al paquete de la imagen con la etiqueta
-#   «voz-<nivel>» o «escucha-<nivel>» (artefacto OCI con las dos capas sin comprimir, así que el
-#   digest de cada capa es su SHA256) y lo firma con nuestra clave cosign, como los modelos del
-#   chat (modelos.yml). Si un nivel ya está publicado con los mismos SHA256, no se repite.
+# La conversión no da los mismos bytes en todos los procesadores (torch redondea distinto según
+# la CPU del runner; el tamaño sí coincide), así que no se reconvierte al publicar:
+#
+# - En cualquier rama que no sea `produccion` (al cambiar un catálogo o este archivo): convierte
+#   y compara con el catálogo. Lanzado a mano (workflow_dispatch), además guarda los GGUF como
+#   artefactos de la ejecución (90 días).
+# - El catálogo fija, por nivel, los SHA256 y tamaños de esos archivos y `conversion`, el número
+#   de la ejecución que los hizo: se sabe de dónde sale cada archivo.
+# - En `produccion`: recoge los GGUF de esa ejecución, comprueba SHA256 y tamaño contra el
+#   catálogo (si no coinciden, no publica) y sube cada nivel al paquete de la imagen con la
+#   etiqueta «voz-<nivel>» o «escucha-<nivel>» (artefacto OCI con las dos capas sin comprimir,
+#   así que el digest de cada capa es su SHA256) firmado con nuestra clave cosign, como los
+#   modelos del chat (modelos.yml). Si un nivel ya está publicado con los mismos SHA256, no se
+#   repite.
 #
 # Los equipos no lo descargan solos: solo si la persona activa la voz (decisión 51).
 name: Modelos de voz y escucha
@@ -71,6 +78,7 @@ jobs:
                       "clase": clase, "id": n["id"], "origen": n["origen"],
                       "revision": n["revision"], "carpeta": n.get("carpeta", ""),
                       "modelo": n["modelo"], "mmproj": n["mmproj"],
+                      "conversion": str(n.get("conversion", "")),
                   })
           print("niveles=" + json.dumps(niveles))
           EOF
@@ -78,6 +86,7 @@ jobs:
   convertir:
     name: ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
     needs: niveles
+    if: github.ref != 'refs/heads/produccion'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -183,29 +192,27 @@ jobs:
             echo "${f}: sha256 ${sha}, ${size} bytes (catálogo: ${want_sha}, ${want_size})"
           done
           echo "ok=${ok}" >> "${GITHUB_OUTPUT}"
-          if [[ "${ok}" != true && "${GITHUB_REF}" == refs/heads/produccion ]]; then
-            echo "::error::La conversión no coincide con el catálogo: no se publica."
-            exit 1
-          fi
+          echo "Ejecución: ${GITHUB_RUN_ID}" >> "${GITHUB_STEP_SUMMARY}"
 
-      - name: Guardar los GGUF para publicarlos
-        if: github.ref == 'refs/heads/produccion' && steps.comparar.outputs.ok == 'true'
+      - name: Guardar los GGUF (para fijarlos en el catálogo y publicarlos)
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
           path: |
             /mnt/w/out/modelo.gguf
             /mnt/w/out/mmproj.gguf
-          retention-days: 1
+          retention-days: 90
           compression-level: 0
 
   publicar:
     name: Publicar ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
-    needs: [niveles, convertir]
+    needs: niveles
     if: github.ref == 'refs/heads/produccion'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
+      actions: read # recoger los GGUF de la ejecución que los convirtió
       packages: write # subir el artefacto al paquete de la imagen
     strategy:
       fail-fast: false
@@ -217,11 +224,21 @@ jobs:
       NIVEL: ${{ matrix.nivel.id }}
       ORIGEN: ${{ matrix.nivel.origen }}
       MODELO_SHA256: ${{ matrix.nivel.modelo.sha256 }}
+      MODELO_TAMANO: ${{ matrix.nivel.modelo.tamano }}
       MMPROJ_SHA256: ${{ matrix.nivel.mmproj.sha256 }}
+      MMPROJ_TAMANO: ${{ matrix.nivel.mmproj.tamano }}
+      CONVERSION: ${{ matrix.nivel.conversion }}
     steps:
       - name: Preparar variables
         run: |
           [[ "${CLASE}" =~ ^(voz|escucha)$ && "${NIVEL}" =~ ^[a-z0-9_-]+$ ]]
+          for v in "${MODELO_SHA256}" "${MMPROJ_SHA256}"; do [[ "${v}" =~ ^[0-9a-f]{64}$ ]]; done
+          for v in "${MODELO_TAMANO}" "${MMPROJ_TAMANO}"; do [[ "${v}" =~ ^[0-9]+$ ]]; done
+          if [[ ! "${CONVERSION}" =~ ^[0-9]+$ ]]; then
+            echo "::error::${CLASE}-${NIVEL}: falta «conversion» en el catálogo (la ejecución que hizo los GGUF)."
+            exit 1
+          fi
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/pub  # hay sitio en /mnt
           REPO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/soia"
           echo "REPO=${REPO}" >> "${GITHUB_ENV}"
           echo "DESTINO=${REPO}:${CLASE}-${NIVEL}" >> "${GITHUB_ENV}"
@@ -259,13 +276,17 @@ jobs:
         with:
           name: ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
           path: /mnt/pub
+          run-id: ${{ matrix.nivel.conversion }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Subir como artefacto OCI
         if: steps.existe.outputs.publicado != 'true'
         working-directory: /mnt/pub
         run: |
+          # Exactamente los archivos del catálogo, o no se publica nada.
           echo "${MODELO_SHA256}  modelo.gguf" | sha256sum -c -
           echo "${MMPROJ_SHA256}  mmproj.gguf" | sha256sum -c -
+          [[ "$(stat -c %s modelo.gguf)" == "${MODELO_TAMANO}" && "$(stat -c %s mmproj.gguf)" == "${MMPROJ_TAMANO}" ]]
           oras push "${DESTINO}" \
             --artifact-type application/vnd.soia.modelo.v1 \
             --annotation "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
