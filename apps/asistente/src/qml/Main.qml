@@ -77,6 +77,23 @@ Kirigami.ApplicationWindow {
             return;
         }
         add(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
+        if (!reply.error && voice.readAloud)
+            voice.speak(reply.respuesta || "");
+    }
+
+    // Lo último que ha dicho la voz sobre el micrófono («No he oído nada»…); se borra solo.
+    property string avisoVoz: ""
+
+    function microphone() {
+        if (voice.listening) {
+            voice.cancelListening();
+        } else if (voice.listenReady) {
+            avisoVoz = "";
+            voice.startListening();
+        } else {
+            // Sin escucha descargada: se enseña dónde activarla (decisión 51).
+            root.pageStack.push(voicePage);
+        }
     }
 
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
@@ -115,6 +132,7 @@ Kirigami.ApplicationWindow {
     // Al abrir la ventana (también con Meta+I) se puede escribir directamente.
     Component.onCompleted: {
         suggestionClient.requestSuggestions();
+        voice.refresh();
         Qt.callLater(() => input.forceActiveFocus());
     }
 
@@ -145,6 +163,35 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // Voz (decisión 51): micrófono, leer en voz alta y la página para activarla.
+    VoiceControl {
+        id: voice
+
+        // Lo dicho va al cuadro de texto: la persona lo revisa y lo envía (no se envía solo).
+        onHeard: text => {
+            input.text = text;
+            input.forceActiveFocus();
+        }
+        onNotice: message => root.avisoVoz = message
+    }
+
+    Timer {
+        interval: 8000
+        running: root.avisoVoz.length > 0
+        onTriggered: root.avisoVoz = ""
+    }
+
+    // Esc para de escuchar o de leer en voz alta, esté donde esté el foco.
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: voice.listening || voice.speaking
+        onActivated: {
+            voice.cancelListening();
+            voice.stopSpeaking();
+            input.forceActiveFocus();
+        }
+    }
+
     ListModel {
         id: conversation
     }
@@ -159,6 +206,14 @@ Kirigami.ApplicationWindow {
         id: memoryPage
 
         Memoria {}
+    }
+
+    Component {
+        id: voicePage
+
+        Voz {
+            voz: voice
+        }
     }
 
     Component {
@@ -217,6 +272,13 @@ Kirigami.ApplicationWindow {
                 icon.name: "view-calendar-tasks"
                 displayHint: Kirigami.DisplayHint.KeepVisible
                 onTriggered: root.pageStack.push(routinesPage)
+            },
+            Kirigami.Action {
+                text: i18n("Voz")
+                icon.name: "audio-speakers-symbolic"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Hablarle al asistente y oír sus respuestas")
+                onTriggered: root.pageStack.push(voicePage)
             },
             Kirigami.Action {
                 id: newConversationAction
@@ -379,33 +441,72 @@ Kirigami.ApplicationWindow {
         }
 
         footer: QQC2.ToolBar {
-            contentItem: RowLayout {
+            contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 
-                QQC2.TextField {
-                    id: input
-
+                // Mientras graba se ve siempre (y lo anuncia el lector de pantalla).
+                Kirigami.InlineMessage {
                     Layout.fillWidth: true
-                    placeholderText: agent.busy ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
-                    enabled: !agent.busy
-                    maximumLength: 4000
-                    focus: true
-                    onAccepted: root.send()
-                    Accessible.name: i18n("Pregunta para el asistente")
+                    visible: voice.listening || voice.speaking || root.avisoVoz.length > 0
+                    type: voice.listening ? Kirigami.MessageType.Positive : Kirigami.MessageType.Information
+                    icon.source: voice.listening ? "audio-input-microphone" : "audio-speakers-symbolic"
+                    text: voice.listening ? i18n("%1 (Esc para cancelar)", voice.listenState) : voice.speaking ? i18n("Leyendo la respuesta en voz alta (Esc para parar).") : root.avisoVoz
+                    Accessible.role: Accessible.AlertMessage
+                    actions: [
+                        Kirigami.Action {
+                            visible: voice.listening || voice.speaking
+                            text: voice.listening ? i18n("Cancelar") : i18n("Parar")
+                            icon.name: "dialog-cancel"
+                            onTriggered: {
+                                voice.cancelListening();
+                                voice.stopSpeaking();
+                                input.forceActiveFocus();
+                            }
+                        }
+                    ]
                 }
 
-                QQC2.BusyIndicator {
-                    running: agent.busy
-                    visible: running
-                    implicitWidth: input.implicitHeight
-                    implicitHeight: input.implicitHeight
-                }
+                RowLayout {
+                    spacing: Kirigami.Units.smallSpacing
 
-                QQC2.Button {
-                    text: agent.busy ? i18n("Cancelar") : i18n("Enviar")
-                    icon.name: agent.busy ? "dialog-cancel" : "document-send"
-                    enabled: agent.busy || input.text.trim().length > 0
-                    onClicked: agent.busy ? agent.abort() : root.send()
+                    QQC2.TextField {
+                        id: input
+
+                        Layout.fillWidth: true
+                        placeholderText: agent.busy ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
+                        enabled: !agent.busy
+                        maximumLength: 4000
+                        focus: true
+                        onAccepted: root.send()
+                        Accessible.name: i18n("Pregunta para el asistente")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: voice.listening ? "media-record" : "audio-input-microphone"
+                        display: QQC2.AbstractButton.IconOnly
+                        text: voice.listening ? i18n("Dejar de escuchar") : voice.listenReady ? i18n("Hablar en vez de escribir") : i18n("Activar la voz para poder hablar")
+                        enabled: !agent.busy && !voice.changing
+                        highlighted: voice.listening
+                        onClicked: root.microphone()
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.visible: hovered || visualFocus
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        Accessible.name: text
+                    }
+
+                    QQC2.BusyIndicator {
+                        running: agent.busy
+                        visible: running
+                        implicitWidth: input.implicitHeight
+                        implicitHeight: input.implicitHeight
+                    }
+
+                    QQC2.Button {
+                        text: agent.busy ? i18n("Cancelar") : i18n("Enviar")
+                        icon.name: agent.busy ? "dialog-cancel" : "document-send"
+                        enabled: agent.busy || input.text.trim().length > 0
+                        onClicked: agent.busy ? agent.abort() : root.send()
+                    }
                 }
             }
         }

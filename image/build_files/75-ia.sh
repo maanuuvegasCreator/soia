@@ -39,7 +39,7 @@ printf 'd /var/lib/soia/escucha 0755 root root -\n' >> /usr/lib/tmpfiles.d/soia-
 # conectar con el socket del motor (sin aviso: es un «dontaudit»; comprobado en VM).
 install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/libexec/soia/soia-ia-proxyd
 
-chmod 0755 /usr/libexec/soia/soia-modelos /usr/bin/soia-ia
+chmod 0755 /usr/libexec/soia/soia-modelos /usr/libexec/soia/soia-voz /usr/bin/soia-ia
 command -v skopeo jq curl
 # El instalador de aplicaciones del asistente (f4-flatpak, decisión 43), la voz (decisión 46) y
 # la escucha (decisión 47) también arrancan solo con la primera petición: con el sistema solo

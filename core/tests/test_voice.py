@@ -98,6 +98,21 @@ def test_choose_voice(ram: float, vram: float, expected: str | None, tmp_path: P
     assert selection.on_gpu is (expected == "alto")
 
 
+def test_selection_has_what_the_downloader_and_the_app_need(tmp_path: Path) -> None:
+    """soia-modelos baja y comprueba los dos archivos; la app enseña el tamaño y los créditos
+    antes de que la persona pulse «Activar la voz» (decisión 51)."""
+    data = choose(hw(4), CATALOG, CHAT_CATALOG, tmp_path).to_dict()
+    basico = tiers()["basico"]
+    assert data["archivos"] == {
+        "modelo": {"sha256": basico.model.sha256, "tamano": basico.model.size},
+        "mmproj": {"sha256": basico.mmproj.sha256, "tamano": basico.mmproj.size},
+    }
+    assert data["tamano_mib"] == basico.size_mib > 0
+    assert data["licencia"] == "CC-BY-4.0" and "Kyutai" in str(data["atribucion"])
+    nothing = choose(hw(2), CATALOG, CHAT_CATALOG, tmp_path).to_dict()
+    assert nothing["archivos"] is None and nothing["tamano_mib"] is None
+
+
 def test_disk_space_and_already_downloaded() -> None:
     all_tiers = list(tiers().values())
     full = select_voice(hw(16, 16, disk_gib=0.5), all_tiers)

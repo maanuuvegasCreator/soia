@@ -86,6 +86,21 @@ class VoiceTier:
         return (self.model.size + self.mmproj.size) // MIB
 
 
+class Downloadable(Protocol):
+    """Un nivel de voz o de escucha: dos archivos que se descargan (soia-modelos)."""
+
+    @property
+    def model(self) -> VoiceFile: ...
+    @property
+    def mmproj(self) -> VoiceFile: ...
+    @property
+    def size_mib(self) -> int: ...
+    @property
+    def license(self) -> str: ...
+    @property
+    def attribution(self) -> str: ...
+
+
 @dataclass(frozen=True)
 class VoiceSelection:
     tier: VoiceTier | None
@@ -98,7 +113,24 @@ class VoiceSelection:
             "voz": self.tier.name if self.tier else None,
             "en_gpu": self.on_gpu,
             "motivo": self.reason,
+            **tier_files(self.tier),
         }
+
+
+def tier_files(tier: Downloadable | None) -> dict[str, object]:
+    """Lo que necesita el descargador (soia-modelos) y lo que la app enseña antes de bajarlo:
+    los dos archivos (SHA256 y tamaño), el total y la atribución que pide la licencia."""
+    if tier is None:
+        return {"archivos": None, "tamano_mib": None, "licencia": None, "atribucion": None}
+    return {
+        "archivos": {
+            "modelo": {"sha256": tier.model.sha256, "tamano": tier.model.size},
+            "mmproj": {"sha256": tier.mmproj.sha256, "tamano": tier.mmproj.size},
+        },
+        "tamano_mib": tier.size_mib,
+        "licencia": tier.license,
+        "atribucion": tier.attribution,
+    }
 
 
 def catalog_sha256(value: object, where: str) -> str:

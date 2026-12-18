@@ -12,6 +12,14 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   código usa sockets TCP/UDP, HTTP o vistas web; lo ejecutan `just check` y el CI.
 - **Cambios en el sistema:** si el agente propone uno, la app lo muestra como aviso. Aplicarlo
   (confirmar y deshacer) llega con la fase 4 (`f4-plan-apply-undo`, `f4-historial`).
+- **Voz, solo si la persona la activa** (decisión 51). La página «Voz» enseña que existe,
+  cuánto ocupa y un botón «Activar la voz»; el botón del micrófono lleva a ella mientras no
+  esté descargada. Para eso la app lanza programas fijos del sistema, con argumentos fijos y
+  sin shell (`QProcess`, en `src/voicecontrol.cpp`): `soia-ia voz estado|activar|desactivar`
+  (activar y desactivar piden permiso con polkit), `soia-escuchar` (graba **solo** al pulsar
+  el micrófono; el texto va al cuadro de escribir y no se envía solo) y `soia-decir -` (lee la
+  respuesta, que recibe por la entrada estándar como dato). Ninguno tiene red. Mientras graba
+  o lee se ve un aviso, y **Esc** lo para.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
 
