@@ -43,6 +43,13 @@ public:
     // Rutinas (f6-automatizaciones): verlas y quitar una.
     Q_INVOKABLE void requestRoutines();
     Q_INVOKABLE void removeRoutine(const QString &routineId);
+
+    // Sugerencias aprendidas del uso (f6-sugerencias-uso). Aceptar solo trae la propuesta
+    // de la rutina («Hacerlo» / «No»): no crea nada sin confirmar.
+    Q_INVOKABLE void requestSuggestions();
+    Q_INVOKABLE void acceptSuggestion(const QString &suggestionId);
+    Q_INVOKABLE void dismissSuggestion(const QString &suggestionId);
+    Q_INVOKABLE void setSuggestionsEnabled(bool enabled);
     // Deja de esperar la respuesta en curso.
     Q_INVOKABLE void abort();
 
