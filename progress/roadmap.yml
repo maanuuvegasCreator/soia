@@ -159,4 +159,5 @@ fases:
       - {id: f7-web-publica, titulo: "Web pública del proyecto", estado: en_curso, nota: "Web en la raíz de GitHub Pages; la página de progreso pasa a /progreso/. Falta publicarla (promoción a produccion).", responsable: Manu, suplente: Alejandro}
       - {id: f7-docs-usuarios, titulo: "Documentación para usuarios", estado: hecho, fecha: 2026-12-18, responsable: Manu, suplente: Alejandro}
       - {id: f7-comunidad, titulo: "Canal de comunidad", estado: pendiente, responsable: Manu, suplente: Jorge}
+      - {id: f7-diseno-escritorio, titulo: "Diseño visual propio: tema S.O.I.A. claro y oscuro, tipografía Inter y fondo nuevo", estado: en_curso, nota: "Estilo (colores, letra, ventanas, fondo); la disposición tipo Dock es el experimento de Jorge. Falta verlo instalado en VM.", responsable: Manu, suplente: Jorge}
       - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f2-prueba-sin-internet, f3-caso-lento, f4-plan-apply-undo]}
