@@ -51,10 +51,15 @@ envía telemetría igualmente ([detalle](../apps.md)).
 
 ## Pedir ayuda o avisar de un fallo
 
-Abre una [incidencia en GitHub](https://github.com/maanuuvegasCreator/soia/issues) con qué
-hacías, qué esperabas y qué pasó. Si es un problema del hardware, adjunta el informe que
-genera la terminal con `soia-informe-hardware` (no incluye tu nombre, números de serie ni
-direcciones de red; revísalo antes de enviarlo).
+- **Dudas:** pregunta en las [conversaciones de la comunidad](https://github.com/maanuuvegasCreator/soia/discussions). Hace falta una cuenta
+  de GitHub, que es gratuita.
+- **Un fallo:** abre una [incidencia](https://github.com/maanuuvegasCreator/soia/issues/new/choose)
+  con la plantilla «Avisar de un fallo»: te pide qué hacías, qué esperabas y qué pasó. Si es
+  un problema del hardware, adjunta el informe que genera la terminal con
+  `soia-informe-hardware` (no incluye tu nombre, números de serie ni direcciones de red;
+  revísalo antes de enviarlo).
+- **Un fallo de seguridad:** no lo publiques. Avísanos en privado como explica la
+  [política de seguridad](../../SECURITY.md).
 
-Si crees que has encontrado un **fallo de seguridad**, no lo publiques: usa *Security →
-Report a vulnerability* en GitHub.
+S.O.I.A. no envía informes de errores por su cuenta: solo sabemos lo que tú nos cuentes.
+Las normas de la comunidad están en [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md).
