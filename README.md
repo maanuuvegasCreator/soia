@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://maanuuvegascreator.github.io/soia/"><img alt="Progreso del proyecto" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmaanuuvegascreator.github.io%2Fsoia%2Festado.json&query=%24.progreso.publicado&suffix=%25&label=progreso&color=0f766e&style=for-the-badge"></a>
+  <a href="https://maanuuvegascreator.github.io/soia/progreso/"><img alt="Progreso del proyecto" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fmaanuuvegascreator.github.io%2Fsoia%2Festado.json&query=%24.progreso.publicado&suffix=%25&label=progreso&color=0f766e&style=for-the-badge"></a>
   <img alt="Fedora 45 KDE" src="https://img.shields.io/badge/Fedora%2045-KDE%20Plasma-1d99f3?style=for-the-badge&logo=fedora&logoColor=white">
   <img alt="IA 100 % local" src="https://img.shields.io/badge/IA-100%25%20local-5eead4?style=for-the-badge">
   <a href="LICENSE"><img alt="Licencia Apache-2.0" src="https://img.shields.io/badge/licencia-Apache--2.0-0b1e3a?style=for-the-badge"></a>
@@ -21,7 +21,8 @@
   <a href="#de-la-iso-al-escritorio"><b>Recorrido</b></a> ·
   <a href="#cómo-funciona"><b>Cómo funciona</b></a> ·
   <a href="#pruébalo"><b>Pruébalo</b></a> ·
-  <a href="https://maanuuvegascreator.github.io/soia/"><b>Progreso en directo</b></a>
+  <a href="https://maanuuvegascreator.github.io/soia/"><b>Web</b></a> ·
+  <a href="https://maanuuvegascreator.github.io/soia/progreso/"><b>Progreso en directo</b></a>
 </p>
 
 ---
@@ -43,7 +44,7 @@ Fíjate en tres cosas:
 1. **Consulta antes de hablar.** Para responder sobre tu equipo usa una herramienta de
    **solo lectura** (`hardware_info`), no se lo inventa.
 2. **Propone, no impone.** Un cambio en el sistema se queda en propuesta hasta que pulsas
-   *Confirmar*.
+   *Hacerlo*.
 3. **Todo tiene vuelta atrás.** Antes de actuar guarda cómo deshacerlo.
 
 ## Por qué S.O.I.A.
@@ -191,14 +192,15 @@ S.O.I.A. está en **desarrollo activo** y todavía no hay versión para el públ
 |---|---|:---:|
 | 0 · Cimientos | Repositorio, CI, imagen firmada | ✅ |
 | 1 · ISO base | Sistema instalable, privado, en español | ✅ <sub>falta la prueba en hardware real</sub> |
-| 2 · IA local | llama.cpp sin red, modelo según el hardware | 🛠️ |
-| 3 · Agente de solo lectura | «¿Por qué va lento?», disco, hardware | 🛠️ |
-| 4 · Agente con acciones | Permisos, confirmación, deshacer, historial | 🛠️ |
-| 5 · Optimización de hardware | Perfiles, zram, drivers, modo batería | ⏳ |
-| 6 · Extras | Voz, búsqueda semántica, automatizaciones | ⏳ |
-| 7 · Beta pública | Web, documentación, primeros 100 usuarios | ⏳ |
+| 2 · IA local | llama.cpp sin red, modelo según el hardware | ✅ <sub>en pruebas</sub> |
+| 3 · Agente de solo lectura | «¿Por qué va lento?», disco, hardware | ✅ <sub>en pruebas</sub> |
+| 4 · Agente con acciones | Permisos, confirmación, deshacer, historial | ✅ <sub>en pruebas</sub> |
+| 5 · Optimización de hardware | Perfiles, zram, drivers, modo batería | 🛠️ |
+| 6 · Extras | Voz, búsqueda semántica, automatizaciones | 🛠️ |
+| 7 · Beta pública | Web, documentación, primeros 100 usuarios | 🛠️ |
 
-📈 Detalle tarea a tarea, actualizado solo: **[página de progreso](https://maanuuvegascreator.github.io/soia/)**.
+📈 Al día y por fases en la **[web](https://maanuuvegascreator.github.io/soia/#estado)**; tarea a
+tarea en la **[página de progreso](https://maanuuvegascreator.github.io/soia/progreso/)**.
 
 ## Pruébalo
 

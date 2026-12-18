@@ -5,8 +5,9 @@ sola en cada push a `produccion` (la rama que publica; ver [ramas.md](ramas.md))
 publica en GitHub Pages. Muestra, por tanto, lo que ya ha llegado a los usuarios: lo que
 solo está en `main` aparece después de la siguiente promoción.
 
-- **Dirección:** `https://<propietario>.github.io/<repositorio>/` (GitHub pone el
-  propietario en minúsculas).
+- **Dirección:** `https://<propietario>.github.io/<repositorio>/progreso/` (GitHub pone el
+  propietario en minúsculas). En la raíz está la **web pública** del proyecto
+  (`web/`, ver «La web pública» más abajo); `estado.json` y `estado.md` siguen en la raíz.
 - **Fuente única de verdad:** [`progress/roadmap.yml`](../progress/roadmap.yml).
 - **Generador:** `progress/soia_progress/` (Python; solo usa PyYAML).
 - **Workflow:** [`.github/workflows/pages.yml`](../.github/workflows/pages.yml).
@@ -27,9 +28,11 @@ progress/roadmap.yml ──► validar ──► pruebas ──► generar site/
    tengan fecha y que solo Manu o Jorge figuren como validadores.
 2. **Probar.** Pruebas del cálculo, de la validación y de la página, incluida una que
    comprueba que el HTML no carga nada externo.
-3. **Generar.** `python -m soia_progress build` escribe `site/index.html`,
-   `site/style.css`, `site/favicon.svg` y el estado del equipo para las IAs:
-   `site/estado.json` y `site/estado.md` (ver [AGENTS.md](../AGENTS.md)).
+3. **Generar.** `python -m soia_progress build --web ../web` escribe la web pública en
+   `site/` (`index.html`, `estilo.css`, `favicon.svg`, `img/`), la página de progreso en
+   `site/progreso/` (`index.html`, `style.css`, `favicon.svg`) y el estado del equipo para
+   las IAs: `site/estado.json` y `site/estado.md` (ver [AGENTS.md](../AGENTS.md)). Sin
+   `--web`, la página de progreso va en la raíz, como antes (útil en local).
 4. **Publicar.** `actions/upload-pages-artifact` + `actions/deploy-pages`.
 
 Si el paso 1 o el 2 fallan, el workflow se para y **no se publica nada**: sigue en línea
@@ -282,3 +285,26 @@ El repositorio debe ser público (GitHub Pages en repos privados requiere un pla
 | Falla en "Desplegar" con un error de Pages | Pages no está configurado con Source "GitHub Actions" (ver arriba). |
 | El bloque de la ISO dice "Sin datos" | Aún no se ha ejecutado la ISO en `produccion`, o se renombró el workflow/job (ver arriba). |
 | Una tarea hecha no tiene enlace al commit | No está en una sola línea, o aún no se ha hecho commit del cambio a `hecho`. |
+
+## La web pública (`web/`)
+
+La web del proyecto (`f7-web-publica`) es HTML estático escrito a mano en
+[`web/index.html`](../web/index.html) y [`web/estilo.css`](../web/estilo.css). El generador
+(`progress/soia_progress/web.py`) solo:
+
+- rellena cuatro huecos: `{{csp}}` (la misma Content-Security-Policy que el progreso),
+  `{{progreso}}` (el porcentaje publicado), `{{fases}}` (una barra por fase) y `{{fecha}}`;
+- copia las imágenes del README (`docs/readme/asistente.svg` y `docs/readme/capturas/`), para
+  no tener dos copias de cada captura.
+
+Las mismas reglas que la página de progreso: **nada externo, sin JavaScript, sin cookies ni
+analíticas**. Lo comprueban las pruebas (`progress/tests/test_web.py`), que además revisan
+que todo lo que la web carga o enlaza dentro del sitio existe. En los PR que tocan `web/` o
+`docs/readme/`, el workflow genera la web (sin publicarla) para comprobar que no falta nada.
+
+Para verla en local:
+
+```bash
+cd progress && python -m soia_progress build --offline --no-branches --out ../site --web ../web
+# y abrir site/index.html en el navegador
+```
