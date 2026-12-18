@@ -4,8 +4,9 @@
 #
 # - Los niveles `solo_gpu` exigen GPU dedicada y la VRAM que necesitan (`memoria_mib`) libre
 #   DESPUÉS de la que ocupa el modelo del chat (que tiene prioridad: modelos.toml).
-# - Los demás van en CPU: caben si `memoria_mib` es como mucho la cuarta parte de la RAM (la
-#   mitad es para el modelo del chat y el resto para el sistema y las aplicaciones).
+# - Los demás van en CPU: caben si `memoria_mib` es como mucho la cuarta parte de la RAM (el
+#   modelo del chat puede usar el 60 %, decisión 52; cada uno solo ocupa memoria mientras se
+#   usa).
 # - Además tiene que haber sitio en el disco (los dos archivos + 1 GiB), salvo que ya esté.
 #
 # Cada nivel son dos GGUF (`modelo` y `mmproj`, el códec de audio) convertidos desde los pesos

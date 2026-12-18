@@ -1,8 +1,8 @@
 # Niveles de modelo de IA de S.O.I.A. (f2-selector-modelo).
 #
 # El selector (python -m soia_core modelo) elige el MAYOR nivel que cabe en el equipo:
-# en la VRAM dedicada si hay GPU dedicada; si no, en la mitad de la RAM (la otra mitad es
-# para el sistema y las aplicaciones). A cada modelo se le suma un margen para el contexto.
+# en la VRAM dedicada si hay GPU dedicada; si no, en el 60 % de la RAM (el resto es para el
+# sistema y las aplicaciones; decisión 52). A cada modelo se le suma un margen para el contexto.
 # `solo_gpu = true`: demasiado lento en CPU para un asistente; solo con GPU dedicada.
 #
 # Todos son modelos Qwen3 oficiales (licencia Apache-2.0). El SHA256 es el de Hugging Face;
