@@ -23,8 +23,8 @@ origen = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
 revision = "d99838e261282b5198596c33d7a106ca66230ff0"
 licencia = "Apache-2.0"
 atribucion = "Cohere Transcribe 2 Nano, de Cohere Labs (Apache-2.0)"
-modelo = { tamano = 89563136, sha256 = "9bdc010448d22014def7f532a5456cf02020e343ed32800406b048d647a5fc24" }
-mmproj = { tamano = 383457888, sha256 = "92ef84452f12e58da468c488b3c3d362247ac5cddaaf7f5c2b8fd50e5af00408" }
+modelo = { tamano = 89563136, sha256 = "9bdc010448d22014def7f532a5456cf02020e343ed32800406b048d647a5fc24", tipo = "q8_0" }
+mmproj = { tamano = 383457888, sha256 = "92ef84452f12e58da468c488b3c3d362247ac5cddaaf7f5c2b8fd50e5af00408", tipo = "q8_0" }
 
 [[nivel]]
 id = "alto"
@@ -35,5 +35,5 @@ origen = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
 revision = "e7a14c47621a0b2f905fe22e42f601ac0e218201"
 licencia = "Apache-2.0"
 atribucion = "Cohere Transcribe 2, de Cohere Labs (Apache-2.0)"
-modelo = { tamano = 160928160, sha256 = "5339f199f274f8efd65a5f36305e8962455143912cf1c9406df058e3903321bd" }
-mmproj = { tamano = 2105130272, sha256 = "089f0d6cec1c8b64ca42543fe62e16282a32025d43bcbaab1802ab0219ddd55d" }
+modelo = { tamano = 160928160, sha256 = "5339f199f274f8efd65a5f36305e8962455143912cf1c9406df058e3903321bd", tipo = "q8_0" }
+mmproj = { tamano = 2105130272, sha256 = "089f0d6cec1c8b64ca42543fe62e16282a32025d43bcbaab1802ab0219ddd55d", tipo = "q8_0" }

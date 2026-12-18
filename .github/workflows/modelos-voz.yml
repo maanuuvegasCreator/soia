@@ -1,0 +1,277 @@
+---
+# Convertir y publicar los modelos de voz y de escucha (f6-voz-salida, f6-voz-entrada,
+# decisiones 35, 46, 47 y 51).
+#
+# Cada nivel de /usr/share/soia/voz.toml y escucha.toml son dos GGUF (`modelo` y `mmproj`) que
+# NO se publican hechos: se convierten aquí desde los pesos oficiales (`origen`, `revision`
+# fijada) con convert_hf_to_gguf.py de la MISMA versión de llama.cpp que lleva la imagen, y
+# cada archivo tiene que dar exactamente el SHA256 y el tamaño del catálogo.
+#
+# - En cualquier rama (al cambiar un catálogo o este archivo): solo convierte y compara, sin
+#   publicar nada. Así se comprueba la conversión antes de llegar a `produccion`.
+# - En `produccion`: si todo coincide, sube cada nivel al paquete de la imagen con la etiqueta
+#   «voz-<nivel>» o «escucha-<nivel>» (artefacto OCI con las dos capas sin comprimir, así que el
+#   digest de cada capa es su SHA256) y lo firma con nuestra clave cosign, como los modelos del
+#   chat (modelos.yml). Si un nivel ya está publicado con los mismos SHA256, no se repite.
+#
+# Los equipos no lo descargan solos: solo si la persona activa la voz (decisión 51).
+name: Modelos de voz y escucha
+
+on:
+  push:
+    paths:
+      - "image/system_files/usr/share/soia/voz.toml"
+      - "image/system_files/usr/share/soia/escucha.toml"
+      - ".github/workflows/modelos-voz.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: modelos-voz-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Igual que LLAMA_VERSION y LLAMA_SHA256 del Containerfile (el conversor de la imagen).
+  LLAMA_VERSION: "1.2.0"
+  LLAMA_SHA256: 37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895
+  # Cohere Transcribe necesita transformers 5 (el requirements de llama.cpp fija 4.57).
+  TRANSFORMERS_VERSION: "5.27.1"
+  HF_HUB_VERSION: "2.8.0"
+  ORAS_VERSION: "1.5.0"
+  ORAS_SHA256: a3f9600ede822fa0eacc1160cb27243c1253f62cf2ddada7bebe203c551e6bb6
+
+jobs:
+  niveles:
+    name: Leer los catálogos
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      niveles: ${{ steps.leer.outputs.niveles }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Leer voz.toml y escucha.toml
+        id: leer
+        run: |
+          python3 - <<'EOF' >> "${GITHUB_OUTPUT}"
+          import json, tomllib
+          niveles = []
+          for clase in ("voz", "escucha"):
+              data = tomllib.load(open(f"image/system_files/usr/share/soia/{clase}.toml", "rb"))
+              for n in data["nivel"]:
+                  niveles.append({
+                      "clase": clase, "id": n["id"], "origen": n["origen"],
+                      "revision": n["revision"], "carpeta": n.get("carpeta", ""),
+                      "modelo": n["modelo"], "mmproj": n["mmproj"],
+                  })
+          print("niveles=" + json.dumps(niveles))
+          EOF
+
+  convertir:
+    name: ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
+    needs: niveles
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        nivel: ${{ fromJSON(needs.niveles.outputs.niveles) }}
+    env:
+      CLASE: ${{ matrix.nivel.clase }}
+      NIVEL: ${{ matrix.nivel.id }}
+      ORIGEN: ${{ matrix.nivel.origen }}
+      REVISION: ${{ matrix.nivel.revision }}
+      CARPETA: ${{ matrix.nivel.carpeta }}
+      MODELO_SHA256: ${{ matrix.nivel.modelo.sha256 }}
+      MODELO_TAMANO: ${{ matrix.nivel.modelo.tamano }}
+      MODELO_TIPO: ${{ matrix.nivel.modelo.tipo }}
+      MMPROJ_SHA256: ${{ matrix.nivel.mmproj.sha256 }}
+      MMPROJ_TAMANO: ${{ matrix.nivel.mmproj.tamano }}
+      MMPROJ_TIPO: ${{ matrix.nivel.mmproj.tipo }}
+    steps:
+      - name: Comprobar el catálogo
+        run: |
+          # El catálogo viene del repositorio, pero se valida igual antes de usarlo.
+          [[ "${CLASE}" =~ ^(voz|escucha)$ && "${NIVEL}" =~ ^[a-z0-9_-]+$ ]]
+          [[ "${ORIGEN}" =~ ^https://huggingface\.co/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]
+          [[ "${REVISION}" =~ ^[0-9a-f]{40}$ && "${CARPETA}" =~ ^[A-Za-z0-9._-]*$ ]]
+          for v in "${MODELO_SHA256}" "${MMPROJ_SHA256}"; do [[ "${v}" =~ ^[0-9a-f]{64}$ ]]; done
+          for v in "${MODELO_TAMANO}" "${MMPROJ_TAMANO}"; do [[ "${v}" =~ ^[0-9]+$ ]]; done
+          for v in "${MODELO_TIPO}" "${MMPROJ_TIPO}"; do [[ "${v}" =~ ^(f16|bf16|q8_0|f32)$ ]]; done
+
+      - name: Preparar el conversor de llama.cpp ${{ env.LLAMA_VERSION }}
+        run: |
+          # /mnt tiene mucho más espacio que / en los runners.
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/w
+          curl -fsSL -o /mnt/w/llama.tar.gz \
+            "https://github.com/ggml-org/llama.cpp/archive/refs/tags/v${LLAMA_VERSION}.tar.gz"
+          echo "${LLAMA_SHA256}  /mnt/w/llama.tar.gz" | sha256sum -c -
+          tar -xzf /mnt/w/llama.tar.gz -C /mnt/w
+          python3 -m venv /mnt/w/venv
+          /mnt/w/venv/bin/pip install --quiet \
+            -r "/mnt/w/llama.cpp-${LLAMA_VERSION}/requirements/requirements-convert_hf_to_gguf.txt"
+          /mnt/w/venv/bin/pip install --quiet "transformers==${TRANSFORMERS_VERSION}" \
+            "huggingface_hub==${HF_HUB_VERSION}"
+          /mnt/w/venv/bin/pip freeze | grep -iE '^(torch|transformers|numpy|gguf|sentencepiece|safetensors)=='
+
+      - name: Descargar los pesos oficiales (revisión fijada)
+        run: |
+          repo="${ORIGEN#https://huggingface.co/}"
+          # La carpeta se llama como el repositorio: el conversor guarda su nombre en el GGUF.
+          /mnt/w/venv/bin/hf download "${repo}" --revision "${REVISION}" \
+            --local-dir "/mnt/w/pesos/${repo##*/}"
+          echo "PESOS=/mnt/w/pesos/${repo##*/}${CARPETA:+/${CARPETA}}" >> "${GITHUB_ENV}"
+
+      - name: Convertir a GGUF
+        run: |
+          conv="/mnt/w/llama.cpp-${LLAMA_VERSION}/convert_hf_to_gguf.py"
+          mkdir -p /mnt/w/out/modelo /mnt/w/out/mmproj
+          /mnt/w/venv/bin/python "${conv}" "${PESOS}" --outtype "${MODELO_TIPO}" \
+            --outfile /mnt/w/out/modelo/modelo.gguf
+          /mnt/w/venv/bin/python "${conv}" "${PESOS}" --mmproj --outtype "${MMPROJ_TIPO}" \
+            --outfile /mnt/w/out/mmproj/mmproj.gguf
+          # Con --mmproj el conversor puede anteponer «mmproj-» al nombre: se coge el único GGUF.
+          mv /mnt/w/out/mmproj/*.gguf /mnt/w/out/mmproj.gguf
+          mv /mnt/w/out/modelo/modelo.gguf /mnt/w/out/modelo.gguf
+
+      - name: Comparar con el catálogo
+        id: comparar
+        run: |
+          ok=true
+          {
+            echo "### ${CLASE}-${NIVEL}"
+            echo "| Archivo | Tipo | SHA256 obtenido | Tamaño obtenido | Coincide |"
+            echo "|---|---|---|---|---|"
+          } >> "${GITHUB_STEP_SUMMARY}"
+          for f in modelo mmproj; do
+            want_sha="$(eval echo "\${${f^^}_SHA256}")"
+            want_size="$(eval echo "\${${f^^}_TAMANO}")"
+            tipo="$(eval echo "\${${f^^}_TIPO}")"
+            sha="$(sha256sum "/mnt/w/out/${f}.gguf" | cut -d' ' -f1)"
+            size="$(stat -c %s "/mnt/w/out/${f}.gguf")"
+            if [[ "${sha}" == "${want_sha}" && "${size}" == "${want_size}" ]]; then same=sí; else same=no; ok=false; fi
+            echo "| ${f} | ${tipo} | \`${sha}\` | ${size} (catálogo: ${want_size}) | ${same} |" >> "${GITHUB_STEP_SUMMARY}"
+            echo "${f}: sha256 ${sha}, ${size} bytes (catálogo: ${want_sha}, ${want_size})"
+          done
+          echo "ok=${ok}" >> "${GITHUB_OUTPUT}"
+          if [[ "${ok}" != true && "${GITHUB_REF}" == refs/heads/produccion ]]; then
+            echo "::error::La conversión no coincide con el catálogo: no se publica."
+            exit 1
+          fi
+
+      - name: Guardar los GGUF para publicarlos
+        if: github.ref == 'refs/heads/produccion' && steps.comparar.outputs.ok == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
+          path: |
+            /mnt/w/out/modelo.gguf
+            /mnt/w/out/mmproj.gguf
+          retention-days: 1
+          compression-level: 0
+
+  publicar:
+    name: Publicar ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
+    needs: [niveles, convertir]
+    if: github.ref == 'refs/heads/produccion'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write # subir el artefacto al paquete de la imagen
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        nivel: ${{ fromJSON(needs.niveles.outputs.niveles) }}
+    env:
+      CLASE: ${{ matrix.nivel.clase }}
+      NIVEL: ${{ matrix.nivel.id }}
+      ORIGEN: ${{ matrix.nivel.origen }}
+      MODELO_SHA256: ${{ matrix.nivel.modelo.sha256 }}
+      MMPROJ_SHA256: ${{ matrix.nivel.mmproj.sha256 }}
+    steps:
+      - name: Preparar variables
+        run: |
+          [[ "${CLASE}" =~ ^(voz|escucha)$ && "${NIVEL}" =~ ^[a-z0-9_-]+$ ]]
+          REPO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/soia"
+          echo "REPO=${REPO}" >> "${GITHUB_ENV}"
+          echo "DESTINO=${REPO}:${CLASE}-${NIVEL}" >> "${GITHUB_ENV}"
+
+      - name: Instalar ORAS (versión fijada y verificada)
+        run: |
+          curl -fsSL -o /tmp/oras.tar.gz \
+            "https://github.com/oras-project/oras/releases/download/v${ORAS_VERSION}/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "${ORAS_SHA256}  /tmp/oras.tar.gz" | sha256sum -c -
+          mkdir -p "${HOME}/.local/bin"
+          tar -xzf /tmp/oras.tar.gz -C "${HOME}/.local/bin" oras
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+
+      - name: Login en GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: ¿Ya está publicado?
+        id: existe
+        run: |
+          if oras manifest fetch "${DESTINO}" 2>/dev/null | jq -e --arg a "sha256:${MODELO_SHA256}" --arg b "sha256:${MMPROJ_SHA256}" \
+            '([.layers[].digest] | index($a) != null and index($b) != null)' >/dev/null; then
+            echo "Ya publicado con los mismos SHA256: no se vuelve a subir."
+            echo "publicado=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "publicado=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Recoger los GGUF convertidos
+        if: steps.existe.outputs.publicado != 'true'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ matrix.nivel.clase }}-${{ matrix.nivel.id }}
+          path: /mnt/pub
+
+      - name: Subir como artefacto OCI
+        if: steps.existe.outputs.publicado != 'true'
+        working-directory: /mnt/pub
+        run: |
+          echo "${MODELO_SHA256}  modelo.gguf" | sha256sum -c -
+          echo "${MMPROJ_SHA256}  mmproj.gguf" | sha256sum -c -
+          oras push "${DESTINO}" \
+            --artifact-type application/vnd.soia.modelo.v1 \
+            --annotation "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --annotation "org.opencontainers.image.description=Modelo de ${CLASE} de S.O.I.A. (nivel ${NIVEL}), convertido de ${ORIGEN}" \
+            "modelo.gguf:application/vnd.soia.gguf" "mmproj.gguf:application/vnd.soia.gguf"
+
+      - name: Digest del artefacto
+        id: digest
+        run: |
+          digest="$(oras resolve "${DESTINO}")"
+          oras manifest fetch "${DESTINO}" | jq -e --arg a "sha256:${MODELO_SHA256}" --arg b "sha256:${MMPROJ_SHA256}" \
+            '([.layers[].digest] | index($a) != null and index($b) != null)'
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+
+      - name: Instalar Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.5"
+
+      - name: Firmar el artefacto
+        env:
+          COSIGN_EXPERIMENTAL: false
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
+          if [ -z "${COSIGN_PRIVATE_KEY}" ]; then
+            echo "::error::Falta el secreto SIGNING_SECRET. No se publica nada sin firmar. Ver docs/firma.md."
+            exit 1
+          fi
+          cosign sign -y --new-bundle-format=false --use-signing-config=false \
+            --key env://COSIGN_PRIVATE_KEY "${REPO}@${DIGEST}"
