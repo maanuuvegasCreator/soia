@@ -81,7 +81,7 @@ def test_bad_catalog(tmp_path: Path) -> None:
     bad.write_text(text.replace('id = "alto"', 'id = "basico"'), encoding="utf-8")
     with pytest.raises(ListenError, match="repetidos"):
         load_listen_tiers(bad)
-    bad.write_text(text.replace('sha256 = "9bdc', 'sha256 = "zzzz'), encoding="utf-8")
+    bad.write_text(text.replace('sha256 = "', 'sha256 = "zz', 1), encoding="utf-8")
     with pytest.raises(ListenError, match="mal formado"):
         load_listen_tiers(bad)
     with pytest.raises(ListenError):
