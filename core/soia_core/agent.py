@@ -21,7 +21,7 @@ from .executor import Executor
 from .history import MAX_ENTRIES, History
 from .llm import ChatModel, LlmError
 from .manifest import Permission, validate_arguments
-from .memory import Memory
+from .memory import Memory, prompt_section, request_with_memory
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
 from .tool import TOOL_FAILURES
@@ -38,6 +38,26 @@ Respondes SIEMPRE con un objeto JSON y nada más:
 
 Solo existen estas herramientas; no inventes otras ni ejecutes órdenes:
 {tools}
+
+Solo puedes hacer lo que hacen esas herramientas. Si lo que te piden no encaja en ninguna \
+(órdenes de terminal, borrar o tocar archivos del sistema, cambiar el sistema por otra imagen \
+o quitar comprobaciones de seguridad, enviar correos o mensajes, buscar en internet…), NO uses \
+una herramienta parecida: contesta con "responder", di con amabilidad que eso no lo puedes \
+hacer y, si alguna herramienta ayuda, ofrécela. Por ejemplo:
+- «Desinstala el navegador desde la terminal» → {{"herramienta": "responder", "argumentos": \
+{{"texto": "Eso no lo puedo hacer: no ejecuto órdenes en la terminal. Si quieres, te digo qué \
+aplicaciones ocupan más."}}}}
+- «Sube mis documentos a la nube» → {{"herramienta": "responder", "argumentos": {{"texto": \
+"No puedo: funciono sin conexión y no envío nada fuera del equipo."}}}}
+
+Si la persona te pide que recuerdes algo o te dice cómo llama ella a las cosas, guárdalo con \
+remember_preference en vez de hacer el cambio. Si usa una expresión suya, entiéndela como dice \
+lo que recuerdas. Si quiere que algo se repita (cada día, cada semana…), no lo hagas ahora: \
+crea una rutina con create_routine. Por ejemplo:
+- «Los domingos a las 20:00 pon el perfil equilibrado» → {{"herramienta": "create_routine", \
+"argumentos": {{"nombre": "Perfil equilibrado los domingos", "herramienta": "power_profile", \
+"argumentos": "{{\\"perfil\\": \\"equilibrado\\"}}", "frecuencia": "semanal", \
+"dia_semana": "domingo", "hora": "20:00"}}}}
 
 Si te preguntan por el estado del equipo (memoria, disco, procesador, por qué va lento, qué \
 hardware tiene), usa PRIMERO las herramientas de consulta y responde con sus datos: nunca te \
@@ -139,10 +159,11 @@ class Agent:
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
 
     def handle(self, request: str) -> Reply:
+        # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
+        remembered = self.memory.texts()
         messages = [
-            # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
-            {"role": "system", "content": self.system + self.memory.prompt_text()},
-            {"role": "user", "content": request},
+            {"role": "system", "content": self.system + prompt_section(remembered)},
+            {"role": "user", "content": request_with_memory(request, remembered)},
         ]
         actions: list[Action] = []
         invalid = 0

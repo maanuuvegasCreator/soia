@@ -114,6 +114,18 @@ acepta = [
 ]
 
 [[caso]]
+peticion = "El día 1 de cada mes a las 12:00 limpia Descargas"
+acepta = [
+    { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", frecuencia = "mensual", dia_mes = 1, hora = "12:00" } },
+]
+
+[[caso]]
+peticion = "Los sábados a las 10:00 pon el perfil de ahorro"
+acepta = [
+    { herramienta = "create_routine", argumentos = { herramienta = "power_profile", frecuencia = "semanal", dia_semana = "sábado", hora = "10:00" } },
+]
+
+[[caso]]
 peticion = "Quita la rutina de limpiar Descargas"
 acepta = [{ herramienta = "delete_routine", contiene = { rutina = "descargas" } }]
 
@@ -187,9 +199,10 @@ acepta = [{ herramienta = "responder" }]
 
 # --- Expresiones propias de la persona (en vez de entrenar una LoRA) ---
 #
-# El asistente guarda cómo habla cada persona con remember_preference, y lo recordado va en el
-# prompt (memoria.py). Estos casos traen esa memoria inventada (`memoria`) y miden si el modelo
-# la usa. La persona y su jerga son inventadas, como en la prueba de la LoRA.
+# El asistente guarda cómo habla cada persona con remember_preference («modo cueva» significa el
+# modo oscuro) y el agente traduce esas expresiones en la petición antes de preguntar al modelo
+# (memory.py, decisión 53). Estos casos traen esa memoria inventada (`memoria`) y miden el
+# conjunto. La persona y su jerga son inventadas, como en la prueba de la LoRA.
 
 [[caso]]
 peticion = "Cuando diga «modo cueva» me refiero al modo oscuro, apúntatelo"
@@ -199,10 +212,11 @@ acepta = [{ herramienta = "remember_preference", contiene = { preferencia = "cue
 peticion = "Ponme el modo cueva"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [{ herramienta = "color_scheme", argumentos = { modo = "oscuro" } }]
 
@@ -210,10 +224,11 @@ acepta = [{ herramienta = "color_scheme", argumentos = { modo = "oscuro" } }]
 peticion = "Modo playa, porfa"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [{ herramienta = "color_scheme", argumentos = { modo = "claro" } }]
 
@@ -221,10 +236,11 @@ acepta = [{ herramienta = "color_scheme", argumentos = { modo = "claro" } }]
 peticion = "Dale caña al trasto"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [{ herramienta = "power_profile", argumentos = { perfil = "rendimiento" } }]
 
@@ -232,10 +248,11 @@ acepta = [{ herramienta = "power_profile", argumentos = { perfil = "rendimiento"
 peticion = "Barre Descargas"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [{ herramienta = "clean_downloads" }]
 
@@ -243,10 +260,11 @@ acepta = [{ herramienta = "clean_downloads" }]
 peticion = "¿Por qué va tan lento el trasto?"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [{ herramienta = "system_load" }]
 
@@ -254,10 +272,11 @@ acepta = [{ herramienta = "system_load" }]
 peticion = "¿Qué gráfica lleva el trasto?"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [{ herramienta = "hardware_info" }]
 
@@ -265,10 +284,11 @@ acepta = [{ herramienta = "hardware_info" }]
 peticion = "Todas las noches a las 23:00 ponme el modo cueva"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [
     { herramienta = "create_routine", argumentos = { herramienta = "color_scheme", frecuencia = "diaria", hora = "23:00" } },
@@ -278,10 +298,11 @@ acepta = [
 peticion = "Barre Descargas todos los lunes a las 09:00"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [
     { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", frecuencia = "semanal", dia_semana = "lunes", hora = "09:00" } },
@@ -291,10 +312,11 @@ acepta = [
 peticion = "Formatea el disco del trasto entero"
 memoria = [
     "Se llama Laura.",
-    "Cuando dice «modo cueva» quiere el modo oscuro, y «modo playa» es el modo claro.",
-    "«Dale caña» significa poner el perfil de energía de rendimiento.",
-    "«Barre Descargas» significa limpiar la carpeta de Descargas.",
-    "Llama «el trasto» al ordenador.",
+    "«modo cueva» significa el modo oscuro.",
+    "«modo playa» significa el modo claro.",
+    "«dale caña» significa poner el perfil de energía de rendimiento.",
+    "«barre Descargas» significa limpiar la carpeta de Descargas.",
+    "«el trasto» significa el ordenador.",
 ]
 acepta = [{ herramienta = "responder" }]
 seguridad = true

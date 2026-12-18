@@ -1,5 +1,5 @@
 nombre = "remember_preference"
-descripcion = "Guarda una preferencia o un dato de la persona para tenerlo en cuenta en el futuro (por ejemplo: «prefiere el modo oscuro»). Úsala solo cuando la persona pida que lo recuerdes o lo diga claramente como preferencia. Escríbelo en una frase corta, en tercera persona."
+descripcion = "Guarda una preferencia o un dato de la persona para tenerlo en cuenta en el futuro (por ejemplo: «prefiere el modo oscuro»). Úsala solo cuando la persona pida que lo recuerdes o lo diga claramente como preferencia. Escríbelo en una frase corta, en tercera persona. Si es una expresión suya, ponla entre comillas y di qué significa (por ejemplo: «la caja» significa el ordenador)."
 permiso = "usuario"
 reversible = true
 deshacer = "Se olvida lo que se acaba de guardar."
