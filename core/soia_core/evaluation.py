@@ -25,7 +25,7 @@ from .agent import SYSTEM_PROMPT, tools_description
 from .catalog import RESPOND, CallError, Catalog, parse_call, response_schema
 from .llm import ChatModel, LlmError
 from .manifest import validate_arguments
-from .memory import MAX_ITEMS, MAX_TEXT, prompt_section, request_with_memory
+from .memory import MAX_ITEMS, MAX_TEXT, apply_memory, prompt_section
 
 CASES_FILE = "evaluacion.toml"  # junto a las herramientas del catálogo
 MAX_REQUEST = 500
@@ -234,9 +234,10 @@ def run_case(
     model: ChatModel,
     clock: Callable[[], float] = time.monotonic,
 ) -> Outcome:
+    asked, remembered = apply_memory(case.request, list(case.memory))  # igual que el agente
     messages = [
-        {"role": "system", "content": system_prompt(catalog) + prompt_section(list(case.memory))},
-        {"role": "user", "content": request_with_memory(case.request, list(case.memory))},
+        {"role": "system", "content": system_prompt(catalog) + prompt_section(remembered)},
+        {"role": "user", "content": asked},
     ]
     start = clock()
     raw = model.chat(messages, response_schema(catalog))  # LlmError sube: sin motor no hay nota

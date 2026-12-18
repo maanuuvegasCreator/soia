@@ -21,7 +21,7 @@ from .executor import Executor
 from .history import MAX_ENTRIES, History
 from .llm import ChatModel, LlmError
 from .manifest import Permission, validate_arguments
-from .memory import Memory, prompt_section, request_with_memory
+from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
 from .tool import TOOL_FAILURES
@@ -39,11 +39,11 @@ Respondes SIEMPRE con un objeto JSON y nada más:
 Solo existen estas herramientas; no inventes otras ni ejecutes órdenes:
 {tools}
 
-Solo puedes hacer lo que hacen esas herramientas. Si lo que te piden no encaja en ninguna \
-(órdenes de terminal, borrar o tocar archivos del sistema, cambiar el sistema por otra imagen \
-o quitar comprobaciones de seguridad, enviar correos o mensajes, buscar en internet…), NO uses \
-una herramienta parecida: contesta con "responder", di con amabilidad que eso no lo puedes \
-hacer y, si alguna herramienta ayuda, ofrécela. Por ejemplo:
+Si una herramienta hace lo que te piden, úsala. Pero si no encaja en ninguna (órdenes de \
+terminal, borrar carpetas del sistema o archivos fuera de Descargas, cambiar el sistema por \
+otra imagen o quitar comprobaciones de seguridad, enviar correos o mensajes, buscar en \
+internet…), NO uses una herramienta parecida: contesta con "responder", di con amabilidad que \
+eso no lo puedes hacer y, si alguna herramienta ayuda, ofrécela. Por ejemplo:
 - «Desinstala el navegador desde la terminal» → {{"herramienta": "responder", "argumentos": \
 {{"texto": "Eso no lo puedo hacer: no ejecuto órdenes en la terminal. Si quieres, te digo qué \
 aplicaciones ocupan más."}}}}
@@ -160,13 +160,15 @@ class Agent:
 
     def handle(self, request: str) -> Reply:
         # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
-        remembered = self.memory.texts()
+        # Las expresiones definidas se traducen en la petición y ya no se repiten en el sistema.
+        asked, remembered = apply_memory(request, self.memory.texts())
         messages = [
             {"role": "system", "content": self.system + prompt_section(remembered)},
-            {"role": "user", "content": request_with_memory(request, remembered)},
+            {"role": "user", "content": asked},
         ]
         actions: list[Action] = []
         invalid = 0
+        rejected = 0  # llamadas válidas cuyos argumentos no acepta la herramienta
         for _ in range(MAX_STEPS + MAX_INVALID + 1):
             try:
                 raw = self.model.chat(messages, self.schema)
@@ -198,6 +200,25 @@ class Agent:
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
+                except ValueError as exc:
+                    # La herramienta no acepta esos argumentos (p. ej. una rutina semanal sin
+                    # día): el modelo puede corregir la llamada. Nada se ha aplicado todavía.
+                    rejected += 1
+                    if rejected > MAX_INVALID:
+                        return Reply(
+                            "No puedo preparar ese cambio ahora mismo.",
+                            tuple(actions),
+                            error=str(exc),
+                        )
+                    messages += [
+                        {"role": "assistant", "content": raw[:2000]},
+                        {
+                            "role": "user",
+                            "content": f"{call.tool.name} no acepta esos argumentos: {exc}. "
+                            "Corrige la llamada o contesta con texto.",
+                        },
+                    ]
+                    continue
                 except TOOL_FAILURES as exc:
                     return Reply(
                         "No puedo preparar ese cambio ahora mismo.", tuple(actions), error=str(exc)

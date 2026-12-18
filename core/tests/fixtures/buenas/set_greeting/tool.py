@@ -8,6 +8,8 @@ from soia_core.tool import Outcome, Plan
 
 
 def plan(args: Mapping[str, object]) -> Plan:
+    if args["saludo"] == "Qué tal" and "rechazar" in str(args["archivo"]):
+        raise ValueError("ese saludo no vale")  # argumentos que la herramienta rechaza
     path = Path(str(args["archivo"]))
     previous = path.read_text(encoding="utf-8") if path.exists() else None
     return Plan(

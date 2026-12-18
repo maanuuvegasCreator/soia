@@ -204,6 +204,12 @@ def relevant(request: str, texts: list[str]) -> list[str]:
 def request_with_memory(request: str, texts: list[str]) -> str:
     """La petición con las expresiones definidas ya traducidas y, detrás, las demás líneas
     recordadas que vienen al caso (si hay alguna)."""
+    return apply_memory(request, texts)[0]
+
+
+def apply_memory(request: str, texts: list[str]) -> tuple[str, list[str]]:
+    """La petición para el modelo y lo recordado que va en el prompt de sistema: todo menos las
+    definiciones ya traducidas, que repetidas allí confunden a los modelos pequeños."""
     plain, origin = _plain_with_map(request)
     spans: list[tuple[int, int, str]] = []  # inicio y fin en el original, y el sustituto
     used: list[str] = []
@@ -229,6 +235,8 @@ def request_with_memory(request: str, texts: list[str]) -> str:
     notes = [t for t in relevant(request, texts) if t not in used]
     for begin, finish, replacement in sorted(spans, reverse=True):
         request = request[:begin] + replacement + request[finish:]
+    rest = [t for t in texts if t not in used]
     if not notes:
-        return request
-    return f"{request}\n\n(Lo que recuerdas de esta persona y viene al caso: {' '.join(notes)})"
+        return request, rest
+    note = f"(Lo que recuerdas de esta persona y viene al caso: {' '.join(notes)})"
+    return f"{request}\n\n{note}", rest

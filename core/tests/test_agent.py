@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from soia_core.agent import Agent
+from soia_core.agent import MAX_INVALID, Agent
 from soia_core.catalog import load_catalog
 from soia_core.daemon import answer, ask, serve
 from soia_core.llm import LlamaClient, LlmError
@@ -76,6 +76,28 @@ def test_changing_tool_is_not_applied_but_pending(tmp_path: Path) -> None:
     assert reply.pending is not None and reply.pending.permission == "usuario"
     assert reply.pending.undo_text and "confirmes" in reply.text
     assert reply.to_dict()["pendiente"] is not None
+
+
+def test_rejected_arguments_go_back_to_the_model(tmp_path: Path) -> None:
+    """Si la herramienta no acepta los argumentos (una rutina semanal sin día), el modelo
+    recibe el motivo y puede corregir la llamada. Mientras, no se toca nada."""
+    config = tmp_path / "rechazar.txt"
+    a, model = agent(
+        call("set_greeting", saludo="Qué tal", archivo=str(config)),
+        call("set_greeting", saludo="Buenas", archivo=str(config)),
+    )
+    reply = a.handle("cambia el saludo")
+    assert reply.pending is not None and reply.pending.arguments["saludo"] == "Buenas"
+    assert "no acepta esos argumentos: ese saludo no vale" in model.calls[1][-1]["content"]
+    assert not config.exists()
+
+
+def test_gives_up_after_too_many_rejected_arguments(tmp_path: Path) -> None:
+    bad = call("set_greeting", saludo="Qué tal", archivo=str(tmp_path / "rechazar.txt"))
+    a, _ = agent(*[bad] * (MAX_INVALID + 1))
+    reply = a.handle("cambia el saludo")
+    assert reply.pending is None and reply.text == "No puedo preparar ese cambio ahora mismo."
+    assert reply.error == "ese saludo no vale"
 
 
 def test_invalid_answers_are_retried_and_never_executed() -> None:
