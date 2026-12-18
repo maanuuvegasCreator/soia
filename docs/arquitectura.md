@@ -63,7 +63,7 @@ se descarga aparte**, firmado y elegido para cada equipo.
   La política de firmas lo rechaza si la firma no es válida, y se comprueba el SHA256 antes
   de activarlo (decisión 35; conexión documentada en [conexiones.md](conexiones.md)).
 - **Selección según el hardware:** el mayor modelo que cabe en la VRAM de la gráfica
-  dedicada o, si no hay, en la mitad de la RAM (`core/soia_core/models.py`).
+  dedicada o, si no hay, en el 60 % de la RAM (`core/soia_core/models.py`, decisión 52).
 - **Carga bajo demanda:** con el equipo solo arranca el socket; la primera petición arranca
   el motor y este se para solo tras 10 minutos sin uso, liberando la memoria (decisión 39).
 - **Interruptor:** `soia-ia apagar|encender|estado` desactiva motor, descargador y agente

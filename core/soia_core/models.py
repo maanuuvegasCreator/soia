@@ -3,7 +3,8 @@
 Con lo que dice el detector de hardware, elige el MAYOR nivel de `modelos.toml` que cabe:
 
 - Si hay GPU dedicada con VRAM conocida, el presupuesto es su VRAM (la IA va en la GPU).
-- Si no, la mitad de la RAM (la otra mitad queda para el sistema y las aplicaciones).
+- Si no, el 60 % de la RAM (decisión 52; el resto queda para el sistema y las aplicaciones).
+  Con 4 GB cabe así el nivel básico, y el modelo solo está cargado mientras se usa.
 - Cada modelo necesita su tamaño más un margen del 30 % (contexto y memoria de trabajo).
 - Además tiene que haber sitio en el disco (tamaño + 1 GiB), salvo que ya esté descargado.
 - Los niveles `solo_gpu` (demasiado lentos en CPU para conversar) exigen GPU dedicada.
@@ -22,6 +23,7 @@ from .hardware import Hardware
 DEFAULT_CATALOG = Path("/usr/share/soia/modelos.toml")
 OVERHEAD = 1.3  # memoria que necesita = tamaño del modelo por 1,3
 DISK_MARGIN_MIB = 1024
+CPU_SHARE = 0.6  # parte de la RAM para el modelo si va en la CPU (decisión 52)
 MIB = 1024 * 1024
 
 
@@ -105,8 +107,8 @@ def select(hw: Hardware, tiers: list[Tier], downloaded: frozenset[str] = frozens
     """El mayor nivel que cabe en memoria (y en disco, si hay que descargarlo)."""
     vram = hw.best_vram_mib
     on_gpu = vram > 0
-    budget = vram if on_gpu else hw.ram_mib // 2
-    where = f"{vram} MiB de VRAM dedicada" if on_gpu else f"la mitad de {hw.ram_mib} MiB de RAM"
+    budget = vram if on_gpu else int(hw.ram_mib * CPU_SHARE)
+    where = f"{vram} MiB de VRAM dedicada" if on_gpu else f"el 60 % de {hw.ram_mib} MiB de RAM"
     fitting = [t for t in tiers if t.needed_mib <= budget and (on_gpu or not t.gpu_only)]
     for tier in sorted(fitting, key=lambda t: t.size, reverse=True):
         if tier.file in downloaded:
