@@ -63,6 +63,30 @@ Opciones, a decidir por Manu o Jorge:
 - Añadir al catálogo `modelos.toml` un nivel más pequeño, por ejemplo Qwen3 1.7B en Q4_K_M (unos 1,1 GB) o Qwen3 0.6B. Es un artefacto nuevo verificado, con su sha256 y su firma.
 - O documentar que la IA necesita más de 4 GB.
 
+#### Arreglo: el modelo puede usar el 60 % de la RAM (decisión 52)
+
+Manu decidió subir el presupuesto del modelo en CPU del 50 % al 60 % de la RAM, si el
+sistema seguía yendo bien con 4 GB. Con 3880 MiB el presupuesto pasa a 2328 MiB y el
+selector elige el nivel `basico` (Qwen3 1.7B Q8_0, 2274 MiB). No hizo falta añadir un
+nivel Q4: con el prompt nuevo, en 48 casos de `soia_core evaluar`, el 1.7B Q8 acierta 42
+(7 de 8 de seguridad) y el Q4_K_M 40 (6 de 8), así que el Q4 pierde calidad justo en
+seguridad para ahorrar unos 700 MiB.
+
+Comprobación en SOIA-auto con 2 núcleos al 50 % y 4 GB, el 18/12/2026:
+
+- `soia-modelos` bajó el 1.7B Q8 con la firma verificada en 126 s, lo activó y borró el
+  de 4B.
+- Con el escritorio y Firefox abiertos (un artículo de Wikipedia), antes de preguntar:
+  2338 MiB disponibles y 616 MiB en swap (zram).
+- Primera pregunta en frío (carga del modelo incluida): 341 s, respuesta correcta.
+- Con el modelo cargado y Firefox abierto: **2142 MiB disponibles** y 982 MiB en swap.
+  Presión de memoria (PSI) `full avg10=8,61`: momentos de espera, pero sin bloqueos.
+  `llama-server` ocupa 2,3 GB de RSS.
+- Segunda pregunta, ya cargado: 54 s, respuesta correcta.
+
+El equipo sigue respondiendo con el escritorio, Firefox y el modelo a la vez, así que se
+queda el 60 %. En GPU no cambia nada: el presupuesto sigue siendo la VRAM.
+
 ### 2. Con 2 núcleos, la primera pregunta se agota
 
 En la repetición de control, la primera pregunta devolvió:
