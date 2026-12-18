@@ -162,17 +162,54 @@ Aplicar y Cancelar; los cambios se ven en directo). Todas las opciones están en
 
 | Página | Opciones |
 |---|---|
-| Apariencia | Posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; distancia al borde; fondo translúcido, opaco o sin fondo; opacidad; color propio; esquinas redondeadas; borde; nombre al pasar el ratón; punto bajo las apps abiertas |
-| Comportamiento | Velocidad de las animaciones (muy rápida … muy lenta); rebote al abrir y su altura; ocultar automáticamente; clic en la app de delante para minimizarla; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
+| Apariencia | Pantallas (solo la principal o un Dock en cada una); posición (abajo, izquierda, derecha); tamaño de los iconos (24–128 px); aumento (×1 = sin aumento, hasta ×3); alcance del aumento (1–5 iconos a cada lado); separación; distancia al borde; fondo translúcido, opaco o sin fondo; opacidad; color propio; esquinas redondeadas; borde; nombre al pasar el ratón; punto bajo las apps abiertas; papelera al final |
+| Comportamiento | Velocidad de las animaciones (muy rápida … muy lenta); rebote al abrir y su altura; rebote cuando una app pide atención; ocultar automáticamente; clic en la app de delante para minimizarla; un icono por app o uno por ventana; solo el escritorio virtual y la actividad actuales |
 
-Menú del botón derecho sobre un icono: abrir (o abrir una ventana nueva), mantener en el
-Dock o quitarlo, mover a la izquierda o a la derecha, cerrar (o cerrar todas sus ventanas) y
-configurar. También se puede arrastrar una app desde el menú hasta el Dock para fijarla. Las
-apps fijadas se guardan en la configuración del applet.
+Menú del botón derecho sobre un icono: la lista de sus ventanas (con una marca en la activa;
+al elegir una, pasa delante), abrir una ventana nueva, mantener en el Dock o quitarlo, mover
+a la izquierda o a la derecha, cerrar (o cerrar todas sus ventanas) y configurar. Las apps
+fijadas se guardan en la configuración del applet.
+
+**Arrastrar:** un icono por el Dock lo cambia de sitio (los demás se apartan con una
+animación de 180 ms y el orden se guarda); una app desde el menú la fija; archivos sobre una
+app los abren con ella y sobre la papelera los tiran. Mientras se arrastra desde otra app,
+el Dock no cambia de tamaño (KWin 6.8 sigue dando las posiciones con el tamaño que tenía la
+ventana al entrar, y el archivo caería en el icono de al lado) y se resalta el icono de
+destino.
+
+**Papelera:** al final, tras una línea. Clic: la abre en el gestor de archivos
+(`kioclient exec trash:/`). Soltar archivos: `kioclient move <archivo> trash:/`, uno a uno, con
+cada dirección entre comillas simples escapadas, solo direcciones `file:` (probado con un
+archivo llamado `prueba 'dock' $(echo hola).txt`: va a la papelera y no se ejecuta nada). El
+icono pasa a «llena» con un `FolderListModel` sobre `~/.local/share/Trash/files`, que vigila
+la carpeta con inotify, sin sondear. No la vacía: eso se hace desde Dolphin, que pide
+confirmación. Las direcciones se leen de `text/uri-list`, porque con el portal de
+transferencia de archivos (Dolphin en Plasma 6.8) `drop.urls` trae la clave del portal.
+
+**Pide atención:** si una ventana pide atención (`IsDemandingAttention`), su icono rebota tres
+veces y se queda un punto naranja hasta que la atiendes. No rebota sin parar: gastaría CPU
+todo el rato.
+
+**Varias pantallas:** con «En todas las pantallas», un `Instantiator` crea un Dock por
+pantalla (`Qt.application.screens`); al conectar o quitar una, se crean o se cierran. Cada uno
+aumenta sus iconos por su cuenta y publica para la Lámpara mágica solo las ventanas de su
+pantalla. La ventana se muestra después de darle su pantalla **y su posición**: al mostrarla,
+Qt elige la pantalla que contiene la posición de la ventana (0, 0 si no se da) y la
+superficie de capa se queda en la principal.
 
 **Ocultar automáticamente:** el Dock se esconde 0,6 s después de que salga el ratón (con un
 muelle, hacia el borde), deja una franja de 2 px que lo hace aparecer y no reserva espacio,
-así que las ventanas pueden llegar al borde. Comprobado en la VM en las tres posiciones.
+así que las ventanas pueden llegar al borde. Comprobado en la VM en las tres posiciones. Al
+tocar el borde, los iconos bajo el cursor se aumentan mientras aparece, sin mover el ratón:
+al crecer la ventana, Qt repite el último evento con la posición vieja (arriba del todo de la
+ventana nueva) y el Dock lo ignora hasta que el ratón se mueve de verdad.
+
+**Comprobado en la VM (18/12/26), con dos pantallas:** reordenar arrastrando, lista de
+ventanas del menú, papelera (abrir, soltar, icono lleno), resaltado al soltar, rebote de
+atención (tres saltos en 1,7 s y punto naranja), aparecer aumentado y un Dock en cada
+pantalla. Consumo frente a la versión anterior (`55a60a4`), alternando tres rondas con el
+mismo barrido del ratón: igual (plasmashell 15–16 % en las dos, KWin 21–23 %); en reposo,
+plasmashell 0,1 % y KWin 0 %.
 
 ### Consumo medido en la VM
 
@@ -260,16 +297,19 @@ Son efectos de KWin (`scale`, Lámpara mágica), no del Dock. Medido en la VM:
 
 ### Lo que falta
 
-- **Clics a los lados de la barra:** la ventana es algo más ancha que la barra (deja sitio
-  para crecer) y esa franja transparente no deja pasar clics, porque una ventana QML no tiene
-  máscara de entrada. Arreglarlo exige C++ (`QWindow::setMask`) o un plugin.
-- **El cursor quieto no se entera de que la ventana crece:** Wayland no manda un evento nuevo
-  si el ratón no se mueve. El Dock guarda la posición respecto a la fila de iconos (que no
-  cambia cuando la ventana crece por los dos lados), pero al aparecer con «Ocultar
-  automáticamente» los iconos no se aumentan hasta que el ratón se mueve un poco.
-- Varios monitores (sale en la pantalla de Plasma donde esté el applet), reordenar
-  arrastrando (hoy se mueve con el menú), papelera, insignias, vista previa de ventanas y
-  rebote de atención (`IsDemandingAttention`).
+- **Clics a los lados de la barra:** en reposo, la ventana solo es 1 px más ancha que la
+  barra por cada lado. Mientras los iconos están aumentados la ventana crece y esa zona
+  transparente no deja pasar clics, porque una ventana QML no tiene máscara de entrada; como
+  el ratón está entonces sobre el Dock, apenas se nota. Quitarla del todo exige C++
+  (`QWindow::setMask`).
+- **Insignias (número de avisos sobre el icono):** no se pueden hacer en QML puro. Las apps
+  las mandan con la señal `com.canonical.Unity.LauncherEntry` desde su propio servicio de
+  D-Bus, y el vigilante de señales que ofrece Plasma a QML exige saber de antemano el
+  servicio y la ruta. El gestor de tareas de Plasma lo hace en C++. Haría falta un plugin.
+- **Vista previa de ventanas:** en su lugar, el menú del botón derecho lista las ventanas de
+  la app, como el Dock de macOS. Las miniaturas en directo (`PipeWire`) gastarían bastante
+  más.
+- Con dos pantallas, el rebote se ve en los dos Docks (los dos muestran las mismas apps).
 - Los textos están en español con `i18n()`, pero el experimento no trae catálogo de
   traducciones.
 - `org.kde.taskmanager` no es API estable: ya cambió la firma de

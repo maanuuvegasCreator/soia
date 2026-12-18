@@ -11,6 +11,8 @@ KCM.SimpleKCM {
     id: page
 
     property string cfg_position
+    property int cfg_screenMode
+    property alias cfg_showTrash: showTrash.checked
     property alias cfg_iconSize: iconSize.value
     property alias cfg_iconSpacing: iconSpacing.value
     property alias cfg_maxZoom: maxZoom.value
@@ -43,6 +45,13 @@ KCM.SimpleKCM {
             ]
             Component.onCompleted: currentIndex = Math.max(0, indexOfValue(page.cfg_position))
             onActivated: page.cfg_position = currentValue
+        }
+
+        QQC2.ComboBox {
+            Kirigami.FormData.label: i18n("Pantallas:")
+            model: [i18n("Solo en la pantalla principal"), i18n("En todas las pantallas")]
+            Component.onCompleted: currentIndex = page.cfg_screenMode
+            onActivated: page.cfg_screenMode = currentIndex
         }
 
         Item {
@@ -191,6 +200,11 @@ KCM.SimpleKCM {
         QQC2.CheckBox {
             id: showIndicators
             text: i18n("Punto bajo las apps abiertas")
+        }
+
+        QQC2.CheckBox {
+            id: showTrash
+            text: i18n("Papelera al final del Dock")
         }
     }
 }

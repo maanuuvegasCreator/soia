@@ -25,7 +25,27 @@ Item {
     // Borde exterior del icono aumentado, en el escenario (para colocar el nombre encima).
     readonly property real iconTop: dock.bandTop + dock.band - dock.pad - dock.iconSize * magnification
 
-    x: dock.baseLeft + cellX
+    // Al cambiar de hueco (reordenar, abrir o cerrar otra app) el icono se desliza desde
+    // donde estaba en vez de saltar. Solo anima en ese momento.
+    property real shift: 0
+    property int previousSlot: -1
+    onSlotIndexChanged: {
+        if (previousSlot >= 0 && dock.animationsEnabled) {
+            shift += (previousSlot - slotIndex) * dock.slot;
+            slide.restart();
+        }
+        previousSlot = slotIndex;
+    }
+    NumberAnimation {
+        id: slide
+        target: cell
+        property: "shift"
+        to: 0
+        duration: Math.round(180 * cell.dock.speed)
+        easing.type: Easing.OutCubic
+    }
+
+    x: dock.baseLeft + cellX + shift
     y: dock.bandTop
     width: cellW
     height: dock.band
@@ -34,21 +54,31 @@ Item {
     readonly property string key: String(model.LauncherUrlWithoutIcon ?? "") || String(model.AppId ?? "")
     readonly property string launcherUrl: String(model.LauncherUrlWithoutIcon ?? "")
     readonly property string appName: model.AppName || model.display || ""
+    readonly property bool isTrash: false
     readonly property bool starting: model.IsStartup === true
     readonly property bool isWindow: model.IsWindow === true
+    readonly property bool isGroup: model.IsGroupParent === true
+    readonly property bool demanding: model.IsDemandingAttention === true
     readonly property bool pinned: model.HasLauncher === true || model.IsLauncher === true
-    readonly property int windowCount: model.IsGroupParent === true ? Math.max(1, model.ChildCount ?? 1) : (isWindow ? 1 : 0)
+    readonly property int windowCount: isGroup ? Math.max(1, model.ChildCount ?? 1) : (isWindow ? 1 : 0)
+    readonly property var screenGeometry: model.ScreenGeometry
 
     // Una app que arranca desde otro sitio (menú, terminal…) también rebota.
     onStartingChanged: {
         if (starting) {
-            dock.startBounce(key);
+            dock.launchBounce(key);
+        }
+    }
+    onDemandingChanged: {
+        if (demanding) {
+            dock.attentionBounce(key);
         }
     }
     onIsWindowChanged: dock.schedulePublish()
     Component.onCompleted: {
+        previousSlot = slotIndex;
         if (starting) {
-            dock.startBounce(key);
+            dock.launchBounce(key);
         }
         if (isWindow) {
             dock.schedulePublish();
@@ -67,7 +97,7 @@ Item {
         }
         if (model.IsLauncher === true) {
             tasks.requestActivate(modelIndex());
-            dock.startBounce(key);
+            dock.launchBounce(key);
             return;
         }
         if (model.IsActive === true && dock.cfg.clickMinimizes) {
@@ -75,7 +105,7 @@ Item {
             // Antes se publica la posición actual del icono (el Dock está aumentado).
             dock.publishFor(cell);
             tasks.requestToggleMinimized(modelIndex());
-        } else if (model.IsGroupParent === true) {
+        } else if (isGroup) {
             // Plasma no activa un grupo: se trae la primera de sus ventanas.
             tasks.requestActivate(tasks.makeModelIndex(index, 0));
         } else {
@@ -85,7 +115,7 @@ Item {
 
     function newInstance() {
         dock.tasksModel.requestNewInstance(modelIndex());
-        dock.startBounce(key);
+        dock.launchBounce(key);
     }
 
     function togglePinned() {
@@ -103,6 +133,16 @@ Item {
         dock.tasksModel.requestClose(modelIndex());
     }
 
+    // Destino al soltar archivos (el Dock no se aumenta mientras se arrastra desde otra app).
+    Rectangle {
+        visible: cell.dock.dropActive && cell.dock.hoveredIndex === cell.index
+        anchors.fill: parent
+        anchors.margins: 2
+        radius: Math.round(cell.dock.iconSize * 0.2)
+        color: Kirigami.Theme.highlightColor
+        opacity: 0.35
+    }
+
     Item {
         id: hop
         width: cell.width
@@ -117,6 +157,8 @@ Item {
             anchors.bottomMargin: cell.dock.pad
             transformOrigin: Item.Bottom
             scale: cell.magnification / cell.dock.maxZoom
+            // El icono que se arrastra para reordenar se ve un poco transparente.
+            opacity: cell.dock.dragging && cell.dock.dragIndex === cell.index ? 0.6 : 1
 
             Kirigami.Icon {
                 anchors.fill: parent
@@ -130,16 +172,16 @@ Item {
         }
     }
 
-    // Punto bajo las apps abiertas.
+    // Punto bajo las apps abiertas; naranja si una de sus ventanas pide atención.
     Rectangle {
-        visible: cell.dock.cfg.showIndicators && cell.model.IsLauncher !== true && cell.model.IsStartup !== true
-        width: 5
-        height: 5
-        radius: 2.5
+        visible: cell.demanding || (cell.dock.cfg.showIndicators && cell.model.IsLauncher !== true && !cell.starting)
+        width: cell.demanding ? 7 : 5
+        height: width
+        radius: width / 2
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Math.max(1, Math.round(cell.dock.pad / 2) - 3)
-        color: Kirigami.Theme.textColor
-        opacity: cell.model.IsActive === true ? 0.9 : 0.5
+        color: cell.demanding ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.textColor
+        opacity: cell.demanding || cell.model.IsActive === true ? 0.9 : 0.5
     }
 }

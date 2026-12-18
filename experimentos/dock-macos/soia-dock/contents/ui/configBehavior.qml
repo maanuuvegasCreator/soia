@@ -12,6 +12,7 @@ KCM.SimpleKCM {
     property real cfg_animationSpeed
     property alias cfg_bounceOnLaunch: bounceOnLaunch.checked
     property alias cfg_bounceHeight: bounceHeight.value
+    property alias cfg_bounceOnAttention: bounceOnAttention.checked
     property alias cfg_autoHide: autoHide.checked
     property alias cfg_clickMinimizes: clickMinimizes.checked
     property alias cfg_groupWindows: groupWindows.checked
@@ -62,9 +63,15 @@ KCM.SimpleKCM {
             text: i18n("Su icono rebota mientras arranca")
         }
 
+        QQC2.CheckBox {
+            id: bounceOnAttention
+            Kirigami.FormData.label: i18n("Si una app pide atención:")
+            text: i18n("Su icono rebota tres veces y queda un punto naranja")
+        }
+
         RowLayout {
             Kirigami.FormData.label: i18n("Altura del rebote:")
-            enabled: bounceOnLaunch.checked
+            enabled: bounceOnLaunch.checked || bounceOnAttention.checked
             QQC2.Slider {
                 id: bounceHeight
                 from: 10
@@ -129,7 +136,7 @@ KCM.SimpleKCM {
             Layout.fillWidth: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 22
             wrapMode: Text.WordWrap
-            text: i18n("Botón derecho sobre un icono para mantenerlo en el Dock, quitarlo o moverlo. También puedes arrastrar una app desde el menú hasta el Dock.")
+            text: i18n("Arrastra un icono por el Dock para cambiarlo de sitio, o usa el botón derecho para mantenerlo en el Dock, quitarlo o moverlo. Arrastra una app desde el menú hasta el Dock para fijarla, y archivos sobre una app para abrirlos con ella o sobre la papelera para tirarlos.")
         }
     }
 }

@@ -6,6 +6,7 @@
 // Sus opciones están en contents/config/main.xml y se cambian con "Configurar el Dock…"
 // (botón derecho sobre el Dock).
 import QtQuick
+import QtQml
 import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
@@ -31,7 +32,7 @@ PlasmoidItem {
     }
 
     TaskManager.TasksModel {
-        id: tasksModel
+        id: taskList
 
         // La app abierta ocupa el sitio de su lanzador (mismos ajustes que la barra de
         // iconos de Plasma).
@@ -62,15 +63,25 @@ PlasmoidItem {
     Connections {
         target: Plasmoid.configuration
         function onLaunchersChanged() {
-            if (tasksModel.launcherList.join("\n") !== Plasmoid.configuration.launchers.join("\n")) {
-                tasksModel.launcherList = Plasmoid.configuration.launchers;
+            if (taskList.launcherList.join("\n") !== Plasmoid.configuration.launchers.join("\n")) {
+                taskList.launcherList = Plasmoid.configuration.launchers;
             }
         }
     }
 
-    Dock {
-        tasksModel: tasksModel
-        cfg: Plasmoid.configuration
-        onConfigureRequested: Plasmoid.internalAction("configure").trigger()
+    // Un Dock en la pantalla principal o uno en cada pantalla. Si se conecta o se quita una
+    // pantalla, Qt.application.screens cambia y se crean o se cierran los Docks.
+    Instantiator {
+        model: Plasmoid.configuration.screenMode === 1 ? Qt.application.screens
+             : (Qt.application.screens.length > 0 ? [Qt.application.screens[0]] : [])  // la primera es la principal
+        delegate: Dock {
+            required property var modelData
+            required property int index
+            targetScreen: modelData
+            primary: index === 0
+            tasksModel: taskList             // otro nombre: dentro del delegado, tasksModel es su propiedad
+            cfg: Plasmoid.configuration
+            onConfigureRequested: Plasmoid.internalAction("configure").trigger()
+        }
     }
 }

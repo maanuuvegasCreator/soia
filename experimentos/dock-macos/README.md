@@ -50,19 +50,22 @@ Applet de Plasma 6 en QML puro: no hay que compilar nada ni añade ningún proce
 dentro de `plasmashell`). Crea una ventana propia anclada a un borde (layer-shell), porque un
 panel de Plasma no deja que los iconos crezcan por encima de él.
 
-**Se personaliza entero:** botón derecho sobre el Dock → **Configurar el Dock…**. Posición
-(abajo, izquierda, derecha), tamaño de los iconos, cuánto y hasta dónde se aumentan,
+**Se personaliza entero:** botón derecho sobre el Dock → **Configurar el Dock…**. Pantallas
+(la principal o todas), posición (abajo, izquierda, derecha), tamaño de los iconos, cuánto y hasta dónde se aumentan,
 separación, distancia al borde, fondo (translúcido, opaco o sin fondo, opacidad, color,
 esquinas, borde), nombre al pasar el ratón, punto de apps abiertas, velocidad de las
-animaciones, rebote, ocultar automáticamente y qué ventanas mostrar. El botón derecho sobre
-un icono permite fijarlo o quitarlo, moverlo, abrir otra ventana y cerrarla; también se puede
-arrastrar una app desde el menú hasta el Dock.
+animaciones, rebote (al abrir y cuando una app pide atención), papelera, ocultar
+automáticamente y qué ventanas mostrar. El botón derecho sobre un icono lista sus ventanas y
+permite fijarlo o quitarlo, moverlo, abrir otra ventana y cerrarla. Arrastrando: un icono por
+el Dock lo cambia de sitio, una app desde el menú la fija y archivos sobre una app la abren con
+ellos o sobre la papelera los tiran.
 
 | Archivo | Qué hace |
 |---|---|
 | `contents/ui/main.qml` | Applet sin parte visible en la barra de arriba; crea la lista de tareas (`org.kde.taskmanager`) y la ventana del Dock. |
 | `contents/ui/Dock.qml` | Ventana del Dock: posición, fondo, ratón, muelles del aumento y de ocultarse, rebote, nombre, menú y posición para la Lámpara mágica. |
-| `contents/ui/DockIcon.qml` | Cada icono: tamaño, punto de app abierta, clic y acciones del menú. |
+| `contents/ui/DockIcon.qml` | Cada icono: tamaño, punto de app abierta (naranja si pide atención), clic, rebote y acciones del menú. |
+| `contents/ui/TrashIcon.qml` | La papelera: abrirla, soltar archivos e icono lleno o vacío. |
 | `contents/ui/zoom.js` | La curva del aumento y el muelle crítico (funciones puras). |
 | `contents/config/main.xml` | Todas las opciones con su valor por defecto. |
 | `contents/config/config.qml`, `contents/ui/config*.qml` | Páginas «Apariencia» y «Comportamiento» de la ventana de ajustes. |
@@ -77,6 +80,9 @@ Cómo gasta tan poco y por qué va fluido: [docs/dock-macos.md §5](../../docs/d
 - **Ajustes:** cambia la posición, el tamaño y el aumento en «Configurar el Dock…» y prueba
   «Ocultar automáticamente».
 - **Rebote** al abrir Firefox o LibreOffice desde el Dock.
+- **Arrastrar:** un icono por el Dock, y un archivo de Dolphin sobre una app o sobre la
+  papelera.
+- **Dos pantallas:** «Configurar el Dock…» → Pantallas → «En todas las pantallas».
 - **Minimizar** una ventana: ¿el "genio" va hacia su icono del Dock?
 - **Ventanas maximizadas:** ¿se meten debajo del Dock o de la barra de arriba?
 - **Menú global:** abre Dolphin; su menú debe aparecer en la barra de arriba.
@@ -89,6 +95,6 @@ Cómo gasta tan poco y por qué va fluido: [docs/dock-macos.md §5](../../docs/d
 
 - **Krema** (más parecido a macOS, pero usa APIs privadas de Qt y se rompe al actualizar Qt):
   no se incluye.
-- Del Dock de S.O.I.A. faltan: varios monitores, reordenar arrastrando (hoy se mueve con el
-  menú), papelera, vista previa de ventanas y la franja transparente a los lados de la barra,
-  que no deja pasar clics (ver [docs/dock-macos.md §5](../../docs/dock-macos.md#5-prototipo-soia-dock-171226)).
+- Del Dock de S.O.I.A. faltan las insignias (número de avisos), que necesitan un plugin en
+  C++, y las miniaturas de ventanas (el menú lista las ventanas en su lugar). Detalles en
+  [docs/dock-macos.md §5](../../docs/dock-macos.md#5-prototipo-soia-dock-171226).

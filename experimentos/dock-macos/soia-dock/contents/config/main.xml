@@ -16,6 +16,14 @@
       <label>Borde de la pantalla: bottom, left o right.</label>
       <default>bottom</default>
     </entry>
+    <entry name="screenMode" type="Int">
+      <label>Pantallas: 0 solo la principal, 1 un Dock en cada pantalla.</label>
+      <default>0</default>
+    </entry>
+    <entry name="showTrash" type="Bool">
+      <label>Papelera al final del Dock.</label>
+      <default>true</default>
+    </entry>
     <entry name="iconSize" type="Int">
       <label>Tamaño del icono en reposo (píxeles lógicos).</label>
       <default>48</default>
@@ -95,6 +103,10 @@
       <default>60</default>
       <min>10</min>
       <max>120</max>
+    </entry>
+    <entry name="bounceOnAttention" type="Bool">
+      <label>Rebotar tres veces cuando una ventana pide atención.</label>
+      <default>true</default>
     </entry>
     <entry name="autoHide" type="Bool">
       <default>false</default>
