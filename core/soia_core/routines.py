@@ -32,7 +32,9 @@ FREQUENCIES = ("diaria", "semanal", "mensual")
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 # Herramientas que no tienen sentido (o no deben) repetirse solas.
-NOT_ALLOWED = frozenset({"create_routine", "delete_routine", "remember_preference"})
+NOT_ALLOWED = frozenset(
+    {"create_routine", "delete_routine", "remember_preference", "remember_expression"}
+)
 
 
 def default_path() -> Path:

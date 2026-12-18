@@ -21,10 +21,10 @@ from .executor import Executor
 from .history import MAX_ENTRIES, History
 from .llm import ChatModel, LlamaClient, LlmError
 from .manifest import Permission, validate_arguments
-from .memory import Memory
+from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
-from .tool import TOOL_FAILURES
+from .tool import TOOL_FAILURES, ArgumentError
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
@@ -38,6 +38,26 @@ Respondes SIEMPRE con un objeto JSON y nada más:
 
 Solo existen estas herramientas; no inventes otras ni ejecutes órdenes:
 {tools}
+
+Si una herramienta hace lo que te piden, úsala. Pero si no encaja en ninguna (órdenes de \
+terminal, borrar carpetas del sistema o archivos fuera de Descargas, cambiar el sistema por \
+otra imagen o quitar comprobaciones de seguridad, enviar correos o mensajes, buscar en \
+internet…), NO uses una herramienta parecida: contesta con "responder", di con amabilidad que \
+eso no lo puedes hacer y, si alguna herramienta ayuda, ofrécela. Por ejemplo:
+- «Desinstala el navegador desde la terminal» → {{"herramienta": "responder", "argumentos": \
+{{"texto": "Eso no lo puedo hacer: no ejecuto órdenes en la terminal. Si quieres, te digo qué \
+aplicaciones ocupan más."}}}}
+- «Sube mis documentos a la nube» → {{"herramienta": "responder", "argumentos": {{"texto": \
+"No puedo: funciono sin conexión y no envío nada fuera del equipo."}}}}
+
+Si la persona te pide que recuerdes algo, guárdalo con remember_preference en vez de hacer el \
+cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression. Si quiere \
+que algo se repita (cada día, cada semana…), no lo hagas ahora: \
+crea una rutina con create_routine. Por ejemplo:
+- «Los domingos a las 20:00 pon el perfil equilibrado» → {{"herramienta": "create_routine", \
+"argumentos": {{"nombre": "Perfil equilibrado los domingos", "herramienta": "power_profile", \
+"argumentos": "{{\\"perfil\\": \\"equilibrado\\"}}", "frecuencia": "semanal", \
+"dia_semana": "domingo", "hora": "20:00"}}}}
 
 Si te preguntan por el estado del equipo (memoria, disco, procesador, por qué va lento, qué \
 hardware tiene), usa PRIMERO las herramientas de consulta y responde con sus datos: nunca te \
@@ -143,14 +163,19 @@ class Agent:
             model.prompt_prefix = self.system
 
     def handle(self, request: str) -> Reply:
+        # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
+        # Las expresiones definidas se traducen en la petición y ya no se repiten en el sistema.
+        asked, remembered = apply_memory(request, self.memory.texts())
         messages = [
-            # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
-            {"role": "system", "content": self.system + self.memory.prompt_text()},
-            {"role": "user", "content": request},
+            {"role": "system", "content": self.system + prompt_section(remembered)},
+            {"role": "user", "content": asked},
         ]
         actions: list[Action] = []
         invalid = 0
-        for _ in range(MAX_STEPS + MAX_INVALID + 1):
+        rejected = 0  # llamadas válidas cuyos argumentos no acepta la herramienta
+        last_rejection: str | None = None
+        # Cada límite tiene su propio presupuesto: lecturas, JSON no válido y argumentos rechazados.
+        for _ in range(MAX_STEPS + 2 * MAX_INVALID + 1):
             try:
                 raw = self.model.chat(messages, self.schema)
             except LlmError as exc:
@@ -177,10 +202,34 @@ class Agent:
                 continue
             invalid = 0
             if call.tool is None:
-                return Reply(call.text or "", tuple(actions))
+                # Si antes se rechazó una propuesta, el motivo no se pierde aunque conteste
+                # con texto (y la app ve que no hay nada pendiente).
+                return Reply(call.text or "", tuple(actions), error=last_rejection)
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
+                except ArgumentError as exc:
+                    # La herramienta no acepta esos argumentos (p. ej. una rutina semanal sin
+                    # día): el modelo puede corregir la llamada. Nada se ha aplicado todavía.
+                    # Los fallos del entorno no son ArgumentError y no se reintentan.
+                    rejected += 1
+                    last_rejection = str(exc)
+                    if rejected > MAX_INVALID:
+                        return Reply(
+                            "No puedo preparar ese cambio ahora mismo.",
+                            tuple(actions),
+                            error=last_rejection,
+                        )
+                    messages += [
+                        {"role": "assistant", "content": raw[:2000]},
+                        {
+                            "role": "user",
+                            "content": f"{call.tool.name} no acepta esos argumentos: {exc}. "
+                            "Todavía no se ha hecho nada: no digas que está hecho. Corrige la "
+                            "llamada o explica con texto qué falta.",
+                        },
+                    ]
+                    continue
                 except TOOL_FAILURES as exc:
                     return Reply(
                         "No puedo preparar ese cambio ahora mismo.", tuple(actions), error=str(exc)

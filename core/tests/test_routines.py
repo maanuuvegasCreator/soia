@@ -72,7 +72,13 @@ def test_only_reversible_user_tools_without_network() -> None:
     catalog = load_catalog(TOOLS)
     check_call(catalog, "clean_downloads", {"dias": 30})
     check_call(catalog, "color_scheme", {"modo": "oscuro"})
-    for name in ("install_app", "disk_usage", "create_routine", "remember_preference"):
+    for name in (
+        "install_app",
+        "disk_usage",
+        "create_routine",
+        "remember_preference",
+        "remember_expression",
+    ):
         with pytest.raises(RoutineError, match="no puede ir en una rutina"):
             check_call(catalog, name, {})
     with pytest.raises(RoutineError, match="no válidos"):

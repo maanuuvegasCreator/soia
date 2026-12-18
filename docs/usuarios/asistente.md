@@ -73,6 +73,12 @@ Si le pides que recuerde algo («prefiero respuestas cortas», «hablo con usted
 permiso y lo tendrá en cuenta en las siguientes preguntas. En **Lo que recuerdo** ves todo
 lo que sabe de ti y puedes **olvidarlo**. Nunca sale de tu equipo.
 
+También puede aprender **cómo llamas tú a las cosas**: «Cuando diga "modo cueva" me refiero al
+modo oscuro, apúntatelo». Te pedirá permiso y, desde entonces, «ponme el modo cueva» pone el
+modo oscuro. Lo verás en **Lo que recuerdo** como «"modo cueva" significa el modo oscuro», y
+deja de usarlo en cuanto lo olvidas. Si le dices que ahora significa otra cosa, se queda con lo
+nuevo.
+
 **Nueva conversación** (o **Ctrl+N**) empieza de cero (lo que recuerda se mantiene).
 Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
 
