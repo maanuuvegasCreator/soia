@@ -139,7 +139,7 @@ class LlamaClient:
             if remaining <= 0:
                 raise LlmError("el motor de IA no ha terminado de cargar el modelo a tiempo.")
             status, _ = self._request("GET", "/health", None, remaining)
-            if status == 200:
+            if status in (200, 404, 501):  # listo, o un motor sin /health: se sigue
                 return
             if status != 503:  # 503: todavía cargando
                 raise LlmError(f"el motor de IA respondió {status}.")
