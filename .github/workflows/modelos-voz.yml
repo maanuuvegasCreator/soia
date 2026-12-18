@@ -38,8 +38,9 @@ env:
   # Cohere Transcribe necesita transformers 5 (el requirements de llama.cpp fija 4.57).
   TRANSFORMERS_VERSION: "5.27.1"
   HF_HUB_VERSION: "2.8.0"
-  # sentencepiece (tokenizador de Pocket) necesita protobuf >= 5.26; llama.cpp fija < 5.
-  PROTOBUF_VERSION: "5.29.5"
+  # sentencepiece 0.2.3 (tokenizador de Pocket) se generó con protobuf 7.36.1 y exige la misma
+  # versión mayor; llama.cpp fija < 5 para otro conversor que aquí no se usa.
+  PROTOBUF_VERSION: "7.36.1"
   ORAS_VERSION: "1.5.0"
   ORAS_SHA256: a3f9600ede822fa0eacc1160cb27243c1253f62cf2ddada7bebe203c551e6bb6
 
