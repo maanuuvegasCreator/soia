@@ -45,6 +45,7 @@ fases:
       - {id: f0-seguridad-repo, titulo: "Seguridad del repositorio y de la página (secretos, reglas de main, workflows externos)", estado: hecho, fecha: 2026-12-16}
       - {id: f0-pagina-equipo, titulo: "Página de progreso por persona con el trabajo de todas las ramas (Agente de progreso)", estado: hecho, fecha: 2026-12-17, pr: 44, nota: "Publicada en GitHub Pages tras la promoción #44: lee las 7 ramas y publica estado.json.", responsable: Manu, suplente: Jorge}
       - {id: f0-coordinacion-ias, titulo: "Coordinación entre las IAs del equipo: AGENTS.md, just equipo, estado.json e issues como bitácora", estado: hecho, fecha: 2026-12-17, nota: "Issues #6-#42 con etiquetas persona y para; just equipo probado con todas las ramas.", responsable: Manu, suplente: Jorge}
+      - {id: f0-equipo-ramas-tema, titulo: "just equipo y la página de progreso leen también las ramas de tema (<rama>-<tema>) con trabajo sin integrar", estado: hecho, fecha: 2026-12-18, responsable: Manu, suplente: Jorge}
 
   - id: f1
     nombre: "ISO base SOIA"
