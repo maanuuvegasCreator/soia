@@ -81,6 +81,8 @@ check() {
     check "Letra Inter instalada y por defecto" 'test -n "$(fc-list Inter family)" && grep -q "^font=Inter," /etc/xdg/kdeglobals'
     check "Ventanas: sombra amplia (breezerc)" 'grep -qx "ShadowSize=ShadowVeryLarge" /etc/xdg/breezerc'
     check "Fondo SOIA (paquete Plasma, versión clara y oscura)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.jpg && ls /usr/share/wallpapers/SOIA/contents/images_dark/*.jpg'
+    check "Fondos lisos de la herramienta wallpaper (paquetes Plasma)" 'for c in Negro GrisOscuro GrisClaro Azul Verde Morado; do test -s "/usr/share/wallpapers/SOIA-$c/metadata.json" && ls /usr/share/wallpapers/SOIA-$c/contents/images/*.png >/dev/null || exit 1; done'
+    check "busctl presente (la usa la herramienta wallpaper)" 'test -x /usr/bin/busctl'
     check "Script de Plasma (panel/fondo)" 'test -s /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js'
     check "Plasma presente" 'command -v plasmashell'
     check "Asistente de primer arranque (plasma-setup) desactivado" '[ "$(systemctl is-enabled plasma-setup.service 2>/dev/null)" = masked ]'

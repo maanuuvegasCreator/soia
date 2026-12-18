@@ -1,0 +1,11 @@
+nombre = "wallpaper"
+descripcion = "Cambia el fondo de pantalla del escritorio: el de S.O.I.A. o un color liso. Úsala cuando la persona pida cambiar el fondo o el fondo de pantalla, ponerlo de un color (p. ej. «pon el fondo en negro») o uno más bonito o distinto: si no dice cuál, elige uno que no sea el que tiene."
+permiso = "usuario"
+reversible = true
+deshacer = "Se vuelve a poner el fondo que había antes en cada escritorio."
+
+[argumentos.fondo]
+tipo = "texto"
+descripcion = "El fondo que se quiere: «soia» (el de S.O.I.A., claro u oscuro según el tema) o un color liso."
+obligatorio = true
+opciones = ["soia", "negro", "gris oscuro", "gris claro", "azul", "verde", "morado"]
