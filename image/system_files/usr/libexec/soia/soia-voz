@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Activa o desactiva la voz y la escucha de la IA (decisión 51). Lo lanza «soia-ia voz
+# activar|desactivar» (el botón «Activar la voz» del Asistente) con pkexec: tiene su propia
+# acción de polkit, org.soia.ia.voz (un administrador en la sesión activa no repite la
+# contraseña: 50-soia-voz.rules).
+#
+#   soia-voz activar      deja la marca /var/lib/soia/voz-activada y lanza soia-modelos, que
+#                         descarga los modelos firmados (respetando la red medida y el
+#                         interruptor de la IA). Sin la marca, soia-modelos no los baja nunca.
+#   soia-voz desactivar   quita la marca, para la voz y la escucha y borra sus modelos.
+set -euo pipefail
+
+IA_APAGADA=/etc/soia/ia-desactivada
+VOZ_MARCA=/var/lib/soia/voz-activada
+VOZ=(soia-ia-voz.socket soia-ia-voz-proxy.service soia-ia-voz.service
+    soia-ia-escucha.socket soia-ia-escucha-proxy.service soia-ia-escucha.service)
+
+if [[ "${EUID}" -ne 0 ]]; then
+    echo "Uso: soia-ia voz activar|desactivar (pide permiso de administrador)." >&2
+    exit 2
+fi
+
+case "${1:-}" in
+activar)
+    if [[ -e "${IA_APAGADA}" ]]; then
+        echo "La IA está apagada: enciéndela antes de activar la voz." >&2
+        exit 1
+    fi
+    install -d -m 0755 /var/lib/soia
+    printf 'Activada con «soia-ia voz activar» el %s.\n' "$(date -Is)" > "${VOZ_MARCA}"
+    # Descarga en segundo plano; si ya estaba en marcha, mira la marca al acabar.
+    systemctl start --no-block soia-modelos.service
+    echo "Voz activada: se descarga en segundo plano."
+    ;;
+desactivar)
+    rm -f "${VOZ_MARCA}"
+    if systemctl is-active --quiet soia-modelos.service; then
+        # Puede estar bajando la voz: se corta (el modelo del chat se reintenta luego).
+        systemctl stop soia-modelos.service
+    fi
+    systemctl stop "${VOZ[@]}" 2>/dev/null || true
+    rm -rf /var/lib/soia/voz/* /var/lib/soia/escucha/* /var/lib/soia/voz/.[!.]* \
+        /var/lib/soia/escucha/.[!.]*
+    echo "Voz desactivada: sus modelos se han borrado."
+    ;;
+*)
+    echo "Uso: soia-voz activar|desactivar" >&2
+    exit 2
+    ;;
+esac

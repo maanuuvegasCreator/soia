@@ -4,14 +4,17 @@
 #
 # - Los niveles `solo_gpu` exigen GPU dedicada y la VRAM que necesitan (`memoria_mib`) libre
 #   DESPUÉS de la que ocupa el modelo del chat (que tiene prioridad: modelos.toml).
-# - Los demás van en CPU: caben si `memoria_mib` es como mucho la cuarta parte de la RAM (la
-#   mitad es para el modelo del chat y el resto para el sistema y las aplicaciones).
+# - Los demás van en CPU: caben si `memoria_mib` es como mucho la cuarta parte de la RAM (el
+#   modelo del chat puede usar el 60 %, decisión 52; cada uno solo ocupa memoria mientras se
+#   usa).
 # - Además tiene que haber sitio en el disco (los dos archivos + 1 GiB), salvo que ya esté.
 #
 # Cada nivel son dos GGUF (`modelo` y `mmproj`, el códec de audio) convertidos desde los pesos
 # oficiales (`origen` y `revision` fijados) con el convertidor de la misma versión de llama.cpp
 # que lleva la imagen. Se instalan en /var/lib/soia/voz/<id>/ (modelo.gguf y mmproj.gguf) y el
 # enlace /var/lib/soia/voz/actual apunta al nivel activo; antes se comprueba su SHA256.
+# Los convierte el CI (.github/workflows/modelos-voz.yml) y `conversion` dice en qué ejecución:
+# produccion publica exactamente esos archivos, firmados, tras comprobar SHA256 y tamaño.
 # `memoria_mib`: pico medido con llama-server (--parallel 1 --ctx-size 4096) en VM, 17/12/2026.
 
 [[nivel]]
@@ -19,13 +22,14 @@ id = "basico"
 nombre = "Pocket TTS (español), voz «lola»"
 memoria_mib = 600  # medido: 210-540 MiB; en CPU habla unas 8 veces más rápido que en tiempo real
 origen = "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning"
-carpeta = "spanish"
+carpeta = "languages/spanish"  # el conversor guarda «spanish» en el GGUF
 revision = "0fc18535ef60b43603130f82832a2b6dbbe6b04b"
 licencia = "CC-BY-4.0"
 atribucion = "Pocket TTS, de Kyutai (CC-BY-4.0)"
 voz = "lola"
-modelo = { tamano = 159392640, sha256 = "732fa45005d3fc3336025c28d80d54ca82b886eb3810a532bc849ff3944d0216" }
-mmproj = { tamano = 41241280, sha256 = "043e0fb609b847a4c3c5e9708c049755a18487db7d96b9bcb2fdbe2b824a81d0" }
+conversion = 50367657906  # ejecución de modelos-voz.yml que hizo los dos GGUF
+modelo = { tamano = 159392640, sha256 = "732fa45005d3fc3336025c28d80d54ca82b886eb3810a532bc849ff3944d0216", tipo = "f16" }
+mmproj = { tamano = 53911520, sha256 = "04c0a4e7c8cce89270ba3d7fa55a9dbef0d583d3e64f94be810ad2b978739409", tipo = "f16" }
 
 [[nivel]]
 id = "alto"
@@ -41,5 +45,6 @@ atribucion = "Qwen3-TTS, de Qwen (Apache-2.0)"
 referencia = "/usr/share/soia/voz/serena.wav"
 referencia_sha256 = "3eae4362351ebbef05c28975af838273ae40667568b06f1d91a3b694cb9d2068"
 texto_referencia = "Hola. He mirado tu equipo y va lento porque el navegador está usando casi cuatro gigas de memoria. Si quieres, puedo cerrar las pestañas que no estás usando. ¿Lo hago?"
-modelo = { tamano = 646210880, sha256 = "9a2aab5cf04e63f0af60d1beaab1cade66e930e8f29bf6a7b012b5e69ed17e6a" }
-mmproj = { tamano = 760588192, sha256 = "b5e4950939b8056c57cbf57949f7021d795d0fdd11f2efade340c62844442e48" }
+conversion = 50367657906  # ejecución de modelos-voz.yml que hizo los dos GGUF
+modelo = { tamano = 646210880, sha256 = "5fbbe619d062d063e93fc20e3f5e84d944e4cc90d773977a44fff7a1115d9731", tipo = "q8_0" }
+mmproj = { tamano = 760588192, sha256 = "cbd06856adb775280dd91b9b895d5252be67bf25b9b68c192d09d9cfbb08d052", tipo = "f16" }

@@ -77,6 +77,23 @@ Kirigami.ApplicationWindow {
             return;
         }
         add(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
+        if (!reply.error && voice.readAloud)
+            voice.speak(reply.respuesta || "");
+    }
+
+    // Lo último que ha dicho la voz sobre el micrófono («No he oído nada»…); se borra solo.
+    property string avisoVoz: ""
+
+    function microphone() {
+        if (voice.listening) {
+            voice.cancelListening();
+        } else if (voice.listenReady) {
+            avisoVoz = "";
+            voice.startListening();
+        } else {
+            // Sin escucha descargada: se enseña dónde activarla (decisión 51).
+            root.pageStack.push(voicePage);
+        }
     }
 
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
@@ -92,8 +109,32 @@ Kirigami.ApplicationWindow {
             input.forceActiveFocus();
     }
 
+    // Sugerencias aprendidas del uso (f6-sugerencias-uso): las calcula el agente en local. Se
+    // enseñan con la conversación vacía; «Crear rutina» solo trae la propuesta, que hay que
+    // confirmar como cualquier otra.
+    property var sugerencias: []
+    property bool sugerenciasActivadas: true
+
+    function acceptSuggestion(sugerencia) {
+        if (agent.busy)
+            return;
+        sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
+        add("usuario", i18n("Sí, crea la rutina «%1» (%2).", sugerencia.nombre, sugerencia.cuando));
+        agent.acceptSuggestion(sugerencia.id);
+    }
+
+    function dismissSuggestion(sugerencia) {
+        sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
+        suggestionClient.dismissSuggestion(sugerencia.id);
+        input.forceActiveFocus();
+    }
+
     // Al abrir la ventana (también con Meta+I) se puede escribir directamente.
-    Component.onCompleted: Qt.callLater(() => input.forceActiveFocus())
+    Component.onCompleted: {
+        suggestionClient.requestSuggestions();
+        voice.refresh();
+        Qt.callLater(() => input.forceActiveFocus());
+    }
 
     AgentClient {
         id: agent
@@ -101,8 +142,53 @@ Kirigami.ApplicationWindow {
         onReplied: reply => root.addReply(reply)
         onFailed: message => root.add("error", message)
         onBusyChanged: {
-            if (!busy)
+            if (!busy) {
+                slowTimer.slow = false;
                 input.forceActiveFocus();
+            }
+        }
+    }
+
+    // Otro cliente para las sugerencias: no ocupa al de la conversación.
+    AgentClient {
+        id: suggestionClient
+
+        onReplied: reply => {
+            if (reply.sugerencias !== undefined) {
+                root.sugerencias = reply.sugerencias;
+                root.sugerenciasActivadas = reply.sugerencias_activadas;
+            } else if (!reply.error) {
+                suggestionClient.requestSuggestions(); // tras activar o descartar
+            }
+        }
+    }
+
+    // Voz (decisión 51): micrófono, leer en voz alta y la página para activarla.
+    VoiceControl {
+        id: voice
+
+        // Lo dicho va al cuadro de texto: la persona lo revisa y lo envía (no se envía solo).
+        onHeard: text => {
+            input.text = text;
+            input.forceActiveFocus();
+        }
+        onNotice: message => root.avisoVoz = message
+    }
+
+    Timer {
+        interval: 8000
+        running: root.avisoVoz.length > 0
+        onTriggered: root.avisoVoz = ""
+    }
+
+    // Esc para de escuchar o de leer en voz alta, esté donde esté el foco.
+    Shortcut {
+        sequences: [StandardKey.Cancel]
+        enabled: voice.listening || voice.speaking
+        onActivated: {
+            voice.cancelListening();
+            voice.stopSpeaking();
+            input.forceActiveFocus();
         }
     }
 
@@ -123,35 +209,90 @@ Kirigami.ApplicationWindow {
     }
 
     Component {
+        id: voicePage
+
+        Voz {
+            voz: voice
+        }
+    }
+
+    Component {
         id: routinesPage
 
-        Rutinas {}
+        Rutinas {
+            sugerenciasActivadas: root.sugerenciasActivadas
+            onSugerenciasCambiadas: activadas => {
+                root.sugerenciasActivadas = activadas;
+                suggestionClient.setSuggestionsEnabled(activadas);
+            }
+        }
+    }
+
+    // En un equipo lento, la primera pregunta tras un rato sin uso carga la IA y tarda
+    // minutos (decisión 50): a los 20 s se dice para que no parezca colgada.
+    Timer {
+        id: slowTimer
+
+        property bool slow: false
+
+        interval: 20000
+        running: agent.busy
+        // Al dispararse, el Timer se para solo: el aviso se quita al acabar (onBusyChanged).
+        onTriggered: slow = agent.busy
+    }
+
+    // Atajo de «Nueva conversación», con el foco en cualquier parte de la ventana.
+    Shortcut {
+        sequences: [StandardKey.New]
+        enabled: newConversationAction.enabled
+        onActivated: newConversationAction.trigger()
     }
 
     pageStack.initialPage: Kirigami.ScrollablePage {
         title: i18n("Asistente")
 
+        // Todas las acciones se quedan siempre en la barra (KeepVisible: si no caben, solo con
+        // el icono). El menú de desbordamiento (⋮) de Kirigami no responde a las flechas ni a
+        // Intro (f2-menu-teclado; bugs.kde.org 453591 y 464160), así que no se usa.
         actions: [
             Kirigami.Action {
                 text: i18n("Historial")
                 icon.name: "view-history"
+                displayHint: Kirigami.DisplayHint.KeepVisible
                 onTriggered: root.pageStack.push(historyPage)
             },
             Kirigami.Action {
                 text: i18n("Lo que recuerdo")
                 icon.name: "user-identity"
+                displayHint: Kirigami.DisplayHint.KeepVisible
                 onTriggered: root.pageStack.push(memoryPage)
             },
             Kirigami.Action {
                 text: i18n("Rutinas")
                 icon.name: "view-calendar-tasks"
+                displayHint: Kirigami.DisplayHint.KeepVisible
                 onTriggered: root.pageStack.push(routinesPage)
             },
             Kirigami.Action {
+                text: i18n("Voz")
+                icon.name: "audio-speakers-symbolic"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Hablarle al asistente y oír sus respuestas")
+                onTriggered: root.pageStack.push(voicePage)
+            },
+            Kirigami.Action {
+                id: newConversationAction
+
                 text: i18n("Nueva conversación")
                 icon.name: "edit-clear-history"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Empezar de cero (Ctrl+N). Lo que recuerdo se mantiene.")
                 enabled: conversation.count > 0 && !agent.busy
-                onTriggered: conversation.clear()
+                onTriggered: {
+                    conversation.clear();
+                    suggestionClient.requestSuggestions();
+                    input.forceActiveFocus();
+                }
             }
         ]
 
@@ -168,11 +309,97 @@ Kirigami.ApplicationWindow {
             onActiveFocusChanged: {
                 if (!activeFocus)
                     return;
+                // Con la conversación vacía, Tab lleva a la primera sugerencia.
+                if (conversation.count === 0 && list.headerItem && suggestionCards.count > 0) {
+                    suggestionCards.itemAt(0).enfocar();
+                    return;
+                }
                 for (let i = conversation.count - 1; i >= 0; --i) {
                     const item = list.itemAtIndex(i);
                     if (item && item.enfocar()) {
                         list.positionViewAtIndex(i, ListView.Contain);
                         return;
+                    }
+                }
+            }
+
+            header: ColumnLayout {
+                id: suggestionsBox
+
+                width: list.width
+                spacing: Kirigami.Units.smallSpacing
+                visible: conversation.count === 0 && root.sugerencias.length > 0
+
+                Repeater {
+                    id: suggestionCards
+
+                    model: conversation.count === 0 ? root.sugerencias : []
+
+                    // Botones normales (no InlineMessage): se llega a los dos con Tab y se ve
+                    // el foco, también con lector de pantalla.
+                    delegate: QQC2.Frame {
+                        id: sugerencia
+
+                        required property var modelData
+                        required property int index
+
+                        function enfocar() {
+                            crear.forceActiveFocus(Qt.TabFocusReason);
+                        }
+
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.largeSpacing
+                        Layout.rightMargin: Kirigami.Units.largeSpacing
+                        Accessible.role: Accessible.Grouping
+                        Accessible.name: i18n("Sugerencia")
+                        Accessible.description: sugerencia.modelData.texto
+                        background: Rectangle {
+                            radius: Kirigami.Units.cornerRadius
+                            color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12)
+                            border.color: Kirigami.Theme.highlightColor
+                        }
+
+                        contentItem: ColumnLayout {
+                            spacing: Kirigami.Units.smallSpacing
+
+                            RowLayout {
+                                spacing: Kirigami.Units.smallSpacing
+
+                                Kirigami.Icon {
+                                    source: "games-hint"
+                                    implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                                    implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.alignment: Qt.AlignTop
+                                }
+
+                                QQC2.Label {
+                                    Layout.fillWidth: true
+                                    text: sugerencia.modelData.texto
+                                    textFormat: Text.PlainText
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignRight
+                                spacing: Kirigami.Units.smallSpacing
+
+                                QQC2.Button {
+                                    id: crear
+
+                                    text: i18n("Crear rutina")
+                                    icon.name: "view-calendar-tasks"
+                                    enabled: !agent.busy
+                                    onClicked: root.acceptSuggestion(sugerencia.modelData)
+                                }
+
+                                QQC2.Button {
+                                    text: i18n("No, gracias")
+                                    icon.name: "dialog-cancel"
+                                    onClicked: root.dismissSuggestion(sugerencia.modelData)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -200,41 +427,86 @@ Kirigami.ApplicationWindow {
             Kirigami.PlaceholderMessage {
                 anchors.centerIn: parent
                 width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: list.count === 0
+                visible: list.count === 0 && root.sugerencias.length === 0
                 icon.name: "dialog-messages"
                 text: i18n("Pregunta lo que quieras sobre tu equipo")
                 explanation: i18n("Por ejemplo: «¿Por qué va lento?» o «¿Cuánto espacio me queda?». La IA funciona en este equipo: nada de lo que escribes sale de él. Si propone un cambio, no se hace hasta que lo confirmes, y se puede deshacer.")
             }
         }
 
+        header: Kirigami.InlineMessage {
+            visible: slowTimer.slow
+            type: Kirigami.MessageType.Information
+            text: i18n("Sigue pensando. Si llevabas un rato sin usarla, la IA se está cargando: en un equipo modesto puede tardar unos minutos. Puedes cancelar cuando quieras.")
+        }
+
         footer: QQC2.ToolBar {
-            contentItem: RowLayout {
+            contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 
-                QQC2.TextField {
-                    id: input
-
+                // Mientras graba se ve siempre (y lo anuncia el lector de pantalla).
+                Kirigami.InlineMessage {
                     Layout.fillWidth: true
-                    placeholderText: agent.busy ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
-                    enabled: !agent.busy
-                    maximumLength: 4000
-                    focus: true
-                    onAccepted: root.send()
-                    Accessible.name: i18n("Pregunta para el asistente")
+                    visible: voice.listening || voice.speaking || root.avisoVoz.length > 0
+                    type: voice.listening ? Kirigami.MessageType.Positive : Kirigami.MessageType.Information
+                    icon.source: voice.listening ? "audio-input-microphone" : "audio-speakers-symbolic"
+                    text: voice.listening ? i18n("%1 (Esc para cancelar)", voice.listenState) : voice.speaking ? i18n("Leyendo la respuesta en voz alta (Esc para parar).") : root.avisoVoz
+                    Accessible.role: Accessible.AlertMessage
+                    actions: [
+                        Kirigami.Action {
+                            visible: voice.listening || voice.speaking
+                            text: voice.listening ? i18n("Cancelar") : i18n("Parar")
+                            icon.name: "dialog-cancel"
+                            onTriggered: {
+                                voice.cancelListening();
+                                voice.stopSpeaking();
+                                input.forceActiveFocus();
+                            }
+                        }
+                    ]
                 }
 
-                QQC2.BusyIndicator {
-                    running: agent.busy
-                    visible: running
-                    implicitWidth: input.implicitHeight
-                    implicitHeight: input.implicitHeight
-                }
+                RowLayout {
+                    spacing: Kirigami.Units.smallSpacing
 
-                QQC2.Button {
-                    text: agent.busy ? i18n("Cancelar") : i18n("Enviar")
-                    icon.name: agent.busy ? "dialog-cancel" : "document-send"
-                    enabled: agent.busy || input.text.trim().length > 0
-                    onClicked: agent.busy ? agent.abort() : root.send()
+                    QQC2.TextField {
+                        id: input
+
+                        Layout.fillWidth: true
+                        placeholderText: agent.busy ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
+                        enabled: !agent.busy
+                        maximumLength: 4000
+                        focus: true
+                        onAccepted: root.send()
+                        Accessible.name: i18n("Pregunta para el asistente")
+                    }
+
+                    QQC2.ToolButton {
+                        icon.name: voice.listening ? "media-record" : "audio-input-microphone"
+                        display: QQC2.AbstractButton.IconOnly
+                        text: voice.listening ? i18n("Dejar de escuchar") : voice.listenReady ? i18n("Hablar en vez de escribir") : i18n("Activar la voz para poder hablar")
+                        enabled: !agent.busy && !voice.changing
+                        highlighted: voice.listening
+                        onClicked: root.microphone()
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.visible: hovered || visualFocus
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        Accessible.name: text
+                    }
+
+                    QQC2.BusyIndicator {
+                        running: agent.busy
+                        visible: running
+                        implicitWidth: input.implicitHeight
+                        implicitHeight: input.implicitHeight
+                    }
+
+                    QQC2.Button {
+                        text: agent.busy ? i18n("Cancelar") : i18n("Enviar")
+                        icon.name: agent.busy ? "dialog-cancel" : "document-send"
+                        enabled: agent.busy || input.text.trim().length > 0
+                        onClicked: agent.busy ? agent.abort() : root.send()
+                    }
                 }
             }
         }

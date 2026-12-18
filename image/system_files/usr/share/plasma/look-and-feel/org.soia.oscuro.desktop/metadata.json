@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Proyecto S.O.I.A."
+            }
+        ],
+        "Category": "",
+        "Description": "Tema de S.O.I.A.: grises neutros, ventanas limpias y acento azul (versión oscura).",
+        "Id": "org.soia.oscuro.desktop",
+        "License": "CC-BY-SA-4.0",
+        "Name": "S.O.I.A. oscuro",
+        "Version": "1.0",
+        "Website": "https://maanuuvegascreator.github.io/soia/"
+    },
+    "X-Plasma-APIVersion": "2",
+    "X-Plasma-MainScript": "defaults"
+}

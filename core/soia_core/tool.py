@@ -55,6 +55,12 @@ class ToolError(Exception):
     """La herramienta no se puede cargar o su resultado no cumple el contrato."""
 
 
+class ArgumentError(ValueError):
+    """`plan()` rechaza los argumentos (p. ej. una rutina semanal sin día). El agente le pasa el
+    motivo al modelo para que corrija la llamada; nada se ha cambiado todavía. Los fallos del
+    entorno (un servicio que no responde) no son esto: siguen siendo errores normales."""
+
+
 # Cualquier fallo al ejecutar el código de una herramienta (p. ej. un programa que devuelve
 # error: subprocess.CalledProcessError). Se recoge entero para que el agente siempre responda
 # y el historial nunca se quede a medias sin anotar el fallo.

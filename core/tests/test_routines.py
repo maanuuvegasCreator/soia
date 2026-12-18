@@ -72,7 +72,13 @@ def test_only_reversible_user_tools_without_network() -> None:
     catalog = load_catalog(TOOLS)
     check_call(catalog, "clean_downloads", {"dias": 30})
     check_call(catalog, "color_scheme", {"modo": "oscuro"})
-    for name in ("install_app", "disk_usage", "create_routine", "remember_preference"):
+    for name in (
+        "install_app",
+        "disk_usage",
+        "create_routine",
+        "remember_preference",
+        "remember_expression",
+    ):
         with pytest.raises(RoutineError, match="no puede ir en una rutina"):
             check_call(catalog, name, {})
     with pytest.raises(RoutineError, match="no válidos"):
@@ -152,3 +158,48 @@ def test_daemon_lists_and_removes_routines(tmp_path: Path) -> None:
     assert gone["error"] is None and agent.routines.items() == []
     again = answer(agent, json.dumps({"borrar_rutina": listed["id"]}).encode())
     assert again["error"] == "no existe"
+
+
+def test_paused_routine_does_not_run_and_resumes_from_now(tmp_path: Path) -> None:
+    scheduler, config, _, _ = scheduler_setup(tmp_path, "Buenas")
+    store = scheduler.agent.routines
+    [routine] = store.items()
+    store.set_paused(routine.id, True)
+    assert scheduler.run_due(datetime(2026, 12, 18, 9, 0)) == []  # en pausa: nada
+    assert config.read_text(encoding="utf-8") == "Hola"
+    [public] = store.public()
+    assert public["pausada"] is True and public["proxima"] is None
+    # Al reactivar no se recupera lo de la pausa: cuenta desde ahora.
+    store.set_paused(routine.id, False, now=datetime(2026, 12, 18, 10, 0))
+    assert scheduler.run_due(datetime(2026, 12, 18, 10, 1)) == []
+    [done] = scheduler.run_due(datetime(2026, 12, 19, 8, 0))
+    assert "hecho" in done and config.read_text(encoding="utf-8") == "Buenas"
+    with pytest.raises(RoutineError, match="no existe"):
+        store.set_paused("nada", True)
+
+
+def test_daemon_pauses_resumes_and_runs_now(tmp_path: Path) -> None:
+    scheduler, config, history, notes = scheduler_setup(tmp_path, "Buenas")
+    agent = scheduler.agent
+    [routine] = agent.routines.items()
+
+    def ask(message: dict[str, object]) -> dict[str, object]:
+        return answer(agent, json.dumps(message).encode())
+
+    paused = ask({"pausar_rutina": routine.id})
+    assert paused["error"] is None and "pausado" in str(paused["respuesta"])
+    assert agent.routines.items()[0].pausada
+    assert ask({"reactivar_rutina": routine.id})["error"] is None
+    assert not agent.routines.items()[0].pausada
+    since = agent.routines.items()[0].ultima  # reactivada: cuenta desde ahora
+    # «Ejecutar ahora»: por el ejecutor, al historial con su origen y se puede deshacer.
+    done = ask({"ejecutar_rutina": routine.id})
+    entry = done["hecho"]
+    assert isinstance(entry, dict) and entry["origen"] == "rutina: Saludo"
+    assert config.read_text(encoding="utf-8") == "Buenas" and notes == []
+    assert agent.routines.items()[0].ultima == since  # no cambia cuándo toca
+    ask({"deshacer": entry["id"]})
+    assert config.read_text(encoding="utf-8") == "Hola"
+    assert len(history.entries()) == 1
+    assert ask({"ejecutar_rutina": "nada"})["error"] == "no existe"
+    assert ask({"pausar_rutina": "nada"})["error"] is not None

@@ -27,6 +27,10 @@ int main(int argc, char *argv[])
                      i18n("Asistente de IA local: responde sin enviar nada fuera del equipo."),
                      KAboutLicense::Apache_V2,
                      i18n("© El equipo de S.O.I.A."));
+    // La voz, si se activa (decisión 51), usa modelos de terceros: su licencia pide citarlos.
+    about.addCredit(i18n("Kyutai"), i18n("Pocket TTS, la voz básica (licencia CC-BY-4.0)."));
+    about.addCredit(i18n("Qwen"), i18n("Qwen3-TTS, la voz de los equipos con tarjeta gráfica (Apache-2.0)."));
+    about.addCredit(i18n("Cohere Labs"), i18n("Cohere Transcribe 2, la escucha (Apache-2.0)."));
     about.setDesktopFileName(QStringLiteral("org.soia.Asistente"));
     KAboutData::setApplicationData(about);
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("dialog-messages")));

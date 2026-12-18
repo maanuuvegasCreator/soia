@@ -13,7 +13,7 @@ from pathlib import Path
 
 from soia_core.catalog import CatalogError, load_catalog
 from soia_core.routines import RoutineError, Routines, check_call, schedule
-from soia_core.tool import TOOL_FAILURES, Outcome, Plan
+from soia_core.tool import TOOL_FAILURES, ArgumentError, Outcome, Plan
 
 TOOLS = Path(__file__).resolve().parents[1]
 
@@ -27,9 +27,9 @@ def _parse(
     try:
         arguments = json.loads(raw)
     except ValueError as exc:
-        raise ValueError(f"los argumentos no son JSON válido: {exc}") from exc
+        raise ArgumentError(f"los argumentos no son JSON válido: {exc}") from exc
     if not isinstance(arguments, dict):
-        raise ValueError('los argumentos tienen que ser un objeto JSON, p. ej. {"dias": 30}')
+        raise ArgumentError('los argumentos tienen que ser un objeto JSON, p. ej. {"dias": 30}')
     weekday = args.get("dia_semana")
     month_day = args.get("dia_mes")
     try:
@@ -42,7 +42,7 @@ def _parse(
         catalog = load_catalog(TOOLS)
         check_call(catalog, tool_name, arguments)
     except (RoutineError, CatalogError) as exc:
-        raise ValueError(str(exc)) from exc
+        raise ArgumentError(str(exc)) from exc
     return name, tool_name, arguments, when
 
 

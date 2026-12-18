@@ -44,3 +44,28 @@
 
 - Se borraron los archivos de prueba de Descargas y de la papelera, y la VM se apagó, así que la capa temporal desaparece.
 - El historial de la VM conserva las entradas de la prueba.
+
+## Pausar, reactivar y «Ejecutar ahora» (`f6-rutinas-mejoras`, issue #84)
+
+**Entorno:** la misma VM (2 núcleos, 4 GB), con el agente y la app de la rama `manu` (3e4bd18) sobre `bootc usr-overlay`.
+
+**Datos de prueba:**
+
+- una rutina diaria «Limpiar Descargas» a las 23:00;
+- `vieja.pdf` en Descargas, con 40 días de antigüedad.
+
+La página se manejó con el teclado: Tab recorre «Ejecutar ahora», «Pausar» y «Quitar».
+
+| Prueba | Resultado | Detalle |
+|---|---|---|
+| Ejecutar ahora | ✅ | `vieja.pdf` pasa a la papelera. Queda en el historial con `origen: rutina: Limpiar Descargas`. La página avisa en verde: «Hecho: … Lo puedes deshacer en el Historial» ([captura](capturas/2026-12-18-rutinas-ejecutar-ahora.png)). La próxima vez sigue siendo hoy a las 23:00, así que no cambia cuándo toca. |
+| Pausar | ✅ | Pone `pausada: true`. La rutina pasa a «En pausa: no se hará hasta que la reactives» y el botón cambia a «Reactivar» ([captura](capturas/2026-12-18-rutinas-en-pausa.png)). |
+| Reactivar | ✅ | Se probó por el protocolo: «He reactivado…», `pausada: false` y `ultima` pasa a ser la hora actual, así que lo de la pausa no se recupera. |
+| Se actualiza sola | ✅ | La rutina se reactivó por fuera de la app. Sin tocar la página, al minuto mostraba otra vez «Próxima vez: 18/12/26 23:00» y «Pausar». |
+
+**Corregido tras la prueba (comprobado en el CI):**
+
+- El aviso verde («He pausado…») se quedaba puesto aunque la rutina ya se había reactivado. Ahora los avisos de éxito se borran en la siguiente actualización automática.
+- `clean_downloads` decía «1 elementos». Ahora dice «1 elemento».
+
+**Limpieza:** se vaciaron `rutinas.json` y la papelera de prueba. El historial vuelve a tener permisos 0600 (en la prueba de las sugerencias había quedado en 644).

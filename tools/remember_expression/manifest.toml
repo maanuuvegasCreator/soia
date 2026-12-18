@@ -1,0 +1,17 @@
+nombre = "remember_expression"
+descripcion = "Guarda una expresión propia de la persona y a qué se refiere con ella, para entenderla la próxima vez (p. ej. «cuando digo la caja hablo del ordenador»). Úsala solo cuando explique que con unas palabras suyas quiere decir otra cosa. Para su nombre, sus gustos o cualquier otro dato suyo, usa remember_preference."
+permiso = "usuario"
+reversible = true
+deshacer = "Se olvida la expresión."
+
+[argumentos.expresion]
+tipo = "texto"
+descripcion = "La expresión tal como la dice la persona, sin comillas (p. ej. la caja)."
+obligatorio = true
+max_longitud = 60
+
+[argumentos.significado]
+tipo = "texto"
+descripcion = "Lo que quiere decir con ella, con palabras normales (p. ej. el ordenador)."
+obligatorio = true
+max_longitud = 100

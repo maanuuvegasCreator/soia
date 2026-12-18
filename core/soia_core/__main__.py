@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(profile.to_dict(), ensure_ascii=False, indent=2))
         return 0
     if args.command in ("confirmar", "cancelar", "deshacer", "historial"):
-        from .daemon import ACTION_TIMEOUT, default_socket, send
+        from .daemon import ACTION_TIMEOUT, REPLY_TIMEOUT, default_socket, send
 
         message: dict[str, object]
         if args.command == "historial":
@@ -149,7 +149,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             message = {args.command: args.id}
         slow = args.command in ("confirmar", "deshacer")
-        reply = send(args.socket or default_socket(), message, ACTION_TIMEOUT if slow else 330.0)
+        reply = send(
+            args.socket or default_socket(), message, ACTION_TIMEOUT if slow else REPLY_TIMEOUT
+        )
         print(json.dumps(reply, ensure_ascii=False, indent=2))
         return 0 if reply.get("error") is None else 1
     if args.command in ("voz", "decir"):
