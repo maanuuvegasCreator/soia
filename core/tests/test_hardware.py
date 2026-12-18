@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from soia_core.__main__ import main
-from soia_core.hardware import detect
+from soia_core.hardware import ai_acceleration, detect
 
 # Los nombres de dispositivo PCI llevan «:», que Windows no admite en nombres de archivo.
 pytestmark = pytest.mark.skipif(os.name == "nt", reason="árbol /sys falso solo en Linux")
@@ -102,3 +102,40 @@ def test_json_has_no_identifiers(fake_root: Path, capsys: pytest.CaptureFixture[
     assert "NO-DEBE-SALIR" not in out
     for word in ("serial", "mac", "uuid", "hostname", os.environ.get("USERNAME", "zzz")):
         assert word.lower() not in out.lower() or word == "zzz"
+
+
+@pytest.mark.parametrize(
+    ("vendor", "driver", "device_id", "accelerates", "words"),
+    [
+        ("AMD", "amdgpu", 0x73BF, True, "RADV"),
+        ("AMD", "radeon", 0x6798, False, "radeon"),
+        ("Intel", "i915", 0x3E92, True, "ANV"),
+        ("Intel", "xe", 0x7D55, True, "ANV"),
+        ("Intel", "i915", 0x0046, False, "2012"),  # Ironlake
+        ("Intel", "i915", 0x2A42, False, "2012"),  # GMA 4500
+        ("NVIDIA", "nouveau", 0x2504, True, "NVK"),  # RTX 3060
+        ("NVIDIA", "nouveau", 0x1C82, False, "GTX 16"),  # GTX 1050 Ti
+        ("NVIDIA", "nvidia", 0x2504, True, "aparte"),
+        ("VMware (virtual)", "vmwgfx", 0x0405, False, "virtual"),
+        ("AMD", None, None, False, "controlador"),
+    ],
+)
+def test_ai_acceleration_says_why(
+    vendor: str, driver: str | None, device_id: int | None, accelerates: bool, words: str
+) -> None:
+    result, reason = ai_acceleration(vendor, driver, device_id)
+    assert result is accelerates
+    assert words in reason
+
+
+def test_gpu_without_vulkan_does_not_count_for_the_model(tmp_path: Path) -> None:
+    write(tmp_path / "proc/cpuinfo", CPUINFO)
+    write(tmp_path / "proc/meminfo", MEMINFO)
+    gpu(tmp_path, "0000:01:00.0", "0x1002", "0x030000", 8 * 1024**3)  # amdgpu: publica VRAM
+    write(tmp_path / "sys/bus/pci/devices/0000:01:00.0/device", "0x73bf\n")
+    gpu(tmp_path, "0000:02:00.0", "0x15ad", "0x030000")  # virtual
+    hw = detect(tmp_path)
+    assert [(g.driver, g.ai_acceleration) for g in hw.gpus] == [("amdgpu", True), (None, False)]
+    assert hw.best_vram_mib == 8192
+    virtual = detect(tmp_path).gpus[1]
+    assert "virtual" in virtual.ai_reason

@@ -36,6 +36,20 @@ just buzon <persona>                 # mensajes para ella (necesita `gh`)
 - Si `just equipo` dice que la rama va por detrás de main, trae main antes de tocar nada.
 - Lee los mensajes `para: <persona>` y respóndelos (o déjalos anotados para la persona).
 
+**Regla de oro: mira lo que ya hay en las ramas antes de hacer nada, para no pisar el
+trabajo de otra persona ni de otra IA** (también la otra sesión de la misma persona).
+`just equipo` lee produccion, main, las ramas personales **y las ramas de tema**
+(`<rama>-<tema>`) que tienen trabajo sin integrar. Además, antes de tocar un área:
+
+```bash
+gh pr list --state open                          # qué está a punto de entrar
+git log --oneline origin/main..origin/<rama>     # qué lleva cada rama que aparezca
+git diff --stat origin/main...origin/<rama>      # qué archivos toca
+```
+
+Si otra rama ya toca lo mismo (la misma tarea, el mismo archivo o el mismo arreglo), no lo
+repitas: coordínate en su issue o elige otra cosa.
+
 ### 2 · Antes de tocar una tarea
 
 1. Busca su issue: `gh issue list --search "<id> in:title"`. Lee **toda** la bitácora.
@@ -51,7 +65,9 @@ just buzon <persona>                 # mensajes para ella (necesita `gh`)
    ```
 
 5. Pon la tarea `estado: en_curso` en `progress/roadmap.yml` de la rama y súbela. Así el
-   resto del equipo lo ve en la página y en `just equipo` en minutos.
+   resto del equipo lo ve en la página y en `just equipo` en minutos. Si trabajas en una
+   rama de tema, llámala `<rama>-<tema>` (p. ej. `manu-docs`): solo con ese nombre la lee
+   `just equipo`.
 
 ### 3 · Mientras trabajas
 

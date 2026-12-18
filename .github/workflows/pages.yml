@@ -1,6 +1,8 @@
 ---
-# Página pública de progreso (GitHub Pages).
+# Web pública y página de progreso (GitHub Pages).
 # Valida progress/roadmap.yml → ejecuta las pruebas → genera site/ → despliega.
+# La web pública (web/, f7-web-publica) va en la raíz; la página de progreso, en progreso/;
+# estado.json y estado.md, en la raíz.
 # Si algo de eso falla, NO se publica nada (la página anterior sigue en línea).
 #
 # Es independiente del workflow de la imagen/ISO: si ese falla, esta página se publica
@@ -24,6 +26,8 @@ on:
       - produccion
     paths:
       - "progress/**"
+      - "web/**"
+      - "docs/readme/**"
       - ".github/workflows/pages.yml"
   workflow_run:
     # `name:` de .github/workflows/build.yml, que construye la imagen y, en su job
@@ -90,6 +94,11 @@ jobs:
         working-directory: progress
         run: python -m pytest
 
+      - name: Comprobar que la web se genera (PR)
+        if: github.event_name == 'pull_request'
+        working-directory: progress
+        run: python -m soia_progress build --offline --no-branches --out ../site --web ../web
+
       - name: Generar la página
         if: github.event_name != 'pull_request'
         working-directory: progress
@@ -99,7 +108,7 @@ jobs:
           BUILD_BRANCH: produccion # rama cuyos builds se muestran (la que publica)
           BUILD_JOB: ISO pública # nombre del job (name:) en build.yml
           BUILD_LABEL: Último build de la ISO
-        run: python -m soia_progress build --out ../site
+        run: python -m soia_progress build --out ../site --web ../web
 
       - name: Subir el sitio
         if: github.event_name != 'pull_request'

@@ -52,6 +52,7 @@ class Entry:
     error: str | None = None
     datos_deshacer: dict[str, object] | None = None
     fecha_deshecho: str | None = None
+    origen: str | None = None  # «rutina: <nombre>» si lo hizo una rutina (f6-automatizaciones)
 
     @property
     def state(self) -> State:
@@ -137,6 +138,7 @@ class History:
         reversible: bool,
         undo_text: str,
         undo_data: Mapping[str, object] | None,
+        origin: str | None = None,
     ) -> Entry:
         """Anota una acción ANTES de hacerla, con la instantánea para deshacerla."""
         entry = Entry(
@@ -150,6 +152,7 @@ class History:
             reversible=reversible,
             deshacer=undo_text,
             datos_deshacer=dict(undo_data) if undo_data is not None else None,
+            origen=origin,
         )
         with self._lock:
             entries = self._read()

@@ -11,7 +11,7 @@ enlazados.
   privacidad verificable, IA sin red, el modelo no ejecuta texto libre, todo cambio es
   reversible, IA desactivable y español por defecto. Un cambio que choque con ellos no entra.
 - Mira qué está en curso y qué falta en [progress/roadmap.yml](progress/roadmap.yml)
-  (o en la [página de progreso](https://maanuuvegascreator.github.io/soia/)).
+  (o en la [página de progreso](https://maanuuvegascreator.github.io/soia/progreso/)).
 - Para construir y probar necesitas `podman`, `just`, `shellcheck` y, para VMs, QEMU o
   VirtualBox (ver [README.md](README.md#probar-en-local)).
 

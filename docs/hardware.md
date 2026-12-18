@@ -73,7 +73,29 @@ Deshacer vuelve a poner el perfil de antes y reanuda Baloo **solo si estaba en m
 (si la persona lo tenía en pausa, se respeta). El perfil de energía solo se puede cambiar
 desde la sesión del escritorio (polkit), igual que con el applet de batería de KDE.
 
+## Gráficas y aceleración de la IA · `f5-drivers-gpu`
+
+La IA (llama.cpp) acelera con **Vulkan**, y S.O.I.A. usa solo los controladores libres de
+Mesa, que vienen con el sistema (decisión 44):
+
+| Gráfica | Controlador | ¿Acelera la IA? |
+|---|---|---|
+| AMD (GCN 1.ª gen. en adelante, con `amdgpu`) | RADV | Sí. Es la única que publica su VRAM, así que es la única que cuenta para elegir los modelos «solo con GPU». |
+| AMD antigua (con `radeon`) | — | No: sin Vulkan. La IA usa el procesador. |
+| Intel desde 2012 (Ivy Bridge en adelante, también Arc) | ANV o hasvk | Sí, pero una integrada comparte la memoria del sistema y acelera poco. |
+| Intel anterior a 2012 | — | No: sin Vulkan. |
+| NVIDIA GTX 16 / RTX 20 y posteriores (Turing en adelante) | NVK (`nouveau`) | Sí, con el controlador libre. Como `nouveau` no publica la VRAM, el selector es prudente y elige el modelo según la RAM. |
+| NVIDIA anteriores | — | No: el controlador libre no tiene Vulkan y el de NVIDIA no viene con S.O.I.A. |
+| Gráfica virtual (VirtualBox, VMware, QEMU) | — | No: la IA usa el procesador. |
+
+El detector (`python -m soia_core hardware`, campos `ai_acceleration` y `ai_reason` de cada
+gráfica) lo dice con un motivo en palabras de persona. Lo usan el selector de modelo, la
+herramienta de hardware del asistente («¿mi gráfica sirve para la IA?») y
+`soia-informe-hardware`. El informe muestra también lo que ve Vulkan (`vulkaninfo`) y los
+dispositivos que usa llama.cpp. llama.cpp descarta lavapipe (Vulkan por CPU): en una
+máquina virtual la IA va directamente con el procesador.
+
 ## Pendiente
 
-- `f5-drivers-gpu`: controladores de GPU (NVIDIA) según lo detectado.
+- `f5-drivers-gpu`: comprobar la aceleración con gráficas reales (AMD, Intel, NVIDIA con NVK).
 - `f5-medicion-pc-antiguo`: medir antes y después en un PC antiguo real.

@@ -19,6 +19,8 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
             "fabricante": g.vendor,
             "tipo": {True: "integrada", False: "dedicada", None: "desconocido"}[g.integrated],
             "vram_mib": g.vram_mib,
+            "acelera_la_ia": g.ai_acceleration,
+            "motivo": g.ai_reason,
         }
         for g in hw.gpus
     ]

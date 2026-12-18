@@ -111,7 +111,7 @@ Mientras tanto:
 
 ## Cómo se sigue y cómo se coordinan las IAs
 
-- **[Página de progreso](https://maanuuvegascreator.github.io/soia/)**: «Qué toca ahora»
+- **[Página de progreso](https://maanuuvegascreator.github.io/soia/progreso/)**: «Qué toca ahora»
   con el siguiente paso de cada persona, una ficha por persona con su porcentaje y un
   tablero con todas las tareas. Lee el `roadmap.yml` de todas las ramas, así que muestra
   también el trabajo aún sin integrar, y se regenera en cada push y cada hora.
