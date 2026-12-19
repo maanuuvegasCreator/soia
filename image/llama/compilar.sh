@@ -4,8 +4,8 @@
 # según el procesador (GGML_BACKEND_DL + GGML_CPU_ALL_VARIANTS): funciona también en PCs
 # antiguos sin AVX2. Sin OpenSSL: el servidor no sabe descargar nada (y además va sin red).
 #
-# Se ejecuta en la etapa «llama» del Containerfile (imagen de Fedora, no la del sistema) y
-# deja el resultado en /out/usr/lib/soia/llama, que la etapa final copia a la imagen.
+# Se ejecuta en la etapa «llama» del Containerfile (sobre la imagen base del sistema, sin sus
+# personalizaciones) y deja el resultado en /out/usr/lib/soia/llama, que la etapa final copia a la imagen.
 # Para cambiar de versión: LLAMA_VERSION y LLAMA_SHA256 en el Containerfile.
 set -euxo pipefail
 
