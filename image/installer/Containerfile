@@ -15,7 +15,11 @@
 #   podman build --build-arg SOIA_IMAGE_REPO=ghcr.io/<propietario>/soia \
 #       -t localhost/soia-instalador image/installer
 
-FROM quay.io/fedora/fedora-bootc:45@sha256:764079a45f3d014ff08d9b42dc7a1d1ad257a2600b6b3cd9c3f2d208c4e54151
+# Fijada a la versión mayor (como la imagen base), no a un digest: Quay regenera esta etiqueta
+# a menudo y borra los manifiestos anteriores, así que un digest fijado deja de existir en uno
+# o dos días y la ISO no se construye. Esta imagen no se instala en el equipo y lo que se le
+# añade viene de los repositorios de Fedora con GPG comprobado.
+FROM quay.io/fedora/fedora-bootc:45
 
 ARG SOIA_IMAGE_REPO
 RUN test -n "${SOIA_IMAGE_REPO}"
