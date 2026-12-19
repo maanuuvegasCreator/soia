@@ -111,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     historial.add_argument("--borrar", action="store_true")
     historial.add_argument("--socket", type=Path, default=None)
     sub.add_parser("instalador", help="instalador de Flatpak (lo arranca su socket de systemd)")
+    busqueda = sub.add_parser("busqueda", help="índice de la búsqueda de documentos: ver o borrar")
+    busqueda.add_argument("accion", choices=["estado", "borrar"])
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
@@ -154,6 +156,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(json.dumps(reply, ensure_ascii=False, indent=2))
         return 0 if reply.get("error") is None else 1
+    if args.command == "busqueda":
+        from .search import SearchError, command
+
+        try:
+            print(json.dumps(command(args.accion), ensure_ascii=False, indent=2))
+        except SearchError as exc:
+            print(f"No se puede: {exc}", file=sys.stderr)
+            return 1
+        return 0
     if args.command in ("voz", "decir"):
         from .voice import voice_command
 

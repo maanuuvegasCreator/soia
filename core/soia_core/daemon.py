@@ -34,6 +34,9 @@ Sugerencias aprendidas del uso (f6-sugerencias-uso; se calculan del historial, e
     → {"descartar_sugerencia": "<id>"}
     → {"activar_sugerencias": true | false}
 
+También lee en segundo plano lo nuevo de las carpetas de la búsqueda de documentos (`Indexer`,
+f6-busqueda-semantica) y solo si la persona ha añadido alguna.
+
 Las rutinas las ejecuta este mismo proceso (`Scheduler`): cada minuto mira cuáles tocan y
 las hace con el ejecutor, como si la persona las confirmara (cada una queda en el historial
 y se puede deshacer). Avisa con una notificación del escritorio.
@@ -62,8 +65,10 @@ from pathlib import Path
 from .agent import Agent, Reply
 from .executor import ExecutorError
 from .history import HistoryError
+from .llm import EmbeddingClient
 from .memory import MemoryStoreError
 from .routines import RoutineError
+from .search import Index, Indexer
 from .suggestions import SuggestionError
 
 MAX_REQUEST = 16_000  # bytes por petición
@@ -262,6 +267,8 @@ def serve(agent: Agent, path: Path) -> None:
         scheduler = Scheduler(agent, server.lock)
         scheduler.run_due()  # lo que tocó con el equipo apagado, una vez al arrancar
         scheduler.start()
+        # Búsqueda de documentos: lee en segundo plano lo nuevo de las carpetas añadidas.
+        Indexer(Index(), EmbeddingClient).start()
         server.serve_forever()
 
 

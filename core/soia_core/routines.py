@@ -33,7 +33,14 @@ WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "do
 TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 # Herramientas que no tienen sentido (o no deben) repetirse solas.
 NOT_ALLOWED = frozenset(
-    {"create_routine", "delete_routine", "remember_preference", "remember_expression"}
+    {
+        "create_routine",
+        "delete_routine",
+        "remember_preference",
+        "remember_expression",
+        "add_search_folder",
+        "remove_search_folder",
+    }
 )
 
 

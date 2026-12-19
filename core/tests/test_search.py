@@ -11,12 +11,15 @@ from pathlib import Path
 
 import pytest
 
+from soia_core.llm import LlmError
 from soia_core.search import (
     DOCUMENT_PREFIX,
     QUERY_PREFIX,
     Index,
+    Indexer,
     SearchError,
     chunks,
+    command,
     read_document,
     resolve_folder,
     shown,
@@ -220,3 +223,36 @@ def test_index_is_private(home: Path) -> None:
     index.add_folder(resolve_folder("Documentos"))
     assert stat.S_IMODE(index.directory.stat().st_mode) == 0o700
     assert stat.S_IMODE(index.path.stat().st_mode) == 0o600
+
+
+def test_indexer_does_nothing_without_folders(home: Path) -> None:
+    def no_engine() -> FakeEmbedder:
+        raise AssertionError("sin carpetas no se carga el motor")
+
+    assert Indexer(Index(), no_engine).run_once() == 0
+    assert not Index().path.exists()
+
+
+def test_indexer_reads_and_survives_a_missing_engine(home: Path) -> None:
+    index = Index()
+    index.add_folder(resolve_folder("Documentos"))
+
+    class Broken:
+        def embed(self, texts: Sequence[str]) -> list[list[float]]:
+            raise LlmError("sin motor")
+
+    assert Indexer(index, Broken).run_once() is None
+    assert Indexer(index, FakeEmbedder).run_once() == 0
+    assert index.status().files == 4
+
+
+def test_command_shows_and_deletes(home: Path) -> None:
+    index = Index()
+    index.add_folder(resolve_folder("Documentos"))
+    index.refresh(FakeEmbedder())
+    status = command("estado")
+    assert (
+        status["carpetas"] == ["~/Documentos"]
+        and "~/Documentos/Casa/perro.txt" in status["documentos"]
+    )
+    assert command("borrar") == {"borrado": True} and not index.path.exists()

@@ -26,6 +26,7 @@ import re
 import sqlite3
 import stat
 import subprocess
+import threading
 import time
 import unicodedata
 import zipfile
@@ -35,6 +36,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 from xml.etree import ElementTree
+
+from .llm import LlmError
 
 QUERY_PREFIX = "search_query: "
 DOCUMENT_PREFIX = "search_document: "
@@ -428,3 +431,62 @@ class Index:
                     best[path] = (score, text)
         ranked = sorted(best.items(), key=lambda item: -item[1][0])[:top]
         return [Hit(path, text[:SNIPPET_CHARS], round(score, 3)) for path, (score, text) in ranked]
+
+
+# --- En segundo plano ------------------------------------------------------------------------
+
+
+class Indexer:
+    """Lee en segundo plano lo nuevo o cambiado de las carpetas de la búsqueda.
+
+    Lo arranca el daemon del agente. Sin carpetas no hace nada (ni carga el motor). Cada vez
+    trabaja como mucho `budget` segundos y sigue en la próxima.
+    """
+
+    def __init__(
+        self,
+        index: Index,
+        make_embedder: Callable[[], Embedder],
+        interval: float = 600,
+        budget: float = 300,
+    ) -> None:
+        self.index = index
+        self.make_embedder = make_embedder
+        self.interval = interval
+        self.budget = budget
+        self._stop = threading.Event()
+
+    def run_once(self) -> int | None:
+        """Cuántos documentos quedan por leer, o None si no se ha podido."""
+        try:
+            if not self.index.folders():
+                return 0
+            return self.index.refresh(self.make_embedder(), deadline=time.monotonic() + self.budget)
+        except (SearchError, LlmError):
+            return None  # sin motor o sin índice: se intenta la próxima vez
+
+    def loop(self) -> None:
+        while not self._stop.wait(self.interval):
+            self.run_once()
+
+    def start(self) -> None:
+        threading.Thread(target=self.loop, name="busqueda", daemon=True).start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
+def command(action: str, directory: Path | None = None) -> dict[str, object]:
+    """`python3 -m soia_core busqueda estado|borrar`: ver o borrar el índice."""
+    index = Index(directory)
+    if action == "borrar":
+        index.clear()
+        return {"borrado": True}
+    status = index.status()
+    return {
+        "carpetas": [shown(f) for f in status.folders],
+        "documentos": [shown(f) for f in index.files()],
+        "trozos": status.chunks,
+        "pendientes": status.pending,
+        "indice": str(index.path),
+    }
