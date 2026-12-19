@@ -131,6 +131,14 @@ check() {
     check "Escucha: sin modelo instalado avisa (y no graba)" 'rc=0; out=$(soia-escuchar 2>&1 </dev/null) || rc=$?; [ "$rc" -eq 1 ] && grep -q "todavía no está instalada" <<<"$out"'
     check "Escucha: grabadora de PipeWire presente" 'command -v pw-record'
 
+    echo "== Búsqueda de documentos (sin red ni carpetas personales en el motor)"
+    check "Motor de búsqueda: sin red ni carpetas personales, impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-busqueda.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict ProtectHome=yes PrivateDevices=yes NoNewPrivileges=yes Slice=soia.slice; do grep -qx "$k" "$u" || exit 1; done'
+    check "Motor de búsqueda: solo socket Unix, sin interfaz web y solo vectores" 'u=/usr/lib/systemd/system/soia-ia-busqueda.service; grep -q -- "--host /run/soia-ia-busqueda-motor/busqueda.sock" "$u" && grep -q -- "--no-webui" "$u" && grep -q -- "--embeddings" "$u"'
+    check "Puente de la búsqueda: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-busqueda-proxy.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
+    check "Búsqueda bajo demanda: socket Unix habilitado y se descarga tras 10 min sin uso" '[ "$(systemctl is-enabled soia-ia-busqueda.socket 2>/dev/null)" = enabled ] && grep -qx StopWhenUnneeded=yes /usr/lib/systemd/system/soia-ia-busqueda.service && grep -qx "ListenStream=/run/soia-ia/busqueda.sock" /usr/lib/systemd/system/soia-ia-busqueda.socket && grep -q -- "--exit-idle-time=10min" /usr/lib/systemd/system/soia-ia-busqueda-proxy.service'
+    check "Búsqueda: con la IA apagada no arranca" 'for u in soia-ia-busqueda.socket soia-ia-busqueda.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/system/$u" || exit 1; done'
+    check "Búsqueda: carpeta (tmpfiles) y nada indexado por defecto" 'grep -q "/var/lib/soia/busqueda" /usr/lib/tmpfiles.d/soia-ia.conf && HOME="$(mktemp -d)" PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core busqueda estado | jq -e ".carpetas == [] and .documentos == []"'
+
     echo "== Agente de IA"
     check "Agente instalado: el catálogo carga con el Python de la imagen" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar'
     check "Agente: detector de hardware funciona" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core hardware | jq -e ".version == 1"'

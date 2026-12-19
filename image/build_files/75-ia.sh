@@ -26,11 +26,15 @@ fi
 
 # Dónde vive el modelo elegido (lo rellena el descargador; vacío hasta entonces).
 install -d -m 0755 /usr/lib/tmpfiles.d
-printf 'd /var/lib/soia/modelos 0755 root root -\n' > /usr/lib/tmpfiles.d/soia-ia.conf
-# Y la voz (f6-voz-salida): una carpeta por nivel y el enlace «actual» al nivel instalado.
-printf 'd /var/lib/soia/voz 0755 root root -\n' >> /usr/lib/tmpfiles.d/soia-ia.conf
-# Y la escucha (f6-voz-entrada), igual.
-printf 'd /var/lib/soia/escucha 0755 root root -\n' >> /usr/lib/tmpfiles.d/soia-ia.conf
+{
+    printf 'd /var/lib/soia/modelos 0755 root root -\n'
+    # Y la voz (f6-voz-salida): una carpeta por nivel y el enlace «actual» al nivel instalado.
+    printf 'd /var/lib/soia/voz 0755 root root -\n'
+    # Y la escucha (f6-voz-entrada), igual.
+    printf 'd /var/lib/soia/escucha 0755 root root -\n'
+    # Y la búsqueda de documentos (f6-busqueda-semantica, decisión 56): un solo modelo.
+    printf 'd /var/lib/soia/busqueda 0755 root root -\n'
+} > /usr/lib/tmpfiles.d/soia-ia.conf
 
 # Carga bajo demanda (f2-carga-bajo-demanda, decisión 39): con el sistema solo se abre el
 # socket; el motor arranca con la primera petición y se para tras 10 minutos sin uso.
@@ -45,6 +49,7 @@ command -v skopeo jq curl
 # la escucha (decisión 47) también arrancan solo con la primera petición: con el sistema solo
 # se abren sus sockets.
 systemctl enable soia-ia-llama.socket soia-ia-voz.socket soia-ia-escucha.socket \
+    soia-ia-busqueda.socket \
     soia-modelos.timer soia-instalador.socket
 # La IA arranca con el sistema (multi-user) y se puede apagar entera con soia-ia.target.
 systemctl add-wants multi-user.target soia-ia.target
