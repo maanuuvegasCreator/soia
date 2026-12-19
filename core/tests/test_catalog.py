@@ -215,7 +215,7 @@ def test_routine_schema_has_the_arguments_of_the_repeated_tool() -> None:
         assert properties["argumentos"] == json_schema_for(tool.manifest)
         assert "argumentos" in option["required"]
         seen.add(name)
-    assert seen == {"clean_downloads", "color_scheme", "device_mode", "power_profile"}
+    assert seen == {"clean_downloads", "color_scheme", "device_mode", "power_profile", "wallpaper"}
 
 
 def test_routine_schema_requires_the_day_of_the_month_only_every_month() -> None:
