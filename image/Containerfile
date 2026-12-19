@@ -13,9 +13,12 @@
 ARG BASE_IMAGE=ghcr.io/ublue-os/kinoite-main
 ARG BASE_TAG=45
 
-# Etapa "llama": compila llama.cpp (decisión 34) en una imagen de Fedora aparte; a la imagen
-# final solo llega el servidor y sus bibliotecas. Versión FIJADA y verificada por SHA256.
-FROM quay.io/fedora/fedora:45@sha256:ec61e465dfe1564a25464c78f4ab08deea77f1fb21081bc9ad3b2ec0b43e5db3 AS llama
+# Etapa "llama": compila llama.cpp (decisión 34) sobre la MISMA imagen base, como el
+# asistente: se enlaza con las mismas bibliotecas que lleva el sistema y no depende de otra
+# imagen. (Antes era quay.io/fedora/fedora:45 fijada por digest, pero Quay la regenera cada
+# día y borra la anterior: la construcción fallaba en todas las ramas cada mañana.) A la
+# imagen final solo llega el servidor y sus bibliotecas. Versión FIJADA y verificada por SHA256.
+FROM ${BASE_IMAGE}:${BASE_TAG} AS llama
 ARG LLAMA_VERSION=1.2.0
 ARG LLAMA_SHA256=37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895
 COPY image/llama/compilar.sh /compilar.sh
