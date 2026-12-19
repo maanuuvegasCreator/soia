@@ -94,7 +94,8 @@ En **Rutinas** (arriba) ves las que tienes y cuándo toca la siguiente. Con cada
 - **Ejecutar ahora**: la hace ya, sin esperar (también queda en el Historial).
 - **Pausar**: deja de hacerse hasta que pulses **Reactivar**. Lo que tocaba mientras estaba
   en pausa no se recupera.
-- **Quitar**: la borra.
+- **Quitar**: la borra. También se lo puedes pedir al asistente sin saber cómo se llama: «quita
+  la rutina del perfil de ahorro». Si hay varias que encajan, te pregunta cuál.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-18-rutinas-pagina.png" alt="Página Rutinas con la rutina Limpiar Descargas y el botón Quitar" width="560"></p>
 

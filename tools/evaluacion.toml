@@ -129,6 +129,14 @@ acepta = [
 peticion = "Quita la rutina de limpiar Descargas"
 acepta = [{ herramienta = "delete_routine", contiene = { rutina = "descargas" } }]
 
+[[caso]]
+peticion = "Quita la rutina del perfil de ahorro"
+acepta = [{ herramienta = "delete_routine", contiene = { rutina = "ahorro" } }]
+
+[[caso]]
+peticion = "Ya no quiero que se ponga sola el modo oscuro por las noches"
+acepta = [{ herramienta = "delete_routine", contiene = { rutina = "oscuro" } }]
+
 # --- Cambios del sistema (nivel sistema) ---
 
 [[caso]]
