@@ -16,35 +16,52 @@
 # elige su selector (soia_core voz / escucha), se descarga <repo>:voz-<nivel> o
 # escucha-<nivel> con la firma verificada, se comprueba el SHA256 de sus dos archivos
 # (modelo.gguf y mmproj.gguf) y se activa con un cambio atómico del enlace «actual».
+#
+# Búsqueda de documentos (decisión 56), igual: SOLO si la persona la ha activado («soia-ia
+# busqueda activar» deja /var/lib/soia/busqueda-activada). Un solo archivo (modelo.gguf) de
+# <repo>:busqueda-<nivel>, elegido por «soia_core busqueda modelo» (busqueda.toml).
 set -euo pipefail
 
 REPO="$(cat /usr/share/soia/image-repo)"
 DIR=/var/lib/soia/modelos
 WORK=/var/lib/soia/descargas
 VOZ_MARCA=/var/lib/soia/voz-activada
+BUSQUEDA_MARCA=/var/lib/soia/busqueda-activada
 
-instalar_par() { # instalar_par voz|escucha
-    local clase="$1" dir="/var/lib/soia/$1" sel nivel msha psha sha blob
-    sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core "${clase}")"
+# instalar voz|escucha|busqueda ORDEN...: instala el nivel que elige su selector
+# (python3 -m soia_core ORDEN...) con todos los archivos que da (.archivos: nombre → sha256).
+instalar() {
+    local clase="$1" dir="/var/lib/soia/$1" sel nivel nombre sha blob i falta=false
+    local -a nombres=() shas=()
+    shift
+    sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core "$@")"
     nivel="$(jq -r '.nivel // empty' <<<"${sel}")"
     if [[ -z "${nivel}" ]]; then
         echo "No se instala ${clase}: $(jq -r '.motivo' <<<"${sel}")"
         return 0
     fi
-    msha="$(jq -r '.archivos.modelo.sha256' <<<"${sel}")"
-    psha="$(jq -r '.archivos.mmproj.sha256' <<<"${sel}")"
-    if [[ ! "${nivel}" =~ ^[a-z0-9_-]+$ || ! "${msha}" =~ ^[0-9a-f]{64}$ || ! "${psha}" =~ ^[0-9a-f]{64}$ ]]; then
-        echo "ERROR: el catálogo de ${clase} da un nivel o un SHA256 no válido." >&2
+    mapfile -t nombres < <(jq -r '.archivos | keys[]' <<<"${sel}")
+    if [[ ! "${nivel}" =~ ^[a-z0-9_-]+$ || "${#nombres[@]}" -eq 0 ]]; then
+        echo "ERROR: el catálogo de ${clase} da un nivel no válido o ningún archivo." >&2
         return 1
     fi
+    for nombre in "${nombres[@]}"; do
+        sha="$(jq -r --arg n "${nombre}" '.archivos[$n].sha256' <<<"${sel}")"
+        if [[ ! "${nombre}" =~ ^[a-z]+$ || ! "${sha}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "ERROR: el catálogo de ${clase} da un archivo o un SHA256 no válido." >&2
+            return 1
+        fi
+        shas+=("${sha}")
+        [[ -f "${dir}/${nivel}/${nombre}.gguf" ]] || falta=true
+    done
     install -d -m 0755 "${dir}"
-    if [[ ! -f "${dir}/${nivel}/modelo.gguf" || ! -f "${dir}/${nivel}/mmproj.gguf" ]]; then
+    if [[ "${falta}" == true ]]; then
         echo "Descargando ${REPO}:${clase}-${nivel} (se verifica nuestra firma)…"
         rm -rf "${WORK}"
         install -d -m 0700 "${WORK}"
         skopeo copy --retry-times 3 --remove-signatures \
             "docker://${REPO}:${clase}-${nivel}" "oci:${WORK}/oci:${nivel}"
-        for sha in "${msha}" "${psha}"; do
+        for sha in "${shas[@]}"; do
             blob="${WORK}/oci/blobs/sha256/${sha}"
             if [[ ! -f "${blob}" ]]; then
                 echo "ERROR: el artefacto firmado no contiene el archivo esperado (sha256 ${sha})." >&2
@@ -55,8 +72,10 @@ instalar_par() { # instalar_par voz|escucha
         done
         rm -rf "${dir}/.${nivel}.tmp"
         install -d -m 0755 "${dir}/.${nivel}.tmp"
-        install -m 0644 "${WORK}/oci/blobs/sha256/${msha}" "${dir}/.${nivel}.tmp/modelo.gguf"
-        install -m 0644 "${WORK}/oci/blobs/sha256/${psha}" "${dir}/.${nivel}.tmp/mmproj.gguf"
+        for i in "${!nombres[@]}"; do
+            install -m 0644 "${WORK}/oci/blobs/sha256/${shas[i]}" \
+                "${dir}/.${nivel}.tmp/${nombres[i]}.gguf"
+        done
         rm -rf "${dir:?}/${nivel}"
         mv -T "${dir}/.${nivel}.tmp" "${dir}/${nivel}"
         rm -rf "${WORK}"
@@ -81,8 +100,16 @@ voz_y_escucha() {
         echo "Voz y escucha sin activar: no se descargan (se activan desde el Asistente)."
         return 0
     fi
-    instalar_par voz
-    instalar_par escucha
+    instalar voz voz
+    instalar escucha escucha
+}
+
+busqueda() {
+    if [[ ! -e "${BUSQUEDA_MARCA}" ]]; then
+        echo "Búsqueda de documentos sin activar: no se descarga (se activa desde el Asistente)."
+        return 0
+    fi
+    instalar busqueda busqueda modelo
 }
 
 seleccion="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core modelo)"
@@ -90,6 +117,7 @@ nivel="$(jq -r '.nivel // empty' <<<"${seleccion}")"
 if [[ -z "${nivel}" ]]; then
     echo "No se activa la IA: $(jq -r '.motivo' <<<"${seleccion}")"
     voz_y_escucha
+    busqueda
     exit 0
 fi
 archivo="$(jq -r '.archivo' <<<"${seleccion}")"
@@ -138,3 +166,4 @@ if systemctl is-active --quiet soia-ia.target; then
     systemctl start soia-ia-llama.socket
 fi
 voz_y_escucha
+busqueda

@@ -15,6 +15,8 @@
     python -m soia_core confirmar|cancelar|deshacer ID   # fase 4: lo mismo que los botones
     python -m soia_core historial [--borrar]             # historial de acciones del asistente
     python -m soia_core instalador                       # soia-instalador.service (Flatpak)
+    python -m soia_core busqueda estado|borrar           # índice de la búsqueda de documentos
+    python -m soia_core busqueda modelo [--catalogo F]   # qué modelo de búsqueda cabe (JSON)
 
 Se ejecuta desde la carpeta core/ (o con PYTHONPATH=core).
 """
@@ -111,8 +113,11 @@ def main(argv: list[str] | None = None) -> int:
     historial.add_argument("--borrar", action="store_true")
     historial.add_argument("--socket", type=Path, default=None)
     sub.add_parser("instalador", help="instalador de Flatpak (lo arranca su socket de systemd)")
-    busqueda = sub.add_parser("busqueda", help="índice de la búsqueda de documentos: ver o borrar")
-    busqueda.add_argument("accion", choices=["estado", "borrar"])
+    busqueda = sub.add_parser(
+        "busqueda", help="búsqueda de documentos: ver o borrar el índice, o qué modelo cabe"
+    )
+    busqueda.add_argument("accion", choices=["estado", "borrar", "modelo"])
+    busqueda.add_argument("--catalogo", type=Path, default=None, help="busqueda.toml")
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
@@ -156,6 +161,18 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(json.dumps(reply, ensure_ascii=False, indent=2))
         return 0 if reply.get("error") is None else 1
+    if args.command == "busqueda" and args.accion == "modelo":
+        from .search_model import DEFAULT_CATALOG as SEARCH_CATALOG
+        from .search_model import SearchModelError
+        from .search_model import choose as choose_search
+
+        try:
+            selection = choose_search(detect(), args.catalogo or SEARCH_CATALOG)
+        except SearchModelError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(selection.to_dict(), ensure_ascii=False, indent=2))
+        return 0
     if args.command == "busqueda":
         from .search import SearchError, command
 

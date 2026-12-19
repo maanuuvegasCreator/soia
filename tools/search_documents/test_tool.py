@@ -44,7 +44,24 @@ def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def _search(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     module = _module("search_documents")
     monkeypatch.setattr(module, "embedder", FakeEmbedder)
+    monkeypatch.setattr(module, "ready", lambda: True)
     return module
+
+
+def test_without_model_says_how_to_enable(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    add = _module("add_search_folder")
+    monkeypatch.setattr(add, "ready", lambda: False)
+    added = add.apply({"carpeta": "Documentos"}, add.plan({"carpeta": "Documentos"})).result
+    assert "soia-ia busqueda activar" in added["aviso"]
+    assert Index().folders() == [str((home / "Documentos").resolve())]  # queda apuntada
+
+    search = _module("search_documents")
+    monkeypatch.setattr(search, "ready", lambda: False)
+    monkeypatch.setattr(search, "embedder", lambda: pytest.fail("no debe usar el motor"))
+    args = {"consulta": "vacuna"}
+    result = search.apply(args, search.plan(args)).result
+    assert result == {"aviso": added["aviso"]}
+    assert Index().files() == []  # sin modelo no se ha leído nada
 
 
 def test_search_without_folders_says_how(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -128,5 +145,6 @@ def test_search_engine_missing_is_a_normal_error(
             raise LlmError("no se puede hablar con el motor de búsqueda")
 
     monkeypatch.setattr(search, "embedder", Broken)
+    monkeypatch.setattr(search, "ready", lambda: True)
     with pytest.raises(ValueError, match="no está lista"):
         search.apply({"consulta": "perro"}, search.plan({"consulta": "perro"}))

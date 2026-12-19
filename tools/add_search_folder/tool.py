@@ -1,7 +1,9 @@
 """add_search_folder: añadir una carpeta a la búsqueda de documentos (f6-busqueda-semantica).
 
 Nivel `usuario`: solo con permiso de la persona. Nada se indexa por defecto. Deshacer quita
-la carpeta y borra lo que se había leído de ella.
+la carpeta y borra lo que se había leído de ella. Si la búsqueda no está activada (su modelo
+se descarga solo cuando la persona lo pide), la carpeta queda apuntada y se avisa de cómo
+activarla: no se lee nada hasta entonces.
 """
 
 from __future__ import annotations
@@ -10,7 +12,12 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from soia_core.search import MAX_FILES, Index, SearchError, resolve_folder, shown, walk
+from soia_core.search_model import HOW_TO_ENABLE, installed
 from soia_core.tool import ArgumentError, Outcome, Plan
+
+
+def ready() -> bool:
+    return installed()
 
 
 def _folder(args: Mapping[str, object]) -> Path:
@@ -45,8 +52,9 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
             result={"carpeta": shown(str(folder)), "ya_estaba": True},
             undo_data={"carpeta": str(folder), "ya_estaba": True},
         )
+    notice = "Sus documentos se leen poco a poco." if ready() else HOW_TO_ENABLE
     return Outcome(
-        result={"carpeta": shown(str(folder)), "aviso": "Sus documentos se leen poco a poco."},
+        result={"carpeta": shown(str(folder)), "aviso": notice},
         undo_data={"carpeta": str(folder)},
     )
 

@@ -251,8 +251,7 @@ def test_command_shows_and_deletes(home: Path) -> None:
     index.add_folder(resolve_folder("Documentos"))
     index.refresh(FakeEmbedder())
     status = command("estado")
-    assert (
-        status["carpetas"] == ["~/Documentos"]
-        and "~/Documentos/Casa/perro.txt" in status["documentos"]
-    )
+    assert status["carpetas"] == ["~/Documentos"]
+    documents = status["documentos"]
+    assert isinstance(documents, list) and "~/Documentos/Casa/perro.txt" in documents
     assert command("borrar") == {"borrado": True} and not index.path.exists()

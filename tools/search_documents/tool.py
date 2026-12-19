@@ -2,6 +2,7 @@
 
 Nivel `leer`: no cambia nada. Antes de buscar pone al día el índice durante unos segundos
 (lo nuevo o cambiado); lo que no dé tiempo lo sigue leyendo el agente en segundo plano.
+Sin el modelo de búsqueda (se descarga solo si la persona la activa) dice cómo activarla.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from collections.abc import Mapping
 
 from soia_core.llm import EmbeddingClient, LlmError
 from soia_core.search import Embedder, Index, SearchError, shown
+from soia_core.search_model import HOW_TO_ENABLE, installed
 from soia_core.tool import Outcome, Plan
 
 REFRESH_SECONDS = 20.0
@@ -21,12 +23,18 @@ def embedder() -> Embedder:
     return EmbeddingClient()
 
 
+def ready() -> bool:
+    return installed()
+
+
 def plan(args: Mapping[str, object]) -> Plan:
     return Plan(summary=f"Buscar en tus documentos: «{args['consulta']}».")
 
 
 def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
     query = str(args["consulta"])
+    if not ready():
+        return Outcome(result={"aviso": HOW_TO_ENABLE})
     index = Index()
     try:
         folders = index.folders()
