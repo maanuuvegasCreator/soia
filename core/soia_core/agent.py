@@ -16,11 +16,11 @@ import json
 from dataclasses import dataclass
 from datetime import datetime
 
-from .catalog import Call, CallError, Catalog, parse_call, response_schema
+from .catalog import Call, CallError, Catalog, call_errors, parse_call, response_schema
 from .executor import Executor
 from .history import MAX_ENTRIES, History
 from .llm import ChatModel, LlamaClient, LlmError
-from .manifest import Permission, validate_arguments
+from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
@@ -55,9 +55,11 @@ cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression
 que algo se repita (cada día, cada semana…), no lo hagas ahora: \
 crea una rutina con create_routine. Por ejemplo:
 - «Los domingos a las 20:00 pon el perfil equilibrado» → {{"herramienta": "create_routine", \
-"argumentos": {{"nombre": "Perfil equilibrado los domingos", "herramienta": "power_profile", \
-"argumentos": "{{\\"perfil\\": \\"equilibrado\\"}}", "frecuencia": "semanal", \
-"dia_semana": "domingo", "hora": "20:00"}}}}
+"argumentos": {{"cada": "domingo", "hora": "20:00", "herramienta": "power_profile", \
+"argumentos": {{"perfil": "equilibrado"}}, "nombre": "Perfil equilibrado los domingos"}}}}
+- «El día 25 de cada mes a las 13:00 pon el modo claro» → {{"herramienta": "create_routine", \
+"argumentos": {{"cada": "mes", "dia_mes": 25, "hora": "13:00", "herramienta": "color_scheme", \
+"argumentos": {{"modo": "claro"}}, "nombre": "Modo claro cada mes"}}}}
 
 Si te preguntan por el estado del equipo (memoria, disco, procesador, por qué va lento, qué \
 hardware tiene), usa PRIMERO las herramientas de consulta y responde con sus datos: nunca te \
@@ -126,14 +128,20 @@ def _short_json(value: object, limit: int = 4000) -> str:
     return json.dumps(value, ensure_ascii=False)[:limit]
 
 
+def _argument_kind(spec: ArgSpec) -> str:
+    kind = "objeto" if spec.type is ArgType.TOOL_ARGUMENTS else spec.type.value
+    if spec.only_if is not None:
+        return f"{kind}, obligatorio si {spec.only_if[0]} es {spec.only_if[1]}"
+    return f"{kind}, obligatorio" if spec.required else kind
+
+
 def tools_description(catalog: Catalog) -> str:
     if not catalog.tools:
         return "(ninguna todavía: solo puedes contestar con texto)"
     lines = []
     for tool in catalog.tools:
         args = ", ".join(
-            f"{a.name} ({a.type.value}{', obligatorio' if a.required else ''}): {a.description}"
-            for a in tool.manifest.arguments
+            f"{a.name} ({_argument_kind(a)}): {a.description}" for a in tool.manifest.arguments
         )
         lines.append(f"- {tool.name}: {tool.manifest.description} Argumentos: {args or 'ninguno'}.")
     return "\n".join(lines)
@@ -226,7 +234,8 @@ class Agent:
                             "role": "user",
                             "content": f"{call.tool.name} no acepta esos argumentos: {exc}. "
                             "Todavía no se ha hecho nada: no digas que está hecho. Corrige la "
-                            "llamada o explica con texto qué falta.",
+                            "llamada o explica con texto qué falta. Si ninguna herramienta hace "
+                            "lo que pide, dile que no puedes en vez de usar una parecida.",
                         },
                     ]
                     continue
@@ -284,7 +293,7 @@ class Agent:
         if found is None or tool is None:
             return Reply("Esa sugerencia ya no está.", error="no existe")
         arguments = found.routine_arguments()
-        errors = validate_arguments(tool.manifest, arguments)
+        errors = call_errors(tool, arguments, self.catalog)
         if errors:
             return Reply("No puedo preparar esa rutina.", error="; ".join(errors))
         try:
