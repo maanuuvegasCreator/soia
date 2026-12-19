@@ -97,12 +97,10 @@ class Suggestion:
         args: dict[str, object] = {
             "nombre": self.nombre,
             "herramienta": self.herramienta,
-            "argumentos": json.dumps(self.argumentos, ensure_ascii=False, sort_keys=True),
-            "frecuencia": self.frecuencia,
+            "argumentos": dict(self.argumentos),
+            "cada": WEEKDAYS[self.dia - 1] if self.dia else "día",
             "hora": self.hora,
         }
-        if self.frecuencia == "semanal" and self.dia:
-            args["dia_semana"] = WEEKDAYS[self.dia - 1]
         return args
 
     def public(self) -> dict[str, object]:

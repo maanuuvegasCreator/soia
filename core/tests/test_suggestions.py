@@ -62,10 +62,9 @@ def test_weekly_habit_becomes_a_suggestion() -> None:
     assert found.routine_arguments() == {
         "nombre": "Limpiar Descargas",
         "herramienta": "clean_downloads",
-        "argumentos": '{"dias": 30}',
-        "frecuencia": "semanal",
+        "argumentos": {"dias": 30},
+        "cada": "viernes",
         "hora": "18:00",
-        "dia_semana": "viernes",
     }
 
 

@@ -183,7 +183,8 @@ Con el 2B, «cada viernes» y «los lunes» salen ya semanales y con su día.
 `create_routine` pide los argumentos de la herramienta repetida como *texto JSON dentro de un
 texto*. Los modelos se lo saltan, o se rinden tras el aviso. Es un problema de diseño de la
 herramienta, no del modelo. Queda como tarea aparte (`f6-rutinas-argumentos`): ofrecer esos
-argumentos con su propio esquema.
+argumentos con su propio esquema. Resuelto después:
+[rutinas con argumentos propios](2026-12-18-rutinas-argumentos.md).
 
 ## 4. ¿Qwen3.5 en lugar de Qwen3?
 
