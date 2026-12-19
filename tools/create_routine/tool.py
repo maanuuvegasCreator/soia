@@ -23,19 +23,15 @@ def _parse(
 ) -> tuple[str, str, dict[str, object], tuple[str, int | None, str]]:
     name = " ".join(str(args["nombre"]).split())
     tool_name = str(args["herramienta"]).strip()
-    raw = str(args.get("argumentos") or "").strip() or "{}"
-    try:
-        arguments = json.loads(raw)
-    except ValueError as exc:
-        raise ArgumentError(f"los argumentos no son JSON válido: {exc}") from exc
+    arguments = args.get("argumentos")
     if not isinstance(arguments, dict):
-        raise ArgumentError('los argumentos tienen que ser un objeto JSON, p. ej. {"dias": 30}')
-    weekday = args.get("dia_semana")
+        raise ArgumentError('los argumentos tienen que ser un objeto, p. ej. {"dias": 30}')
+    every = str(args["cada"])
     month_day = args.get("dia_mes")
     try:
         when = schedule(
-            str(args["frecuencia"]),
-            str(weekday) if weekday is not None else None,
+            {"día": "diaria", "mes": "mensual"}.get(every, "semanal"),
+            every,
             month_day if isinstance(month_day, int) else None,
             str(args["hora"]),
         )

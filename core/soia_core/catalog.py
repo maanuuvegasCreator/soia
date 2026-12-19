@@ -5,6 +5,7 @@
   cambiar el origen del sistema o la confianza en las firmas, ni ejecutar texto arbitrario.
 - `response_schema(catalog)`: el JSON Schema que se pasa a llama.cpp para que el modelo SOLO
   pueda responder con una llamada válida a una herramienta del catálogo, o con texto.
+- `repeatable(tool)`: qué herramientas pueden ir dentro de otra que las repite (las rutinas).
 - `parse_call(text, catalog)`: lee la respuesta del modelo como DATOS (JSON), nunca la ejecuta,
   y la valida contra el manifiesto.
 """
@@ -13,15 +14,43 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
+from itertools import product
 from pathlib import Path
 
-from .manifest import ManifestError, json_schema_for, load_manifest, validate_arguments
+from .manifest import (
+    ArgType,
+    Manifest,
+    ManifestError,
+    Permission,
+    json_schema_for,
+    load_manifest,
+    validate_arguments,
+)
 from .tool import Tool, ToolError, load_tool_module
 
 RESPOND = "responder"  # respuesta de texto: no ejecuta nada
 CALL_KEYS = {"herramienta", "argumentos"}
 MAX_RESPONSE = 20_000  # caracteres: una respuesta más larga se rechaza sin leerla
+MAX_NAME = 48  # caracteres del nombre de una herramienta (como NAME_PATTERN del manifiesto)
+NO_ARGUMENTS: dict[str, object] = {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": False,
+}
+# Herramientas que no tienen sentido (o no deben) repetirse solas.
+NOT_REPEATABLE = frozenset(
+    {
+        "create_routine",
+        "delete_routine",
+        "remember_preference",
+        "remember_expression",
+        "add_search_folder",
+        "remove_search_folder",
+    }
+)
 
 # Lo que no puede aparecer en ninguna herramienta (código ni manifiesto). Es una red de
 # seguridad del repositorio, no la frontera de seguridad: esa la ponen el catálogo cerrado,
@@ -115,6 +144,54 @@ def load_catalog(directory: Path) -> Catalog:
     return Catalog(tuple(tools))
 
 
+def repeatable(tool: Tool) -> bool:
+    """Si puede ir en una rutina: un cambio de la persona, reversible y sin red."""
+    manifest = tool.manifest
+    return (
+        tool.name not in NOT_REPEATABLE
+        and manifest.permission is Permission.USER
+        and manifest.reversible
+        and not manifest.network
+    )
+
+
+def argument_schemas(manifest: Manifest, catalog: Catalog) -> list[dict[str, object]]:
+    """Los JSON Schema de los argumentos: uno normalmente, o uno por combinación.
+
+    La gramática de llama.cpp no sabe decir «si es cada mes, hace falta qué día» ni «los
+    argumentos son los de la herramienta elegida». Por eso hay una alternativa por cada
+    herramienta que se puede repetir y por cada valor del que depende otro argumento: en cada
+    una, lo que hace falta es obligatorio y nada más cabe.
+
+    Y otra con un nombre libre y sin argumentos, que nunca se ejecuta: si no es una de esas
+    herramientas, la rechaza `plan()`. Sin ella, el modelo tenía que elegir una de las que hay
+    aunque ninguna sirviera («apaga el ordenador cada noche» → modo batería); así dice la que le
+    falta, recibe el motivo y contesta que no puede.
+    """
+    choices: list[list[dict[str, object]]] = []
+    conditions = {a.only_if for a in manifest.arguments if a.only_if is not None}
+    for spec in manifest.arguments:
+        if spec.type is ArgType.TOOL:
+            nested = [a.name for a in manifest.arguments if a.of == spec.name]
+            tools: list[dict[str, object]] = []
+            for tool in filter(repeatable, catalog.tools):
+                own = json_schema_for(tool.manifest)
+                tools.append({spec.name: {"const": tool.name}, **dict.fromkeys(nested, own)})
+            free_name = {"type": "string", "maxLength": MAX_NAME}
+            tools.append({spec.name: free_name, **dict.fromkeys(nested, NO_ARGUMENTS)})
+            choices.append(tools)
+        elif values := [o for o in spec.options if (spec.name, o) in conditions]:
+            schemas: list[dict[str, object]] = [{spec.name: {"const": v}} for v in values]
+            rest = [o for o in spec.options if o not in values]  # de estos no depende nada
+            if rest:
+                schemas.insert(0, {spec.name: {"enum": rest}})
+            choices.append(schemas)
+    return [
+        json_schema_for(manifest, {k: v for part in parts for k, v in part.items()})
+        for parts in product(*choices)
+    ]
+
+
 def response_schema(catalog: Catalog) -> dict[str, object]:
     """JSON Schema de lo único que puede contestar el modelo (llama.cpp lo hace gramática)."""
     options: list[dict[str, object]] = [
@@ -134,19 +211,33 @@ def response_schema(catalog: Catalog) -> dict[str, object]:
         }
     ]
     for tool in catalog.tools:
-        options.append(
+        options += [
             {
                 "type": "object",
                 "description": tool.manifest.description,
-                "properties": {
-                    "herramienta": {"const": tool.name},
-                    "argumentos": json_schema_for(tool.manifest),
-                },
+                "properties": {"herramienta": {"const": tool.name}, "argumentos": arguments},
                 "required": ["herramienta", "argumentos"],
                 "additionalProperties": False,
             }
-        )
+            for arguments in argument_schemas(tool.manifest, catalog)
+        ]
     return {"oneOf": options}
+
+
+def call_errors(tool: Tool, arguments: Mapping[str, object], catalog: Catalog) -> list[str]:
+    """Errores de los argumentos de una llamada, también los de la herramienta que repite."""
+    errors = validate_arguments(tool.manifest, dict(arguments))
+    for spec in tool.manifest.arguments:
+        nested = arguments.get(spec.name)
+        if spec.of is None or spec.of not in arguments or not isinstance(nested, dict):
+            continue  # lo que falta o no es un objeto ya está entre los errores
+        name = arguments.get(spec.of)
+        inner = catalog.get(name) if isinstance(name, str) else None
+        # Si no existe o no se puede repetir, lo rechaza `plan()` (routines.check_call) con el
+        # motivo, que es lo que el modelo necesita para contestar que no puede.
+        if inner is not None and repeatable(inner):
+            errors += [f"«{spec.name}»: {e}" for e in validate_arguments(inner.manifest, nested)]
+    return errors
 
 
 def _reject_constant(value: str) -> object:
@@ -174,7 +265,7 @@ def parse_call(text: str, catalog: Catalog) -> Call:
     tool = catalog.get(name) if isinstance(name, str) else None
     if tool is None:
         raise CallError([f"«{name}» no es una herramienta del catálogo."])
-    errors = validate_arguments(tool.manifest, args)
+    errors = call_errors(tool, args, catalog)
     if errors:
         raise CallError(errors)
     return Call(tool=tool, arguments=dict(args))

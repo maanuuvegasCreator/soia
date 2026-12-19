@@ -24,24 +24,13 @@ from dataclasses import asdict, dataclass, fields
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from .catalog import Catalog
-from .manifest import Permission, validate_arguments
+from .catalog import Catalog, repeatable
+from .manifest import validate_arguments
 
 MAX_ROUTINES = 20
 FREQUENCIES = ("diaria", "semanal", "mensual")
 WEEKDAYS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
-# Herramientas que no tienen sentido (o no deben) repetirse solas.
-NOT_ALLOWED = frozenset(
-    {
-        "create_routine",
-        "delete_routine",
-        "remember_preference",
-        "remember_expression",
-        "add_search_folder",
-        "remove_search_folder",
-    }
-)
 
 
 def default_path() -> Path:
@@ -130,18 +119,12 @@ def check_call(catalog: Catalog, tool_name: str, arguments: Mapping[str, object]
     tool = catalog.get(tool_name)
     if tool is None:
         raise RoutineError(f"No hay ninguna herramienta «{tool_name}».")
-    manifest = tool.manifest
-    if (
-        tool_name in NOT_ALLOWED
-        or manifest.permission is not Permission.USER
-        or not manifest.reversible
-        or manifest.network
-    ):
+    if not repeatable(tool):
         raise RoutineError(
             f"«{tool_name}» no puede ir en una rutina: solo cambios de tu usuario que se "
             "puedan deshacer y sin internet."
         )
-    errors = validate_arguments(manifest, dict(arguments))
+    errors = validate_arguments(tool.manifest, dict(arguments))
     if errors:
         raise RoutineError("Argumentos no válidos: " + "; ".join(errors))
 
