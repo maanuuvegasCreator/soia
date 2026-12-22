@@ -13,7 +13,7 @@ from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 
-from soia_core.tool import Outcome, Plan
+from soia_core.tool import Outcome, Plan, size_text
 
 SAMPLE_SECONDS = 0.5
 
@@ -99,6 +99,7 @@ def measure(
         "mas_cpu": [
             _entry(n, "cpu_por_ciento", round(v, 1))
             for n, v in sorted(cpu_by_name.items(), key=lambda x: -x[1])[:top]
+            if v >= 0.05  # los demás no están haciendo nada
         ],
         "mas_memoria": [
             _entry(n, "memoria_mib", v // 1024)
@@ -107,13 +108,52 @@ def measure(
     }
 
 
+def brief(data: Mapping[str, object]) -> str:
+    """Lo mismo, como se le cuenta al modelo: redondeado y sin lo que no gasta nada."""
+
+    def number(value: object) -> float:
+        return float(value) if isinstance(value, (int, float)) else 0.0
+
+    def programs(key: str) -> list[dict[str, object]]:
+        found = data.get(key)
+        return [p for p in found if isinstance(p, dict)] if isinstance(found, list) else []
+
+    cpus = max(1.0, number(data.get("nucleos")))
+    lines = [
+        f"Memoria: quedan libres {size_text(number(data.get('memoria_disponible_mib')))} "
+        f"de {size_text(number(data.get('memoria_total_mib')))}."
+    ]
+    swap = number(data.get("swap_usada_mib"))
+    if swap >= 200:
+        lines.append(f"Además usa {size_text(swap)} de memoria de intercambio, que es más lenta.")
+    # Del total del equipo (lo que entiende la persona), no de un solo núcleo.
+    busy = [
+        (str(p["programa"]), number(p.get("cpu_por_ciento")) / cpus) for p in programs("mas_cpu")
+    ]
+    busy = [(name, share) for name, share in busy if share >= 1 and name not in OWN]
+    using = ", ".join(f"{name} ({share:.0f} %)" for name, share in busy)
+    lines.append(f"Procesador: {'lo usan ' + using if using else 'casi sin uso'}.")
+    memory = [(str(p["programa"]), number(p.get("memoria_mib"))) for p in programs("mas_memoria")]
+    using = ", ".join(f"{n} ({size_text(m)})" for n, m in memory if m >= 50 and n not in OWN)
+    if using:
+        lines.append(f"Los programas que más memoria usan: {using}.")
+    own = sum(m for n, m in memory if n in OWN)
+    if own >= 50:
+        lines.append(
+            f"Tú (la IA) usas {size_text(own)} mientras respondes; se liberan solos al rato sin "
+            "uso. No digas que hay que cerrarla."
+        )
+    return " ".join(lines)
+
+
 def plan(args: Mapping[str, object]) -> Plan:
     return Plan(summary="Medir el uso del procesador y de la memoria.")
 
 
 def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
     top = args.get("cuantos", 5)
-    return Outcome(result=measure(top=top if isinstance(top, int) else 5))
+    data = measure(top=top if isinstance(top, int) else 5)
+    return Outcome(result=data, brief=brief(data))
 
 
 def undo(undo_data: Mapping[str, object]) -> None:

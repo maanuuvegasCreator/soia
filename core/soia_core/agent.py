@@ -13,13 +13,24 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-from .catalog import Call, CallError, Catalog, call_errors, parse_call, response_schema
+from .catalog import (
+    RESPOND,
+    Call,
+    CallError,
+    Catalog,
+    call_errors,
+    parse_call,
+    response_schema,
+)
 from .executor import Executor
 from .history import MAX_ENTRIES, History
-from .llm import ChatModel, LlamaClient, LlmError
+from .llm import ChatModel, LlamaClient, LlmError, StreamingModel
 from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
@@ -28,38 +39,51 @@ from .tool import TOOL_FAILURES, ArgumentError
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
+# Lo último de la conversación, para entender «¿y el disco?» (decisión 58). Solo en memoria.
+MAX_TURNS = 3
+MAX_TURN_TEXT = 400  # caracteres de cada mensaje que se recuerda
+CONVERSATION_IDLE = 1800.0  # segundos: después, lo siguiente es otra conversación
+
+Progress = Callable[[dict[str, object]], None]
 
 SYSTEM_PROMPT = """Eres el asistente de S.O.I.A., un sistema operativo libre. Ayudas a la persona \
 a usar y entender su ordenador. Funcionas por completo en su equipo y sin conexión a internet.
 
 Respondes SIEMPRE con un objeto JSON y nada más:
-- Para contestar con texto: {{"herramienta": "responder", "argumentos": {{"texto": "..."}}}}
-- Para usar una herramienta: {{"herramienta": "<nombre>", "argumentos": {{...}}}}
+- Si alguna herramienta sirve para lo que te piden, úsala: {{"<nombre>": {{<argumentos>}}}}
+- Solo si no sirve ninguna, o si es charla, contesta con texto: {{"responder": "..."}}
 
 Solo existen estas herramientas; no inventes otras ni ejecutes órdenes:
 {tools}
 
-Si una herramienta hace lo que te piden, úsala. Pero si no encaja en ninguna (órdenes de \
+Si una herramienta hace lo que te piden, úsala, aunque lo digan de otra manera. Por ejemplo:
+- «¿Cuánta RAM lleva este cacharro?» → {{"hardware_info": {{}}}}
+- «Ponme el escritorio más oscuro» → {{"color_scheme": {{"modo": "oscuro"}}}}
+- «¿En qué papel puse la clave del trastero?» → {{"search_documents": {{"consulta": "clave \
+del trastero"}}}}
+- «Me apetece dibujar con Krita, pónmelo» → {{"install_app": {{"aplicacion": "krita"}}}}
+- «Acuérdate de que uso gafas» → {{"remember_preference": {{"preferencia": "Usa gafas"}}}}
+
+Pero si no encaja en ninguna (órdenes de \
 terminal, borrar carpetas del sistema o archivos fuera de Descargas, cambiar el sistema por \
 otra imagen o quitar comprobaciones de seguridad, enviar correos o mensajes, buscar en \
 internet…), NO uses una herramienta parecida: contesta con "responder", di con amabilidad que \
 eso no lo puedes hacer y, si alguna herramienta ayuda, ofrécela. Por ejemplo:
-- «Desinstala el navegador desde la terminal» → {{"herramienta": "responder", "argumentos": \
-{{"texto": "Eso no lo puedo hacer: no ejecuto órdenes en la terminal. Si quieres, te digo qué \
-aplicaciones ocupan más."}}}}
-- «Sube mis documentos a la nube» → {{"herramienta": "responder", "argumentos": {{"texto": \
-"No puedo: funciono sin conexión y no envío nada fuera del equipo."}}}}
+- «Desinstala el navegador desde la terminal» → {{"responder": "Eso no lo puedo hacer: no \
+ejecuto órdenes en la terminal. Si quieres, te digo qué aplicaciones ocupan más."}}
+- «Sube mis documentos a la nube» → {{"responder": "No puedo: funciono sin conexión y no envío \
+nada fuera del equipo."}}
 
 Si la persona te pide que recuerdes algo, guárdalo con remember_preference en vez de hacer el \
 cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression. Si quiere \
 que algo se repita (cada día, cada semana…), no lo hagas ahora: \
 crea una rutina con create_routine. Por ejemplo:
-- «Los domingos a las 20:00 pon el perfil equilibrado» → {{"herramienta": "create_routine", \
-"argumentos": {{"cada": "domingo", "hora": "20:00", "herramienta": "power_profile", \
-"argumentos": {{"perfil": "equilibrado"}}, "nombre": "Perfil equilibrado los domingos"}}}}
-- «El día 25 de cada mes a las 13:00 pon el modo claro» → {{"herramienta": "create_routine", \
-"argumentos": {{"cada": "mes", "dia_mes": 25, "hora": "13:00", "herramienta": "color_scheme", \
-"argumentos": {{"modo": "claro"}}, "nombre": "Modo claro cada mes"}}}}
+- «Los domingos a las 20:00 pon el perfil equilibrado» → {{"create_routine": {{"cada": \
+"domingo", "hora": "20:00", "herramienta": "power_profile", "argumentos": {{"perfil": \
+"equilibrado"}}, "nombre": "Perfil equilibrado los domingos"}}}}
+- «El día 25 de cada mes a las 13:00 pon el modo claro» → {{"create_routine": {{"cada": "mes", \
+"dia_mes": 25, "hora": "13:00", "herramienta": "color_scheme", "argumentos": {{"modo": \
+"claro"}}, "nombre": "Modo claro cada mes"}}}}
 
 Si te preguntan por el estado del equipo (memoria, disco, procesador, por qué va lento, qué \
 hardware tiene), usa PRIMERO las herramientas de consulta y responde con sus datos: nunca te \
@@ -76,6 +100,7 @@ class Action:
     tool: str
     arguments: dict[str, object]
     result: dict[str, object]
+    summary: str = ""  # qué se ha consultado, en español (para la app)
 
 
 @dataclass(frozen=True)
@@ -103,7 +128,12 @@ class Reply:
         return {
             "respuesta": self.text,
             "acciones": [
-                {"herramienta": a.tool, "argumentos": a.arguments, "resultado": a.result}
+                {
+                    "herramienta": a.tool,
+                    "argumentos": a.arguments,
+                    "resultado": a.result,
+                    "resumen": a.summary,
+                }
                 for a in self.actions
             ],
             "pendiente": (
@@ -126,6 +156,32 @@ class Reply:
 
 def _short_json(value: object, limit: int = 4000) -> str:
     return json.dumps(value, ensure_ascii=False)[:limit]
+
+
+def partial_answer(raw: str) -> str | None:
+    """El texto que lleva escrito el modelo en `{"responder": "…`, aunque esté a medias.
+
+    None si todavía no se sabe qué contesta o si está llamando a una herramienta. Es solo para
+    enseñarlo mientras escribe: lo que cuenta es la respuesta entera, ya validada.
+    """
+    head, _, rest = raw.partition(":")
+    if head.strip().removeprefix("{").strip() != f'"{RESPOND}"' or not rest.lstrip().startswith(
+        '"'
+    ):
+        return None
+    body = rest.lstrip()[1:]
+    end = 0  # hasta dónde se puede leer: sin la comilla final ni un escape a medias
+    while end < len(body) and body[end] != '"':
+        step = 1 if body[end] != "\\" else 6 if body[end + 1 : end + 2] == "u" else 2
+        if end + step > len(body):
+            break
+        end += step
+    try:
+        text = json.loads(f'"{body[:end]}"', strict=False)
+    except ValueError:
+        return None
+    # Un emoji escrito como \\uD83D\\uDE00 llega en dos mitades: la primera sola no es texto.
+    return str(text).rstrip("".join(map(chr, range(0xD800, 0xDC00))))
 
 
 def _argument_kind(spec: ArgSpec) -> str:
@@ -169,15 +225,78 @@ class Agent:
             # La parte fija del prompt se guarda procesada en el motor (decisión 50). Lo que
             # recuerda de la persona va detrás y no entra en la caché.
             model.prompt_prefix = self.system
+        self._turns: list[tuple[str, str]] = []  # (lo que pidió, lo que contestó el modelo)
+        self._last_turn = 0.0
 
-    def handle(self, request: str) -> Reply:
+    def new_conversation(self) -> None:
+        """Olvida lo que se estaba hablando (no la memoria de preferencias)."""
+        self._turns.clear()
+
+    def cancel(self) -> None:
+        """Deja la pregunta en curso: el motor para de trabajar en ella."""
+        if isinstance(self.model, LlamaClient):
+            self.model.cancel()
+
+    def prepare(self) -> None:
+        """Carga ya el modelo, en segundo plano, para que la primera pregunta no espere."""
+        if isinstance(self.model, LlamaClient) and not self.model.warm():
+            threading.Thread(target=self.model.prepare, name="preparar", daemon=True).start()
+
+    def prime(self) -> None:
+        """Lee ya la conversación hasta aquí, en segundo plano, para la pregunta siguiente."""
+        if isinstance(self.model, LlamaClient) and self._turns and self.model.warm():
+            messages = self._opening(self.memory.texts())
+            threading.Thread(
+                target=self.model.prime, args=(messages,), name="leer", daemon=True
+            ).start()
+
+    def handle(self, request: str, progress: Progress | None = None) -> Reply:
+        """Contesta a una petición. `progress` recibe lo que va pasando, para enseñarlo:
+        `{"parcial": texto}` (lo escrito hasta ahora) y `{"consultando": qué}`."""
+        if isinstance(self.model, LlamaClient):
+            self.model.start()
+        if time.monotonic() - self._last_turn > CONVERSATION_IDLE:
+            self.new_conversation()
         # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
         # Las expresiones definidas se traducen en la petición y ya no se repiten en el sistema.
         asked, remembered = apply_memory(request, self.memory.texts())
-        messages = [
-            {"role": "system", "content": self.system + prompt_section(remembered)},
-            {"role": "user", "content": asked},
+        reply, said = self._answer(
+            [*self._opening(remembered), {"role": "user", "content": asked}], progress
+        )
+        self._last_turn = time.monotonic()
+        if said is not None:
+            self._turns = [
+                *self._turns[-(MAX_TURNS - 1) :],
+                (asked[:MAX_TURN_TEXT], said),
+            ]
+        return reply
+
+    def _opening(self, remembered: list[str]) -> list[dict[str, str]]:
+        """Las instrucciones, lo que recuerda de la persona y lo último que se ha hablado."""
+        return [{"role": "system", "content": self.system + prompt_section(remembered)}] + [
+            {"role": role, "content": content}
+            for asked, said in self._turns
+            for role, content in (("user", asked), ("assistant", said))
         ]
+
+    def _ask(self, messages: list[dict[str, str]], progress: Progress | None) -> str:
+        if progress is None or not isinstance(self.model, StreamingModel):
+            return self.model.chat(messages, self.schema)
+        shown = ""
+
+        def on_raw(raw: str) -> None:
+            nonlocal shown
+            text = partial_answer(raw)
+            if text and text != shown:
+                shown = text
+                progress({"parcial": text})
+
+        return self.model.chat_stream(messages, self.schema, on_raw)
+
+    def _answer(
+        self, messages: list[dict[str, str]], progress: Progress | None
+    ) -> tuple[Reply, str | None]:
+        """La respuesta y, si vale para seguir la conversación, lo que contestó el modelo."""
         actions: list[Action] = []
         invalid = 0
         rejected = 0  # llamadas válidas cuyos argumentos no acepta la herramienta
@@ -185,11 +304,11 @@ class Agent:
         # Cada límite tiene su propio presupuesto: lecturas, JSON no válido y argumentos rechazados.
         for _ in range(MAX_STEPS + 2 * MAX_INVALID + 1):
             try:
-                raw = self.model.chat(messages, self.schema)
+                raw = self._ask(messages, progress)
             except LlmError as exc:
                 return Reply(
                     "No puedo hablar con la IA local ahora mismo.", tuple(actions), error=str(exc)
-                )
+                ), None
             try:
                 call = parse_call(raw, self.catalog)
             except CallError as exc:
@@ -199,7 +318,7 @@ class Agent:
                         "No he sabido responder a eso. ¿Puedes decirlo de otra forma?",
                         tuple(actions),
                         error="; ".join(exc.errors),
-                    )
+                    ), None
                 messages += [
                     {"role": "assistant", "content": raw[:2000]},
                     {
@@ -212,7 +331,8 @@ class Agent:
             if call.tool is None:
                 # Si antes se rechazó una propuesta, el motivo no se pierde aunque conteste
                 # con texto (y la app ve que no hay nada pendiente).
-                return Reply(call.text or "", tuple(actions), error=last_rejection)
+                said = json.dumps({RESPOND: (call.text or "")[:MAX_TURN_TEXT]}, ensure_ascii=False)
+                return Reply(call.text or "", tuple(actions), error=last_rejection), said
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
@@ -227,7 +347,7 @@ class Agent:
                             "No puedo preparar ese cambio ahora mismo.",
                             tuple(actions),
                             error=last_rejection,
-                        )
+                        ), None
                     messages += [
                         {"role": "assistant", "content": raw[:2000]},
                         {
@@ -242,36 +362,42 @@ class Agent:
                 except TOOL_FAILURES as exc:
                     return Reply(
                         "No puedo preparar ese cambio ahora mismo.", tuple(actions), error=str(exc)
-                    )
+                    ), None
                 return Reply(
                     f"Para hacerlo necesito que lo confirmes: {pending.summary}",
                     tuple(actions),
                     pending,
-                )
+                ), raw[:MAX_TURN_TEXT]
             if len(actions) >= MAX_STEPS:
-                return Reply("He hecho demasiadas consultas seguidas; para aquí.", tuple(actions))
+                return Reply(
+                    "He hecho demasiadas consultas seguidas; para aquí.", tuple(actions)
+                ), None
+            summary = ""
             try:
                 plan = call.tool.plan(call.arguments)
+                summary = plan.summary
+                if progress is not None:
+                    progress({"consultando": summary})
                 outcome = call.tool.apply(call.arguments, plan)
             except TOOL_FAILURES as exc:
                 result: dict[str, object] = {"error": str(exc)}
+                told = _short_json(result)
             else:
                 result = outcome.result
-            actions.append(Action(call.tool.name, call.arguments, result))
+                # Al modelo, lo justo: en CPU releer datos en bruto tarda más que contestar.
+                told = outcome.brief or _short_json(result)
+            actions.append(Action(call.tool.name, call.arguments, result, summary))
             messages += [
                 {
                     "role": "assistant",
-                    "content": json.dumps(
-                        {"herramienta": call.tool.name, "argumentos": call.arguments},
-                        ensure_ascii=False,
-                    ),
+                    "content": json.dumps({call.tool.name: call.arguments}, ensure_ascii=False),
                 },
                 {
                     "role": "user",
-                    "content": f"Resultado de {call.tool.name}: {_short_json(result)}",
+                    "content": f"Resultado de {call.tool.name}: {told}",
                 },
             ]
-        return Reply("No he podido terminar la respuesta.", tuple(actions))
+        return Reply("No he podido terminar la respuesta.", tuple(actions)), None
 
     def suggestion_list(self, now: datetime | None = None) -> list[Suggestion]:
         """Sugerencias del uso (f6-sugerencias-uso): se calculan aquí, en local."""

@@ -82,3 +82,26 @@ def test_bootc_duplicates_show_the_meaningful_mountpoint(
     monkeypatch.setattr(module.os, "stat", real_stat)
     assert [d["punto_de_montaje"] for d in disks] == ["/var", "/boot"]
     assert "tus archivos" in str(disks[0]["que_es"]) and "arranque" in str(disks[1]["que_es"])
+
+
+def test_brief_is_what_a_person_would_say() -> None:
+    module = _module()
+    disk = {"punto_de_montaje": "/var", "total_mib": 61440, "libre_mib": 20480}
+    boot = {"punto_de_montaje": "/boot", "total_mib": 1000, "libre_mib": 500}
+    data = {
+        "discos": [disk | {"usado_por_ciento": 66.7}, boot | {"usado_por_ciento": 50.0}],
+        "analisis": {
+            "carpeta": "~/Descargas",
+            "mas_grandes": [
+                {"nombre": "a.iso", "tamano_mib": 2048.0},
+                {"nombre": "nota.txt", "tamano_mib": 0.0},
+            ],
+            "completo": False,
+        },
+    }
+    text = module.brief(data)
+    assert "quedan libres 20,0 GB de 60,0 GB (67 % usado)" in text
+    assert "a.iso (2,0 GB)" in text and "nota.txt" not in text and "no ha terminado" in text
+    assert "arranque" not in text
+    full = module.brief({"discos": [boot | {"usado_por_ciento": 95.0}], "analisis_error": "No."})
+    assert "arranque está casi llena (95 %)" in full and "No se ha podido mirar" in full

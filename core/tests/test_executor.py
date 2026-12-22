@@ -31,9 +31,7 @@ class FakeModel:
 
 
 def greeting(saludo: str, archivo: Path) -> str:
-    return json.dumps(
-        {"herramienta": "set_greeting", "argumentos": {"saludo": saludo, "archivo": str(archivo)}}
-    )
+    return json.dumps({"set_greeting": {"saludo": saludo, "archivo": str(archivo)}})
 
 
 def setup(tmp_path: Path, *replies: str) -> tuple[Agent, History]:

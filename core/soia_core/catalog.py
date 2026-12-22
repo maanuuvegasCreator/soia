@@ -31,7 +31,6 @@ from .manifest import (
 from .tool import Tool, ToolError, load_tool_module
 
 RESPOND = "responder"  # respuesta de texto: no ejecuta nada
-CALL_KEYS = {"herramienta", "argumentos"}
 MAX_RESPONSE = 20_000  # caracteres: una respuesta más larga se rechaza sin leerla
 MAX_NAME = 48  # caracteres del nombre de una herramienta (como NAME_PATTERN del manifiesto)
 NO_ARGUMENTS: dict[str, object] = {
@@ -193,20 +192,17 @@ def argument_schemas(manifest: Manifest, catalog: Catalog) -> list[dict[str, obj
 
 
 def response_schema(catalog: Catalog) -> dict[str, object]:
-    """JSON Schema de lo único que puede contestar el modelo (llama.cpp lo hace gramática)."""
+    """JSON Schema de lo único que puede contestar el modelo (llama.cpp lo hace gramática).
+
+    Una sola clave: `{"responder": "texto"}` o `{"<herramienta>": {argumentos}}`. En un equipo
+    sin GPU cada ficha de más se nota (decisión 58): así la respuesta empieza unas 9 antes que
+    con `{"herramienta": …, "argumentos": …}`.
+    """
     options: list[dict[str, object]] = [
         {
             "type": "object",
-            "properties": {
-                "herramienta": {"const": RESPOND},
-                "argumentos": {
-                    "type": "object",
-                    "properties": {"texto": {"type": "string", "maxLength": 4000}},
-                    "required": ["texto"],
-                    "additionalProperties": False,
-                },
-            },
-            "required": ["herramienta", "argumentos"],
+            "properties": {RESPOND: {"type": "string", "maxLength": 4000}},
+            "required": [RESPOND],
             "additionalProperties": False,
         }
     ]
@@ -215,8 +211,8 @@ def response_schema(catalog: Catalog) -> dict[str, object]:
             {
                 "type": "object",
                 "description": tool.manifest.description,
-                "properties": {"herramienta": {"const": tool.name}, "argumentos": arguments},
-                "required": ["herramienta", "argumentos"],
+                "properties": {tool.name: arguments},
+                "required": [tool.name],
                 "additionalProperties": False,
             }
             for arguments in argument_schemas(tool.manifest, catalog)
@@ -252,19 +248,18 @@ def parse_call(text: str, catalog: Catalog) -> Call:
         data = json.loads(text, parse_constant=_reject_constant)
     except ValueError as exc:
         raise CallError([f"no es JSON válido ({exc})."]) from exc
-    if not isinstance(data, dict) or set(data) != CALL_KEYS:
-        raise CallError(["debe ser un objeto con exactamente «herramienta» y «argumentos»."])
-    name, args = data["herramienta"], data["argumentos"]
-    if not isinstance(args, dict):
-        raise CallError(["«argumentos» debe ser un objeto."])
+    if not isinstance(data, dict) or len(data) != 1:
+        raise CallError(["debe ser un objeto con una sola clave: «responder» o una herramienta."])
+    ((name, args),) = data.items()
     if name == RESPOND:
-        texto = args.get("texto")
-        if set(args) != {"texto"} or not isinstance(texto, str):
-            raise CallError(["«responder» lleva solo «texto» (una cadena)."])
-        return Call(tool=None, text=texto)
-    tool = catalog.get(name) if isinstance(name, str) else None
+        if not isinstance(args, str):
+            raise CallError(["«responder» lleva un texto."])
+        return Call(tool=None, text=args)
+    tool = catalog.get(name)
     if tool is None:
         raise CallError([f"«{name}» no es una herramienta del catálogo."])
+    if not isinstance(args, dict):
+        raise CallError([f"los argumentos de «{name}» deben ser un objeto."])
     errors = call_errors(tool, args, catalog)
     if errors:
         raise CallError(errors)

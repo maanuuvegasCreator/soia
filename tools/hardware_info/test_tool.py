@@ -18,5 +18,6 @@ def test_hardware_info_returns_summary_without_identifiers() -> None:
     outcome = tool.apply({}, tool.plan({}))
     assert outcome.undo_data is None
     assert outcome.result["hilos"] and "ram_total_mib" in outcome.result
-    text = str(outcome.result).lower()
+    assert outcome.brief and "Memoria RAM" in outcome.brief
+    text = str(outcome.result).lower() + outcome.brief.lower()
     assert "serial" not in text and "mac" not in text

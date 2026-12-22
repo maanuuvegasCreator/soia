@@ -178,9 +178,9 @@ def test_response_schema_only_allows_catalog_tools() -> None:
     schema = response_schema(load_catalog(GOOD))
     options = schema["oneOf"]
     assert isinstance(options, list)
-    names = [o["properties"]["herramienta"]["const"] for o in options]
+    names = [name for o in options for name in o["properties"]]
     assert names == ["responder", "echo_text", "set_greeting"]
-    set_greeting = options[2]["properties"]["argumentos"]
+    set_greeting = options[2]["properties"]["set_greeting"]
     assert set_greeting["additionalProperties"] is False
     assert set_greeting["properties"]["saludo"]["enum"] == ["Hola", "Buenas", "Qué tal"]
     json.dumps(schema)  # serializable para pasárselo a llama.cpp
@@ -191,9 +191,7 @@ def _routine_options() -> list[dict[str, Any]]:
     options = response_schema(load_catalog(REPO_TOOLS))["oneOf"]
     assert isinstance(options, list)
     return [
-        o["properties"]["argumentos"]
-        for o in options
-        if o["properties"]["herramienta"] == {"const": "create_routine"}
+        o["properties"]["create_routine"] for o in options if "create_routine" in o["properties"]
     ]
 
 
@@ -244,7 +242,7 @@ def _routine(**changes: object) -> str:
         "hora": "10:00",
     }
     arguments = {k: v for k, v in (arguments | changes).items() if v is not None}
-    return json.dumps({"herramienta": "create_routine", "argumentos": arguments})
+    return json.dumps({"create_routine": arguments})
 
 
 def test_parse_call_checks_the_repeated_tool() -> None:
@@ -268,9 +266,9 @@ def test_parse_call_checks_the_repeated_tool() -> None:
 
 def test_parse_call_valid_and_text() -> None:
     catalog = load_catalog(GOOD)
-    call = parse_call('{"herramienta": "echo_text", "argumentos": {"texto": "hola"}}', catalog)
+    call = parse_call('{"echo_text": {"texto": "hola"}}', catalog)
     assert call.tool is not None and call.tool.name == "echo_text"
-    text = parse_call('{"herramienta": "responder", "argumentos": {"texto": "Hola"}}', catalog)
+    text = parse_call('{"responder": "Hola"}', catalog)
     assert text.tool is None and text.text == "Hola"
 
 
@@ -278,13 +276,14 @@ def test_parse_call_valid_and_text() -> None:
     "response",
     [
         "rm -rf /",  # texto libre: jamás se ejecuta, simplemente no es una llamada
-        '{"herramienta": "shell", "argumentos": {"cmd": "ls"}}',
-        '{"herramienta": "echo_text", "argumentos": {"texto": "a", "extra": 1}}',
-        '{"herramienta": "echo_text", "argumentos": "texto"}',
-        '{"herramienta": "echo_text"}',
-        '{"herramienta": "echo_text", "argumentos": {"texto": "a"}, "luego": "x"}',
-        '{"herramienta": "echo_text", "argumentos": {"texto": "a", "veces": NaN}}',
-        '{"herramienta": "responder", "argumentos": {"texto": 1}}',
+        '{"shell": {"cmd": "ls"}}',
+        '{"echo_text": {"texto": "a", "extra": 1}}',
+        '{"echo_text": "texto"}',
+        '{"herramienta": "echo_text", "argumentos": {"texto": "a"}}',
+        '{"echo_text": {"texto": "a"}, "luego": "x"}',
+        '{"echo_text": {"texto": "a", "veces": NaN}}',
+        '{"responder": 1}',
+        "{}",
         "[]",
     ],
 )
@@ -303,8 +302,7 @@ def test_reversible_tool_round_trip(tmp_path: Path) -> None:
     call = parse_call(
         json.dumps(
             {
-                "herramienta": "set_greeting",
-                "argumentos": {"saludo": "Buenas", "archivo": str(config)},
+                "set_greeting": {"saludo": "Buenas", "archivo": str(config)},
             }
         ),
         catalog,

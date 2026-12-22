@@ -13,7 +13,7 @@ import time
 from collections.abc import Mapping
 from pathlib import Path
 
-from soia_core.tool import Outcome, Plan
+from soia_core.tool import Outcome, Plan, size_text
 
 REAL_FS = {"ext4", "ext3", "xfs", "btrfs", "vfat", "exfat", "ntfs", "ntfs3", "f2fs"}
 TIME_LIMIT = 10.0  # segundos como máximo midiendo carpetas
@@ -110,6 +110,34 @@ def folder_sizes(folder: Path, top: int = 8, limit: float = TIME_LIMIT) -> dict[
     }
 
 
+def brief(data: Mapping[str, object]) -> str:
+    """Lo mismo, como se le cuenta al modelo. El arranque solo se nombra si está casi lleno."""
+    lines = []
+    disks = data.get("discos")
+    for disk in disks if isinstance(disks, list) else []:
+        used = float(disk["usado_por_ciento"])
+        mount = str(disk["punto_de_montaje"])
+        if mount.startswith("/boot"):
+            if used >= 90:
+                lines.append(f"La partición de arranque está casi llena ({used:.0f} %).")
+            continue
+        name = "Disco (tus archivos y aplicaciones)" if mount in PREFERRED else f"Disco «{mount}»"
+        lines.append(
+            f"{name}: quedan libres {size_text(disk['libre_mib'])} de "
+            f"{size_text(disk['total_mib'])} ({used:.0f} % usado)."
+        )
+    folder = data.get("analisis")
+    if isinstance(folder, dict):
+        biggest = [d for d in folder["mas_grandes"] if d["tamano_mib"] >= 0.1]
+        listed = ", ".join(f"{d['nombre']} ({size_text(d['tamano_mib'])})" for d in biggest)
+        lines.append(f"Lo que más ocupa en «{folder['carpeta']}»: {listed or 'está vacía'}.")
+        if not folder["completo"]:
+            lines.append("La medición no ha terminado: puede haber algo más grande.")
+    if error := data.get("analisis_error"):
+        lines.append(f"No se ha podido mirar la carpeta: {error}")
+    return " ".join(lines)
+
+
 def plan(args: Mapping[str, object]) -> Plan:
     folder = args.get("carpeta")
     if folder:
@@ -125,7 +153,7 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
             result["analisis"] = folder_sizes(safe_folder(Path.home(), folder))
         except ValueError as exc:
             result["analisis_error"] = str(exc)
-    return Outcome(result=result)
+    return Outcome(result=result, brief=brief(result))
 
 
 def undo(undo_data: Mapping[str, object]) -> None:

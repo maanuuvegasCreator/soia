@@ -10,14 +10,22 @@ import socketserver
 import sys
 import threading
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
-from soia_core.agent import MAX_INVALID, Agent, tools_description
+from soia_core.agent import (
+    CONVERSATION_IDLE,
+    MAX_INVALID,
+    MAX_TURNS,
+    Agent,
+    partial_answer,
+    tools_description,
+)
 from soia_core.catalog import load_catalog
-from soia_core.daemon import answer, ask, serve
+from soia_core.daemon import answer, ask, read_ahead, serve, warm_up
 from soia_core.llm import LlamaClient, LlmError
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
@@ -42,8 +50,24 @@ class FakeModel:
         return self.replies.pop(0)
 
 
+class StreamingFake(FakeModel):
+    """Como el motor de verdad: además va entregando lo que lleva escrito, letra a letra."""
+
+    def chat_stream(
+        self,
+        messages: Sequence[dict[str, str]],
+        schema: dict[str, object],
+        on_raw: Callable[[str], None],
+    ) -> str:
+        raw = self.chat(messages, schema)
+        for end in range(1, len(raw) + 1):
+            on_raw(raw[:end])
+        return raw
+
+
 def call(tool: str, **args: object) -> str:
-    return json.dumps({"herramienta": tool, "argumentos": args}, ensure_ascii=False)
+    value = args["texto"] if tool == "responder" else args
+    return json.dumps({tool: value}, ensure_ascii=False)
 
 
 def agent(*replies: str, fail: bool = False) -> tuple[Agent, FakeModel]:
@@ -207,7 +231,7 @@ def fake_llama(tmp_path: Path) -> Iterator[Path]:
 @unix_only
 def test_llama_client_over_unix_socket(fake_llama: Path) -> None:
     text = LlamaClient(fake_llama, timeout=5).chat([{"role": "user", "content": "hola"}], {})
-    assert json.loads(text)["argumentos"]["texto"] == "Desde el motor falso."
+    assert json.loads(text) == {"responder": "Desde el motor falso."}
 
 
 @unix_only
@@ -235,3 +259,191 @@ def test_prompt_says_when_an_argument_is_needed() -> None:
     [line] = [x for x in tools_description(catalog).splitlines() if "- create_routine:" in x]
     assert "cada (texto, obligatorio)" in line and "argumentos (objeto, obligatorio)" in line
     assert "dia_mes (entero, obligatorio si cada es mes)" in line
+
+
+# --- Respuestas rápidas (decisión 58) ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("raw", "text"),
+    [
+        ("", None),
+        ('{"resp', None),
+        ('{"responder"', None),
+        ('{"responder": ', None),
+        ('{"responder": "', ""),
+        ('{"responder": "Hola', "Hola"),
+        ('{"responder":"Hola"}', "Hola"),
+        ('{ "responder": "Dos\\nlíneas y \\"comillas\\"', 'Dos\nlíneas y "comillas"'),
+        ('{"responder": "A medias\\', "A medias"),  # la barra del escape todavía sin su letra
+        ('{"responder": "camb\\u00', "camb"),
+        ('{"responder": "camb\\u00ed', "cambí"),
+        ('{"responder": "bien \\ud83d', "bien "),  # medio emoji
+        ('{"responder": "bien \\ud83d\\ude00', "bien 😀"),
+        ('{"echo_text": {"texto": "responder": "', None),  # una herramienta no se enseña
+    ],
+)
+def test_partial_answer(raw: str, text: str | None) -> None:
+    assert partial_answer(raw) == text
+
+
+def test_progress_shows_what_it_reads_and_what_it_writes() -> None:
+    model = StreamingFake(
+        call("echo_text", texto="ab", veces=2), call("responder", texto="Sale abab.")
+    )
+    a = Agent(load_catalog(GOOD), model)
+    seen: list[dict[str, object]] = []
+    reply = a.handle("repite ab", seen.append)
+    assert reply.text == "Sale abab."
+    assert list(seen[0]) == ["consultando"] and seen[0]["consultando"]
+    written = [str(x["parcial"]) for x in seen[1:]]
+    assert written[0] == "S" and written[-1] == "Sale abab."  # crece, sin repetir ni ir atrás
+    assert all(b.startswith(a_) and a_ != b for a_, b in pairwise(written))
+    assert reply.actions[0].summary == seen[0]["consultando"]
+    assert reply.to_dict()["acciones"][0]["resumen"] == seen[0]["consultando"]  # type: ignore[index]
+
+
+def test_progress_works_with_a_model_that_cannot_stream() -> None:
+    a, _ = agent(call("responder", texto="Hola"))
+    seen: list[dict[str, object]] = []
+    assert a.handle("hola", seen.append).text == "Hola" and seen == []
+
+
+def test_conversation_is_remembered_but_only_the_last_turns() -> None:
+    replies = [call("responder", texto=f"Respuesta {i}") for i in range(MAX_TURNS + 2)]
+    a, model = agent(*replies)
+    for i in range(MAX_TURNS + 2):
+        a.handle(f"pregunta {i}")
+    last = model.calls[-1]
+    assert [m["role"] for m in last] == ["system", *["user", "assistant"] * MAX_TURNS, "user"]
+    assert last[1]["content"] == "pregunta 1" and last[2]["content"] == replies[1]
+    assert last[-1]["content"] == f"pregunta {MAX_TURNS + 1}"
+
+
+def test_conversation_ends_when_asked_or_after_a_while() -> None:
+    a, model = agent(*[call("responder", texto="Vale")] * 4)
+    a.handle("uno")
+    a.new_conversation()
+    a.handle("dos")
+    assert len(model.calls[-1]) == 2
+    a.handle("tres")
+    assert len(model.calls[-1]) == 4
+    a._last_turn -= CONVERSATION_IDLE + 1
+    a.handle("cuatro")
+    assert len(model.calls[-1]) == 2
+
+
+def test_failed_questions_are_not_part_of_the_conversation() -> None:
+    a, model = agent(*["no es JSON"] * (MAX_INVALID + 1), call("responder", texto="Hola"))
+    assert a.handle("algo raro").error is not None
+    a.handle("hola")
+    assert [m["content"] for m in model.calls[-1][1:]] == ["hola"]
+
+
+def test_daemon_understands_the_new_messages() -> None:
+    model = StreamingFake(*[call("responder", texto="Hola")] * 3)
+    a = Agent(load_catalog(GOOD), model)
+    seen: list[dict[str, object]] = []
+    # Sin «en_directo» no llega nada antes de la respuesta (soia_core preguntar, la voz).
+    assert answer(a, b'{"peticion": "hola"}', seen.append)["respuesta"] == "Hola" and not seen
+    assert answer(a, b'{"peticion": "hola", "en_directo": true}', seen.append)["error"] is None
+    assert seen[-1] == {"parcial": "Hola"}
+    assert len(model.calls[-1]) == 4
+    assert answer(a, b'{"nueva_conversacion": true}')["error"] is None
+    answer(a, b'{"peticion": "hola"}')
+    assert len(model.calls[-1]) == 2
+    assert answer(a, b'{"preparar": true}')["error"] is None
+    for bad in (
+        b'{"preparar": false}',
+        b'{"nueva_conversacion": 1}',
+        b'{"historial": true, "en_directo": true}',
+        b'{"en_directo": true}',
+        b'{"peticion": "hola", "otra": true}',
+    ):
+        assert answer(a, bad)["error"] == "formato no válido"
+
+
+class FakeClient(LlamaClient):
+    def __init__(self, link: Path, works: bool = True) -> None:
+        super().__init__(model_link=link)
+        self.prompt_prefix = "instrucciones"
+        self.works = works
+        self.prepared = 0
+
+    def cache_name(self, prefix: str) -> str | None:
+        return f"prompt-{prefix}.bin" if self.model_link.exists() else None
+
+    def prepare(self) -> bool:
+        self.prepared += 1
+        return self.works
+
+
+def test_warm_up_processes_a_new_prompt_only_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read: list[Path] = []
+    monkeypatch.setattr("soia_core.daemon.read_ahead", lambda model: read.append(model))
+    model = tmp_path / "actual.gguf"
+    marker = tmp_path / "estado" / "prompt-preparado"
+    client = FakeClient(model)
+    warm_up(client, marker, delay=0)
+    assert client.prepared == 0 and not marker.exists()  # sin modelo no hay nada que adelantar
+    model.write_bytes(b"x")
+    client.works = False
+    warm_up(client, marker, delay=0)
+    assert client.prepared == 1 and not marker.exists()  # falló: se intentará otro día
+    client.works = True
+    warm_up(client, marker, delay=0)
+    warm_up(client, marker, delay=0)
+    assert client.prepared == 2 and read == [model]  # ya hecho: solo se lee el archivo
+    client.prompt_prefix = "instrucciones nuevas"
+    warm_up(client, marker, delay=0)
+    assert client.prepared == 3
+
+
+def test_read_ahead_only_with_memory_to_spare(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[tuple[int, int]] = []
+    monkeypatch.setattr(os, "POSIX_FADV_WILLNEED", 3, raising=False)
+    monkeypatch.setattr(
+        os, "posix_fadvise", lambda _f, start, size, _a: asked.append((start, size)), raising=False
+    )
+    model = tmp_path / "modelo.gguf"
+    model.write_bytes(b"x" * 4096)
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text("MemTotal: 100 kB\nMemAvailable: 5 kB\n", encoding="utf-8")
+    assert read_ahead(model, meminfo, pause=0) == 0 and not asked
+    meminfo.write_text("MemTotal: 100 kB\nMemAvailable: 6 kB\n", encoding="utf-8")
+    assert read_ahead(model, meminfo, pause=0) == 4096 and asked[0][0] == 0
+
+
+@unix_only
+def test_closing_the_window_cancels_the_question(tmp_path: Path) -> None:
+    """Al cerrar la conexión («Cancelar»), el agente avisa al motor para que pare."""
+    started, cancelled = threading.Event(), threading.Event()
+
+    class Slow(FakeModel):
+        def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str:
+            started.set()
+            if not cancelled.wait(10):
+                return call("responder", texto="tarde")
+            raise LlmError("cancelado.")
+
+    class Watched(Agent):
+        def cancel(self) -> None:
+            cancelled.set()
+
+    sock = tmp_path / "soia" / "agente.sock"
+    a = Watched(load_catalog(GOOD), Slow())
+    threading.Thread(target=serve, args=(a, sock), daemon=True).start()
+    for _ in range(100):
+        if sock.exists():
+            break
+        time.sleep(0.02)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.connect(str(sock))
+        s.sendall(b'{"peticion": "hola", "en_directo": true}\n')
+        assert started.wait(5) and not cancelled.is_set()
+    assert cancelled.wait(5)
+    assert a._turns == []

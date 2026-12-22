@@ -65,3 +65,31 @@ def test_own_ai_process_is_explained() -> None:
     module = _module()
     assert "nota" in module._entry("llama-server", "memoria_mib", 4800)
     assert "nota" not in module._entry("firefox", "memoria_mib", 900)
+
+
+def test_brief_is_what_a_person_would_say() -> None:
+    module = _module()
+    text = module.brief(
+        {
+            "nucleos": 4,
+            "memoria_total_mib": 7905,
+            "memoria_disponible_mib": 3760,
+            "swap_usada_mib": 900,
+            "mas_cpu": [
+                {"programa": "llama-server", "cpu_por_ciento": 300.0},
+                {"programa": "firefox", "cpu_por_ciento": 200.0},
+                {"programa": "kwin_wayland", "cpu_por_ciento": 2.0},
+            ],
+            "mas_memoria": [
+                {"programa": "llama-server", "memoria_mib": 3100},
+                {"programa": "firefox", "memoria_mib": 1500},
+                {"programa": "sh", "memoria_mib": 3},
+            ],
+        }
+    )
+    assert "quedan libres 3,7 GB de 7,7 GB" in text and "900 MB de memoria de intercambio" in text
+    assert "lo usan firefox (50 %)" in text and "kwin" not in text  # del equipo entero, sin ruido
+    assert "firefox (1,5 GB)" in text and "sh (" not in text
+    # Lo que gasta la propia IA se cuenta aparte: si no, aconseja «cerrar llama-server».
+    assert "Tú (la IA) usas 3,0 GB" in text and "llama-server" not in text
+    assert "casi sin uso" in module.brief({"nucleos": 4, "mas_cpu": [], "mas_memoria": []})

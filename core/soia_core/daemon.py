@@ -5,6 +5,17 @@ Protocolo (una línea JSON por petición y por respuesta, UTF-8):
     → {"peticion": "¿Por qué va lento?"}
     ← {"respuesta": "...", "acciones": [...], "pendiente": {...} | null, "error": null}
 
+Con `"en_directo": true` en la petición (la app), antes de esa línea llegan otras con lo que
+va pasando (decisión 58). La última, con `respuesta`, es la que cuenta y sustituye a lo escrito:
+
+    ← {"consultando": "Medir el uso del procesador y de la memoria."}
+    ← {"parcial": "Tienes 3,7 GB libres de"}      (todo lo escrito hasta ahora)
+
+Si la interfaz cierra la conexión antes de tiempo, la pregunta se cancela y el motor para.
+
+    → {"preparar": true}                   al abrir el Asistente: carga ya el modelo
+    → {"nueva_conversacion": true}         olvida lo que se estaba hablando
+
 Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuario pulsa):
 
     → {"confirmar": "<id de pendiente>"}   ← ... "hecho": {entrada del historial}
@@ -51,21 +62,23 @@ import contextlib
 import html
 import json
 import os
+import select
 import shutil
 import socket
 import socketserver
 import subprocess
 import sys
 import threading
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterator
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
-from .agent import Agent, Reply
+from .agent import Agent, Progress, Reply
 from .executor import ExecutorError
 from .history import HistoryError
-from .llm import EmbeddingClient
+from .llm import EmbeddingClient, LlamaClient
 from .memory import MemoryStoreError
 from .routines import RoutineError
 from .search import Index, Indexer
@@ -92,18 +105,27 @@ def _text_field(data: dict[str, object], key: str) -> str:
     return value.strip()
 
 
-def answer(agent: Agent, line: bytes) -> dict[str, object]:
+def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[str, object]:
     """Atiende una línea del protocolo. Nunca lanza: siempre devuelve una respuesta."""
     if len(line) > MAX_REQUEST:
         return _reply("La petición es demasiado larga.", "peticion demasiado larga")
     try:
         data = json.loads(line)
-        if not isinstance(data, dict) or len(data) != 1:
+        if not isinstance(data, dict):
+            raise ValueError
+        live = "peticion" in data and data.pop("en_directo", False) is True
+        if len(data) != 1:
             raise ValueError
         key = next(iter(data))
         executor = agent.executor
         if key == "peticion":
-            return agent.handle(_text_field(data, key)).to_dict()
+            return agent.handle(_text_field(data, key), progress if live else None).to_dict()
+        if key == "preparar" and data[key] is True:
+            agent.prepare()
+            return _reply("")
+        if key == "nueva_conversacion" and data[key] is True:
+            agent.new_conversation()
+            return _reply("")
         if key == "confirmar":
             done = executor.confirm(_text_field(data, key))
             return _reply(f"Hecho: {done['resumen']}", hecho=done)
@@ -124,9 +146,11 @@ def answer(agent: Agent, line: bytes) -> dict[str, object]:
         if key == "olvidar":
             if not agent.memory.remove(_text_field(data, key)):
                 return _reply("Eso ya no estaba en la memoria.", "no existe")
+            agent.new_conversation()  # olvidar es olvidar: tampoco en lo que se hablaba
             return _reply("Olvidado.")
         if key == "borrar_memoria" and data[key] is True:
             agent.memory.clear()
+            agent.new_conversation()
             return _reply("He olvidado todo lo que recordaba de ti.")
         if key == "rutinas" and data[key] is True:
             return _reply("", rutinas=agent.routines.public())
@@ -232,6 +256,75 @@ class Scheduler:
         self._stop.set()
 
 
+@contextlib.contextmanager
+def _cancel_if_closed(connection: socket.socket, cancel: Callable[[], None]) -> Iterator[None]:
+    """Mientras dura una petición, si la interfaz cierra la conexión («Cancelar»), la corta."""
+    done = threading.Event()
+
+    def watch() -> None:
+        while not done.wait(0.3):
+            try:
+                readable, _, _ = select.select([connection], [], [], 0)
+                if readable and not connection.recv(1, socket.MSG_PEEK):
+                    cancel()  # sigue avisando: puede haber otra petición al motor después
+            except (OSError, ValueError):
+                return
+
+    threading.Thread(target=watch, name="cancelar", daemon=True).start()
+    try:
+        yield
+    finally:
+        done.set()
+
+
+WARM_UP_DELAY = 90.0  # segundos tras iniciar sesión: que el escritorio termine de cargar
+READ_CHUNK = 32 * 1024 * 1024
+
+
+def warm_up(client: LlamaClient, marker: Path, delay: float = WARM_UP_DELAY) -> None:
+    """Tras iniciar sesión, adelanta lo que haría esperar a la primera pregunta (decisión 58).
+
+    - Si el modelo o el prompt fijo han cambiado (una actualización), lo procesa una vez y lo
+      deja en la caché del motor (decisión 50): en un equipo sin GPU son un par de minutos que
+      si no se comería la primera pregunta. `marker` guarda para cuál se hizo ya.
+    - Si no, solo lee el archivo del modelo para que esté en la caché de disco: es memoria que
+      el sistema recupera cuando la necesita. No carga el motor.
+    """
+    time.sleep(delay)
+    name = client.cache_name(client.prompt_prefix or "")
+    if name is None:
+        return  # sin modelo instalado
+    with contextlib.suppress(OSError):
+        if marker.is_file() and marker.read_text(encoding="utf-8") == name:
+            read_ahead(client.model_link)
+        elif client.prepare():
+            marker.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            marker.write_text(name, encoding="utf-8")
+
+
+def read_ahead(model: Path, meminfo: Path = Path("/proc/meminfo"), pause: float = 0.5) -> int:
+    """Pide al sistema que lea el modelo a la caché de disco, sin prisa y solo si sobra
+    memoria (la mitad más de lo que ocupa). Devuelve los bytes pedidos."""
+    size = model.stat().st_size
+    available = next(
+        int(line.split()[1]) * 1024
+        for line in meminfo.read_text(encoding="utf-8").splitlines()
+        if line.startswith("MemAvailable:")
+    )
+    if available < size * 3 // 2 or not hasattr(os, "posix_fadvise"):
+        return 0
+    with model.open("rb") as file:
+        for start in range(0, size, READ_CHUNK):
+            os.posix_fadvise(file.fileno(), start, READ_CHUNK, os.POSIX_FADV_WILLNEED)
+            time.sleep(pause)
+    return size
+
+
+def default_marker() -> Path:
+    state = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(state) / "soia" / "prompt-preparado"
+
+
 if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay sockets Unix
 
     class _Handler(socketserver.StreamRequestHandler):
@@ -241,12 +334,22 @@ if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay soc
             line = self.rfile.readline(MAX_REQUEST + 1)
             if not line:
                 return
-            with self.server.lock:  # una petición al modelo cada vez
-                try:
-                    reply = answer(self.server.agent, line)
+            agent = self.server.agent
+            with self.server.lock, _cancel_if_closed(self.connection, agent.cancel):
+                try:  # una petición al modelo cada vez
+                    reply = answer(agent, line, self._progress)
                 except Exception as exc:  # la interfaz siempre recibe una respuesta
                     reply = _reply("Algo ha fallado dentro del asistente.", f"error interno: {exc}")
-            self.wfile.write((json.dumps(reply, ensure_ascii=False) + "\n").encode("utf-8"))
+            self._progress(reply)
+            if "acciones" in reply and b'"peticion"' in line:
+                agent.prime()
+
+        def _progress(self, data: dict[str, object]) -> None:
+            with contextlib.suppress(OSError):  # la persona ha cancelado o cerrado la ventana
+                self._send(data)
+
+        def _send(self, data: dict[str, object]) -> None:
+            self.wfile.write((json.dumps(data, ensure_ascii=False) + "\n").encode("utf-8"))
 
     class _Server(socketserver.ThreadingUnixStreamServer):
         daemon_threads = True
@@ -269,6 +372,10 @@ def serve(agent: Agent, path: Path) -> None:
         scheduler.start()
         # Búsqueda de documentos: lee en segundo plano lo nuevo de las carpetas añadidas.
         Indexer(Index(), EmbeddingClient).start()
+        if isinstance(agent.model, LlamaClient):
+            threading.Thread(
+                target=warm_up, args=(agent.model, default_marker()), name="adelantar", daemon=True
+            ).start()
         server.serve_forever()
 
 
