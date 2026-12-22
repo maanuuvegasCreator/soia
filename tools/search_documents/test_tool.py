@@ -162,9 +162,12 @@ def test_brief_tells_the_text_of_the_closest_ones_only() -> None:
     # Uno destaca (notas medidas en la VM): los demás no se cuentan.
     text = told(0.39, 0.18, 0.14, 0.14, 0.11)
     assert "texto 0" in text and text.count("texto") == 1
+    # De los siguientes se dice el nombre: puede hacer falta más de un papel.
+    assert "Se parecen menos: «~/Documentos/1.txt», «~/Documentos/2.txt»." in text
     assert "Faltan 7 documentos" in text
     # Varios parecidos: se cuentan, con un tope.
     assert told(0.39, 0.29, 0.26).count("texto") == 2
+    assert "Se parecen menos" not in told(0.39, 0.29)
     assert told(0.5, 0.5, 0.5, 0.5, 0.5).count("texto") == search.TOLD
     # Ninguno se parece (nota cero o negativa): al menos el primero.
     assert told(-0.1, -0.2).count("texto") == 1

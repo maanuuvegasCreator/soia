@@ -17,8 +17,8 @@ from soia_core.tool import Outcome, Plan
 
 REFRESH_SECONDS = 20.0
 TOP = 5
-# Al modelo solo se le cuentan los que se acercan al mejor (la app los recibe todos): leer
-# documentos que no vienen a cuento tardaba más que contestar.
+# Al modelo se le cuenta el texto de los que se acercan al mejor y, de los demás, solo el nombre
+# (la app los recibe todos): leer documentos que no vienen a cuento tardaba más que contestar.
 TOLD = 3
 CLOSE = 0.7  # parte de la nota del mejor
 
@@ -32,16 +32,18 @@ def ready() -> bool:
 
 
 def brief(folders: list[str], hits: list[tuple[str, str, float]], pending: int) -> str:
-    """Lo mismo, como se le cuenta al modelo: solo los que más se parecen."""
+    """Lo mismo, como se le cuenta al modelo: el texto, solo de los que más se parecen."""
     if not hits:
         text = f"No hay ningún documento parecido en {', '.join(folders)}."
     else:
         enough = hits[0][2] * CLOSE
+        close = [h for place, h in enumerate(hits[:TOLD]) if place == 0 or h[2] >= enough]
         text = "Documentos encontrados, del más al menos parecido:\n" + "\n".join(
-            f"- «{name}»: {snippet}"
-            for place, (name, snippet, score) in enumerate(hits[:TOLD])
-            if place == 0 or score >= enough
+            f"- «{name}»: {snippet}" for name, snippet, _ in close
         )
+        others = [f"«{name}»" for name, _, _ in hits[len(close) : TOLD]]
+        if others:
+            text += f"\nSe parecen menos: {', '.join(others)}."
     if pending:
         text += f"\nFaltan {pending} documentos por leer: puede haber más."
     return text
