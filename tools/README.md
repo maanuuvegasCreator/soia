@@ -27,13 +27,21 @@ deshacer = "No cambia nada."       # cómo se deshace, en palabras (se enseña a
 # aviso = "…"                      # obligatorio si reversible = false: qué se pierde
 
 [argumentos.ruta]
-tipo = "texto"                     # texto | entero | numero | booleano
+tipo = "texto"                     # texto | entero | numero | booleano | herramienta | argumentos
 descripcion = "Carpeta a medir."   # la lee el modelo
 obligatorio = false
 # opciones = ["a", "b"]            # valores permitidos
 # minimo = 0 / maximo = 100        # entero o numero
 # max_longitud = 200               # texto (nunca más de 2000)
+# solo_si = { cada = "mes" }       # obligatorio si «cada» vale «mes»; prohibido si no
 ```
+
+**Un argumento que depende de otro** lleva `solo_si` (el otro tiene que ser obligatorio y con
+`opciones`). **Una herramienta que repite otra** (`create_routine`) usa dos tipos más: `herramienta`,
+el nombre de una herramienta que se puede repetir, y `argumentos` con `de = "herramienta"`, un objeto
+con los argumentos de esa herramienta y *su* esquema. El modelo no puede dejarse nada: la gramática
+tiene una alternativa por cada combinación, con todo lo que esa combinación necesita. Si escribe el nombre
+de otra herramienta, va sin argumentos y `plan()` tiene que rechazarla (decisión 54).
 
 ### `tool.py`
 

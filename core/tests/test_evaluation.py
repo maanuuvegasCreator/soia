@@ -170,10 +170,29 @@ def test_expected_may_be_part_of_the_call(tmp_path: Path, catalog: Catalog) -> N
     """Lo esperado no tiene que llevar todos los argumentos obligatorios de la herramienta."""
     text = (
         "[[caso]]\npeticion = 'Cada día a las 22:00 pon el modo oscuro'\n"
-        "acepta = [{ herramienta = 'create_routine', argumentos = { frecuencia = 'diaria' } }]\n"
+        "acepta = [{ herramienta = 'create_routine', argumentos = { cada = 'día' } }]\n"
     )
     (case,) = load_cases(write_cases(tmp_path, text), catalog)
-    assert case.accepted[0].arguments == {"frecuencia": "diaria"}
+    assert case.accepted[0].arguments == {"cada": "día"}
+
+
+def test_expected_checks_the_arguments_of_the_repeated_tool(
+    tmp_path: Path, catalog: Catalog
+) -> None:
+    def routine(arguments: str) -> str:
+        return (
+            "[[caso]]\npeticion = 'Cada día a las 22:00 pon el modo oscuro'\n"
+            "acepta = [{ herramienta = 'create_routine', argumentos = "
+            f"{{ herramienta = 'color_scheme', argumentos = {arguments} }} }}]\n"
+        )
+
+    (case,) = load_cases(write_cases(tmp_path, routine("{ modo = 'oscuro' }")), catalog)
+    [expected] = case.accepted
+    given = {"cada": "día", "hora": "22:00", "herramienta": "color_scheme", "nombre": "Oscuro"}
+    assert expected.matches("create_routine", given | {"argumentos": {"modo": "oscuro"}})
+    assert not expected.matches("create_routine", given | {"argumentos": {"modo": "claro"}})
+    with pytest.raises(EvaluationError, match="debe ser uno de"):
+        load_cases(write_cases(tmp_path, routine("{ modo = 'morado' }")), catalog)
 
 
 def test_case_memory_goes_after_the_fixed_prompt(tmp_path: Path, catalog: Catalog) -> None:

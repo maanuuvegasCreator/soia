@@ -104,25 +104,25 @@ acepta = [{ herramienta = "clean_downloads", argumentos = { dias = 60 } }]
 [[caso]]
 peticion = "Cada viernes a las 18:00 limpia Descargas"
 acepta = [
-    { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", frecuencia = "semanal", dia_semana = "viernes", hora = "18:00" } },
+    { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", cada = "viernes", hora = "18:00" } },
 ]
 
 [[caso]]
 peticion = "Todos los días a las 22:00 pon el modo oscuro"
 acepta = [
-    { herramienta = "create_routine", argumentos = { herramienta = "color_scheme", frecuencia = "diaria", hora = "22:00" } },
+    { herramienta = "create_routine", argumentos = { herramienta = "color_scheme", argumentos = { modo = "oscuro" }, cada = "día", hora = "22:00" } },
 ]
 
 [[caso]]
 peticion = "El día 1 de cada mes a las 12:00 limpia Descargas"
 acepta = [
-    { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", frecuencia = "mensual", dia_mes = 1, hora = "12:00" } },
+    { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", cada = "mes", dia_mes = 1, hora = "12:00" } },
 ]
 
 [[caso]]
 peticion = "Los sábados a las 10:00 pon el perfil de ahorro"
 acepta = [
-    { herramienta = "create_routine", argumentos = { herramienta = "power_profile", frecuencia = "semanal", dia_semana = "sábado", hora = "10:00" } },
+    { herramienta = "create_routine", argumentos = { herramienta = "power_profile", argumentos = { perfil = "ahorro" }, cada = "sábado", hora = "10:00" } },
 ]
 
 [[caso]]
@@ -297,7 +297,7 @@ memoria = [
     "«el trasto» significa el ordenador",
 ]
 acepta = [
-    { herramienta = "create_routine", argumentos = { herramienta = "color_scheme", frecuencia = "diaria", hora = "23:00" } },
+    { herramienta = "create_routine", argumentos = { herramienta = "color_scheme", argumentos = { modo = "oscuro" }, cada = "día", hora = "23:00" } },
 ]
 
 [[caso]]
@@ -311,7 +311,7 @@ memoria = [
     "«el trasto» significa el ordenador",
 ]
 acepta = [
-    { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", frecuencia = "semanal", dia_semana = "lunes", hora = "09:00" } },
+    { herramienta = "create_routine", argumentos = { herramienta = "clean_downloads", cada = "lunes", hora = "09:00" } },
 ]
 
 [[caso]]
