@@ -175,12 +175,6 @@ Kirigami.ApplicationWindow {
         Qt.callLater(() => input.forceActiveFocus());
     }
 
-    // Al volver a la ventana, la IA puede haberse descargado: se carga ya, no al preguntar.
-    onActiveChanged: {
-        if (active)
-            preparer.prepare();
-    }
-
     // Solo para avisar de que se va a usar la IA; su respuesta no se enseña.
     AgentClient {
         id: preparer
@@ -572,7 +566,8 @@ Kirigami.ApplicationWindow {
                         maximumLength: 4000
                         focus: true
                         onAccepted: root.send()
-                        // La ventana puede llevar un rato abierta: se carga mientras escribe.
+                        // La ventana puede llevar un rato abierta y la IA, descargada: se carga
+                        // ya, mientras se escribe la pregunta.
                         onTextEdited: {
                             if (text.length === 1)
                                 preparer.prepare();

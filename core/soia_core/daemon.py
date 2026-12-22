@@ -273,11 +273,13 @@ def _cancel_if_closed(connection: socket.socket, cancel: Callable[[], None]) -> 
             except (OSError, ValueError):
                 return
 
-    threading.Thread(target=watch, name="cancelar", daemon=True).start()
+    watcher = threading.Thread(target=watch, name="cancelar", daemon=True)
+    watcher.start()
     try:
         yield
     finally:
         done.set()
+        watcher.join()  # que un aviso tardío no cancele la petición siguiente
 
 
 WARM_UP_DELAY = 90.0  # segundos tras iniciar sesión: que el escritorio termine de cargar

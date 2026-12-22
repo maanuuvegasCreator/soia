@@ -38,9 +38,10 @@ from .tool import TOOL_FAILURES, ArgumentError
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
-# Lo último de la conversación, para entender «¿y el disco?» (decisión 58). Solo en memoria.
-MAX_TURNS = 3
-MAX_TURN_TEXT = 400  # caracteres de cada mensaje que se recuerda
+# Caracteres de la conversación que se le vuelven a enseñar al modelo, para que entienda «¿y el
+# disco?» (decisión 58). Solo en memoria. Tiene que caber en el contexto del motor (4096) con
+# el prompt fijo y lo que consulte la pregunta siguiente.
+MAX_CONVERSATION = 2000
 
 Progress = Callable[[dict[str, object]], None]
 
@@ -223,7 +224,7 @@ class Agent:
             # La parte fija del prompt se guarda procesada en el motor (decisión 50). Lo que
             # recuerda de la persona va detrás y no entra en la caché.
             model.prompt_prefix = self.system
-        self._turns: list[tuple[str, str]] = []  # (lo que pidió, lo que contestó el modelo)
+        self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
 
     def new_conversation(self) -> None:
         """Olvida lo que se estaba hablando (no la memoria de preferencias)."""
@@ -258,23 +259,32 @@ class Agent:
         # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
         # Las expresiones definidas se traducen en la petición y ya no se repiten en el sistema.
         asked, remembered = apply_memory(request, self.memory.texts())
-        reply, said = self._answer(
-            [*self._opening(remembered), {"role": "user", "content": asked}], progress
-        )
+        opening = self._opening(remembered)
+        messages = [*opening, {"role": "user", "content": asked}]
+        reply, said = self._answer(messages, progress)
         if said is not None:
-            self._turns = [
-                *self._turns[-(MAX_TURNS - 1) :],
-                (asked[:MAX_TURN_TEXT], said),
-            ]
+            self._remember_turn([*messages[len(opening) :], {"role": "assistant", "content": said}])
         return reply
+
+    def _remember_turn(self, turn: list[dict[str, str]]) -> None:
+        """Guarda la pregunta con lo que consultó: si el modelo solo viera su respuesta, a la
+        siguiente se inventaría los datos en vez de volver a mirar."""
+
+        def size(messages: list[dict[str, str]]) -> int:
+            return sum(len(m["content"]) for m in messages)
+
+        if size(turn) > MAX_CONVERSATION:  # muy larga: solo lo que pidió y lo que contestó
+            turn = [turn[0], turn[-1]]
+        self._turns.append(turn)
+        if sum(size(t) for t in self._turns) > MAX_CONVERSATION:
+            # Se deja solo la última, y no la que sobra: así no hay que releer casi todo en
+            # cada pregunta a partir de aquí.
+            self._turns = [turn] if size(turn) <= MAX_CONVERSATION else []
 
     def _opening(self, remembered: list[str]) -> list[dict[str, str]]:
         """Las instrucciones, lo que recuerda de la persona y lo último que se ha hablado."""
-        return [{"role": "system", "content": self.system + prompt_section(remembered)}] + [
-            {"role": role, "content": content}
-            for asked, said in self._turns
-            for role, content in (("user", asked), ("assistant", said))
-        ]
+        system = {"role": "system", "content": self.system + prompt_section(remembered)}
+        return [system, *(message for turn in self._turns for message in turn)]
 
     def _ask(self, messages: list[dict[str, str]], progress: Progress | None) -> str:
         if progress is None or not isinstance(self.model, StreamingModel):
@@ -293,7 +303,8 @@ class Agent:
     def _answer(
         self, messages: list[dict[str, str]], progress: Progress | None
     ) -> tuple[Reply, str | None]:
-        """La respuesta y, si vale para seguir la conversación, lo que contestó el modelo."""
+        """La respuesta y, si vale para seguir la conversación, lo que contestó el modelo. Va
+        añadiendo a `messages` lo que consulta."""
         actions: list[Action] = []
         invalid = 0
         rejected = 0  # llamadas válidas cuyos argumentos no acepta la herramienta
@@ -328,8 +339,7 @@ class Agent:
             if call.tool is None:
                 # Si antes se rechazó una propuesta, el motivo no se pierde aunque conteste
                 # con texto (y la app ve que no hay nada pendiente).
-                said = json.dumps({RESPOND: (call.text or "")[:MAX_TURN_TEXT]}, ensure_ascii=False)
-                return Reply(call.text or "", tuple(actions), error=last_rejection), said
+                return Reply(call.text or "", tuple(actions), error=last_rejection), raw
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
@@ -364,7 +374,7 @@ class Agent:
                     f"Para hacerlo necesito que lo confirmes: {pending.summary}",
                     tuple(actions),
                     pending,
-                ), raw[:MAX_TURN_TEXT]
+                ), raw
             if len(actions) >= MAX_STEPS:
                 return Reply(
                     "He hecho demasiadas consultas seguidas; para aquí.", tuple(actions)
@@ -385,14 +395,8 @@ class Agent:
                 told = outcome.brief or _short_json(result)
             actions.append(Action(call.tool.name, call.arguments, result, summary))
             messages += [
-                {
-                    "role": "assistant",
-                    "content": json.dumps({call.tool.name: call.arguments}, ensure_ascii=False),
-                },
-                {
-                    "role": "user",
-                    "content": f"Resultado de {call.tool.name}: {told}",
-                },
+                {"role": "assistant", "content": raw},
+                {"role": "user", "content": f"Resultado de {call.tool.name}: {told}"},
             ]
         return Reply("No he podido terminar la respuesta.", tuple(actions)), None
 

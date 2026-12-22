@@ -17,8 +17,8 @@ from pathlib import Path
 import pytest
 
 from soia_core.agent import (
+    MAX_CONVERSATION,
     MAX_INVALID,
-    MAX_TURNS,
     Agent,
     partial_answer,
     tools_description,
@@ -308,15 +308,37 @@ def test_progress_works_with_a_model_that_cannot_stream() -> None:
     assert a.handle("hola", seen.append).text == "Hola" and seen == []
 
 
-def test_conversation_is_remembered_but_only_the_last_turns() -> None:
-    replies = [call("responder", texto=f"Respuesta {i}") for i in range(MAX_TURNS + 2)]
-    a, model = agent(*replies)
-    for i in range(MAX_TURNS + 2):
-        a.handle(f"pregunta {i}", follow=True)
+def test_conversation_keeps_what_was_consulted() -> None:
+    """Sin la consulta delante, el modelo se inventaba los datos de la pregunta siguiente."""
+    read, said = call("echo_text", texto="ab", veces=2), call("responder", texto="Sale abab.")
+    a, model = agent(read, said, call("responder", texto="Cuatro letras."))
+    a.handle("repite ab")
+    a.handle("¿cuántas letras son?", follow=True)
     last = model.calls[-1]
-    assert [m["role"] for m in last] == ["system", *["user", "assistant"] * MAX_TURNS, "user"]
-    assert last[1]["content"] == "pregunta 1" and last[2]["content"] == replies[1]
-    assert last[-1]["content"] == f"pregunta {MAX_TURNS + 1}"
+    assert [m["role"] for m in last] == ["system", *["user", "assistant"] * 2, "user"]
+    assert [m["content"] for m in last[1:]] == [
+        "repite ab",
+        read,
+        model.calls[1][-1]["content"],  # el resultado de la consulta
+        said,
+        "¿cuántas letras son?",
+    ]
+
+
+def test_long_conversations_keep_only_the_last_question() -> None:
+    long = "x" * (MAX_CONVERSATION // 2 - 100)
+    a, model = agent(*[call("responder", texto=long)] * 3, call("responder", texto="Vale"))
+    a.handle("uno")
+    a.handle("dos", follow=True)
+    a.handle("tres", follow=True)
+    assert [m["content"] for m in model.calls[-1][1:]][::2] == ["uno", "dos", "tres"]
+    a.handle("cuatro", follow=True)
+    assert [m["content"] for m in model.calls[-1][1:]][::2] == ["tres", "cuatro"]
+    # Una respuesta larguísima no cabe: la siguiente empieza de cero en vez de fallar.
+    a, model = agent(call("responder", texto="x" * MAX_CONVERSATION), call("responder", texto="V"))
+    a.handle("uno")
+    a.handle("dos", follow=True)
+    assert [m["content"] for m in model.calls[-1][1:]] == ["dos"]
 
 
 def test_conversation_only_goes_on_when_asked() -> None:
