@@ -32,6 +32,12 @@ Kirigami.ScrollablePage {
 
     Component.onCompleted: voz.refresh()
 
+    // Al acabar la descarga, el aviso de que está en marcha ya no es verdad (como en Búsqueda).
+    onCompletaChanged: {
+        if (completa && aviso.length > 0)
+            aviso = i18n("La voz ya está lista.");
+    }
+
     Connections {
         target: page.voz
 

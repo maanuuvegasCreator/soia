@@ -40,6 +40,13 @@ Kirigami.ScrollablePage {
 
     Component.onCompleted: busqueda.refresh()
 
+    // Al acabar la descarga, el aviso de que está en marcha ya no es verdad. Solo si se había
+    // avisado de algo: al abrir la página con la búsqueda ya lista no se dice nada.
+    onListaChanged: {
+        if (lista && aviso.length > 0 && !avisoError)
+            aviso = i18n("La búsqueda ya está lista.");
+    }
+
     Connections {
         target: page.busqueda
 
