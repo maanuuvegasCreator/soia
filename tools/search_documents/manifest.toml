@@ -1,5 +1,5 @@
 nombre = "search_documents"
-descripcion = "Busca en los documentos de la persona por lo que dicen, no por su nombre (p. ej. «¿dónde puse lo de la vacuna del perro?», «busca la factura de la luz»). Solo mira las carpetas que la persona ha añadido a la búsqueda; no abre ni cambia nada."
+descripcion = "Busca en los papeles de la persona por lo que dicen: facturas, garantías, contratos, recibos, citas, informes, recetas, apuntes. Si pregunta por un dato de su vida (cuánto, cuándo, dónde, qué le dijeron), búscalo aquí en vez de contestar que no lo sabes, p. ej. «¿cuándo caduca mi seguro?» o «¿dónde puse lo de la vacuna del perro?». No abre ni cambia nada."
 permiso = "leer"
 reversible = true
 deshacer = "No cambia nada."

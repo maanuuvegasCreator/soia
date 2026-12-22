@@ -90,7 +90,8 @@ nuevo.
 ## Buscar en tus documentos
 
 El asistente puede buscar en tus documentos por lo que dicen, no solo por su nombre:
-«¿dónde apunté cuándo toca vacunar al perro?», «busca la factura de la luz».
+«¿dónde apunté cuándo toca vacunar al perro?», «¿cuándo me toca pasar la ITV?». No hace falta
+decir «busca»; si no lo entiende a la primera, dilo: «busca en mis documentos la factura de la luz».
 
 - **Primero hay que activarla**, como la voz: su modelo (unos 490 MiB) no viene con el
   sistema y solo se descarga si lo pides, firmado y comprobado. Mientras no esté, el
