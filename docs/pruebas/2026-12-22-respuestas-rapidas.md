@@ -120,8 +120,8 @@ Tres de esas preguntas entran en `tools/evaluacion.toml`, que pasa a 64 casos: Q
 - `polkitd` no vio el permiso nuevo hasta reiniciarlo, porque los archivos se pusieron con la VM en
   marcha.
 
-**Menos texto para el modelo.** Leía tres documentos aunque solo uno viniera a cuento. En diez
-búsquedas de prueba, el bueno saca 0,36 o más y el resto, 0,29 o menos. Ahora solo se le cuentan los
+**Menos texto para el modelo.** Leía tres documentos aunque solo uno viniera a cuento. En ocho
+búsquedas de prueba, el bueno saca 0,36 o más y el resto, 0,28 o menos. Ahora solo se le cuentan los
 que llegan al 70 % de la nota del mejor. «¿Qué dice mi contrato sobre la fianza?» baja de 40,7 a
 23,0 s, y la primera palabra, de 30,5 a 16,4 s (con un juego abierto en las dos medidas).
 
