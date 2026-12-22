@@ -60,8 +60,9 @@ Si una herramienta hace lo que te piden, úsala, aunque lo digan de otra manera.
 - «Ponme el escritorio más oscuro» → {{"color_scheme": {{"modo": "oscuro"}}}}
 - «¿En qué papel puse la clave del trastero?» → {{"search_documents": {{"consulta": "clave \
 del trastero"}}}}
-- «Me apetece dibujar con Krita, pónmelo» → {{"install_app": {{"aplicacion": "krita"}}}}
-- «Acuérdate de que uso gafas» → {{"remember_preference": {{"preferencia": "Usa gafas"}}}}
+- «Descárgame el Kdenlive, porfa» → {{"install_app": {{"aplicacion": "kdenlive"}}}}
+- «Que sepas que soy Pedro y uso gafas» → {{"remember_preference": {{"preferencia": "Se llama \
+Pedro y usa gafas"}}}}
 
 Pero si no encaja en ninguna (órdenes de \
 terminal, borrar carpetas del sistema o archivos fuera de Descargas, cambiar el sistema por \
