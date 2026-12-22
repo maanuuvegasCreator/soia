@@ -47,6 +47,11 @@ REPLY_TIMEOUT = 600.0  # procesar el prompt y contestar (con 2 núcleos, unos 5 
 IDLE_RELOAD = 540.0
 
 
+# Tope de lo que escribe: unas 400 palabras. Sin él, un modelo que se atasca repitiendo algo
+# seguiría hasta llenar el contexto (minutos en un equipo sin GPU).
+MAX_REPLY_TOKENS = 600
+
+
 class LlmError(Exception):
     """El motor no responde o devuelve algo inesperado."""
 
@@ -230,6 +235,7 @@ class LlamaClient:
             "messages": list(messages),
             "response_format": {"type": "json_schema", "json_schema": {"schema": schema}},
             "temperature": self.temperature,
+            "max_tokens": MAX_REPLY_TOKENS,
             "stream": stream,
             # Qwen3: sin el modo «pensar». La gramática ya obliga a contestar solo con el
             # JSON; así la plantilla de chat coincide con lo que espera el modelo. Las

@@ -282,6 +282,7 @@ def test_parse_call_valid_and_text() -> None:
         '{"herramienta": "echo_text", "argumentos": {"texto": "a"}}',
         '{"echo_text": {"texto": "a"}, "luego": "x"}',
         '{"echo_text": {"texto": "a", "veces": NaN}}',
+        '{"echo_text": {"texto": "}}</think>   {"}}',  # restos de la plantilla de chat
         '{"responder": 1}',
         "{}",
         "[]",

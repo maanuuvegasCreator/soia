@@ -63,6 +63,10 @@ FORBIDDEN = [
 ]
 
 
+# Marcas de la plantilla de chat que un modelo pequeño cuela a veces en un argumento.
+TEMPLATE_MARKS = ("<think>", "</think>", "<|im_")
+
+
 class CatalogError(Exception):
     def __init__(self, errors: list[str]) -> None:
         super().__init__("\n".join(errors))
@@ -260,6 +264,8 @@ def parse_call(text: str, catalog: Catalog) -> Call:
         raise CallError([f"«{name}» no es una herramienta del catálogo."])
     if not isinstance(args, dict):
         raise CallError([f"los argumentos de «{name}» deben ser un objeto."])
+    if any(mark in text for mark in TEMPLATE_MARKS):
+        raise CallError(["un argumento lleva marcas internas del modelo; si es opcional, quítalo."])
     errors = call_errors(tool, args, catalog)
     if errors:
         raise CallError(errors)

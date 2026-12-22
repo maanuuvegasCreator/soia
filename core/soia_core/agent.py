@@ -188,6 +188,12 @@ def partial_answer(raw: str) -> str | None:
     return str(text).rstrip("".join(map(chr, range(0xD800, 0xDC00))))
 
 
+def tidy_cut(text: str) -> str:
+    """Un texto cortado por el tope, sin la palabra a medias ni la cola que se repite."""
+    text = re.sub(r"(\S)\1{9,}$", r"\1", text)  # «¡¡¡¡¡¡¡¡¡¡…» → «¡»
+    return text.rsplit(None, 1)[0] + "…" if " " in text else text
+
+
 def _argument_kind(spec: ArgSpec) -> str:
     kind = "objeto" if spec.type is ArgType.TOOL_ARGUMENTS else spec.type.value
     if spec.only_if is not None:
@@ -248,7 +254,9 @@ class Agent:
     def prime(self) -> None:
         """Lee ya la conversación hasta aquí, en segundo plano, para la pregunta siguiente."""
         if isinstance(self.model, LlamaClient) and self._turns and self.model.warm():
-            messages = self._opening(self.memory.texts())
+            # Con una pregunta vacía detrás: la plantilla de Qwen3 escribe la última respuesta
+            # de otra forma si no le sigue nada, y lo leído no serviría para la pregunta real.
+            messages = [*self._opening(self.memory.texts()), {"role": "user", "content": ""}]
             threading.Thread(
                 target=self.model.prime, args=(messages,), name="leer", daemon=True
             ).start()
@@ -344,6 +352,10 @@ class Agent:
             try:
                 call = parse_call(raw, self.catalog)
             except CallError as exc:
+                if cut := partial_answer(raw):
+                    # Era texto y ha llegado al tope de longitud: vale lo escrito. Volver a
+                    # preguntar tardaría lo mismo y acabaría igual.
+                    return Reply(tidy_cut(cut), tuple(actions)), None
                 invalid += 1
                 if invalid > MAX_INVALID:
                     return Reply(

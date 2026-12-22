@@ -22,6 +22,7 @@ from soia_core.agent import (
     MAX_INVALID,
     Agent,
     partial_answer,
+    tidy_cut,
     tools_description,
 )
 from soia_core.catalog import Catalog, load_catalog
@@ -315,6 +316,16 @@ def test_the_data_is_shown_before_the_model_writes() -> None:
     assert [next(iter(x)) for x in seen[:3]] == ["consultando", "consultado", "parcial"]
     assert seen[1] == {"consultado": "El texto es «ab»."}
     assert model.calls[1][-1]["content"] == "Resultado de echo_text: El texto es «ab»."
+
+
+def test_a_text_cut_by_the_limit_is_shown_as_it_is() -> None:
+    a, model = agent('{"responder": "Había una vez un pingüino que', call("responder", texto="V"))
+    reply = a.handle("cuéntame un cuento")
+    assert reply.text == "Había una vez un pingüino…" and reply.error is None
+    assert len(model.calls) == 1  # no se le pregunta otra vez
+    a.handle("sigue", follow=True)
+    assert len(model.calls[-1]) == 2  # lo que quedó a medias no cuenta como conversación
+    assert tidy_cut("¿Qué le dice? " + "¡" * 500) == "¿Qué le dice?…"
 
 
 def test_progress_works_with_a_model_that_cannot_stream() -> None:
