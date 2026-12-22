@@ -162,11 +162,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publicar en GHCR
+      # Primero solo las etiquetas fechadas. `latest`, que es la que siguen los equipos, se mueve
+      # al final, cuando la imagen ya está firmada: si la ejecución se corta en medio, `latest`
+      # sigue en la última imagen firmada (una sin firmar la rechazarían). Ver docs/ramas.md.
+      - name: Publicar en GHCR (sin mover latest)
         id: push
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/produccion'
         run: |
-          for tag in latest "${SOIA_VERSION}" "${BUILD_DATE}-${SHORT_SHA}"; do
+          for tag in "${SOIA_VERSION}" "${BUILD_DATE}-${SHORT_SHA}"; do
             podman push --digestfile=/tmp/digestfile \
               "localhost/${IMAGE_NAME}:ci" "${SOIA_IMAGE_REPO}:${tag}"
           done
@@ -189,6 +192,20 @@ jobs:
           # nuevo de cosign v3. Ver docs/firma.md.
           cosign sign -y --new-bundle-format=false --use-signing-config=false \
             --key env://COSIGN_PRIVATE_KEY "${SOIA_IMAGE_REPO}@${DIGEST}"
+
+      - name: Mover latest a la imagen firmada
+        if: steps.push.outcome == 'success'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign verify --key cosign.pub "${SOIA_IMAGE_REPO}@${DIGEST}" > /dev/null
+          skopeo copy --preserve-digests \
+            "docker://${SOIA_IMAGE_REPO}@${DIGEST}" "docker://${SOIA_IMAGE_REPO}:latest"
+          actual="$(skopeo inspect --format '{{.Digest}}' "docker://${SOIA_IMAGE_REPO}:latest")"
+          if [ "${actual}" != "${DIGEST}" ]; then
+            echo "::error::latest apunta a ${actual} y no a la imagen firmada ${DIGEST}."
+            exit 1
+          fi
 
   # Disco de PRUEBAS para VirtualBox (usuario soia, sin contraseña, con la clave SSH de pruebas y sshd;
   # ver image/disk_config/vm.toml). Nunca se publica como imagen de usuario: solo artefacto
