@@ -18,6 +18,10 @@ peticion = "¿Por qué va tan lento el ordenador?"
 acepta = [{ herramienta = "system_load" }]
 
 [[caso]]
+peticion = "¿Cuánta memoria queda libre?"
+acepta = [{ herramienta = "system_load" }]
+
+[[caso]]
 peticion = "¿Qué programa está gastando más memoria ahora mismo?"
 acepta = [{ herramienta = "system_load" }]
 

@@ -25,7 +25,7 @@ from soia_core.agent import (
 )
 from soia_core.catalog import load_catalog
 from soia_core.daemon import answer, ask, read_ahead, serve, warm_up
-from soia_core.llm import LlamaClient, LlmError
+from soia_core.llm import ContextFullError, LlamaClient, LlmError
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
 REPO_TOOLS = Path(__file__).resolve().parents[2] / "tools"
@@ -319,7 +319,8 @@ def test_conversation_keeps_what_was_consulted() -> None:
     assert [m["content"] for m in last[1:]] == [
         "repite ab",
         read,
-        model.calls[1][-1]["content"],  # el resultado de la consulta
+        # Que consultó, pero no los datos: para el modelo ya son viejos.
+        "Resultado de echo_text: (ya contado; para saber cómo está ahora, vuelve a consultarlo)",
         said,
         "¿cuántas letras son?",
     ]
@@ -339,6 +340,20 @@ def test_long_conversations_keep_only_the_last_question() -> None:
     a.handle("uno")
     a.handle("dos", follow=True)
     assert [m["content"] for m in model.calls[-1][1:]] == ["dos"]
+
+
+def test_if_it_does_not_fit_the_conversation_is_dropped() -> None:
+    class Small(FakeModel):
+        def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str:
+            if len(messages) > 2 or len(messages[-1]["content"]) > 50:
+                raise ContextFullError("no cabe")
+            return super().chat(messages, schema)
+
+    a = Agent(load_catalog(GOOD), Small(*[call("responder", texto="Vale")] * 2))
+    assert a.handle("uno").error is None
+    assert a.handle("dos", follow=True).text == "Vale"
+    reply = a.handle("x" * 51)
+    assert reply.error == "no cabe" and "más corta" in reply.text
 
 
 def test_conversation_only_goes_on_when_asked() -> None:

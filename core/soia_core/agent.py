@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -29,7 +30,7 @@ from .catalog import (
 )
 from .executor import Executor
 from .history import MAX_ENTRIES, History
-from .llm import ChatModel, LlamaClient, LlmError, StreamingModel
+from .llm import ChatModel, ContextFullError, LlamaClient, LlmError, StreamingModel
 from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
@@ -42,6 +43,9 @@ MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
 # disco?» (decisión 58). Solo en memoria. Tiene que caber en el contexto del motor (4096) con
 # el prompt fijo y lo que consulte la pregunta siguiente.
 MAX_CONVERSATION = 2000
+
+RESULT = re.compile(r"^(Resultado de \w+: ).*", re.DOTALL)
+ALREADY_TOLD = "(ya contado; para saber cómo está ahora, vuelve a consultarlo)"
 
 Progress = Callable[[dict[str, object]], None]
 
@@ -154,7 +158,7 @@ class Reply:
         }
 
 
-def _short_json(value: object, limit: int = 4000) -> str:
+def _short_json(value: object, limit: int = 2000) -> str:
     return json.dumps(value, ensure_ascii=False)[:limit]
 
 
@@ -262,14 +266,30 @@ class Agent:
         asked, remembered = apply_memory(request, self.memory.texts())
         opening = self._opening(remembered)
         messages = [*opening, {"role": "user", "content": asked}]
-        reply, said = self._answer(messages, progress)
+        try:
+            reply, said = self._answer(messages, progress)
+        except ContextFullError as exc:
+            if self._turns:  # sin lo que se ha hablado antes, cabe
+                return self.handle(request, progress)
+            return Reply(
+                "Es demasiado texto para mí de una vez. Prueba con una pregunta más corta o "
+                "quita algo de «Lo que recuerdo».",
+                error=str(exc),
+            )
         if said is not None:
             self._remember_turn([*messages[len(opening) :], {"role": "assistant", "content": said}])
         return reply
 
     def _remember_turn(self, turn: list[dict[str, str]]) -> None:
-        """Guarda la pregunta con lo que consultó: si el modelo solo viera su respuesta, a la
-        siguiente se inventaría los datos en vez de volver a mirar."""
+        """Guarda la pregunta con lo que consultó, pero sin los datos: si el modelo solo viera
+        su respuesta, a la siguiente se los inventaría, y si los viera, daría por buenos los de
+        hace un rato. Así vuelve a mirar (y hay menos que leer)."""
+        turn = [
+            {**m, "content": RESULT.sub(rf"\1{ALREADY_TOLD}", m["content"], count=1)}
+            if m["role"] == "user" and i > 0
+            else m
+            for i, m in enumerate(turn)
+        ]
 
         def size(messages: list[dict[str, str]]) -> int:
             return sum(len(m["content"]) for m in messages)
@@ -314,6 +334,8 @@ class Agent:
         for _ in range(MAX_STEPS + 2 * MAX_INVALID + 1):
             try:
                 raw = self._ask(messages, progress)
+            except ContextFullError:
+                raise
             except LlmError as exc:
                 return Reply(
                     "No puedo hablar con la IA local ahora mismo.", tuple(actions), error=str(exc)

@@ -11,15 +11,20 @@ sistema le impide usar la red.
 - Tecla **Windows + I** (en Linux se llama tecla *Meta*), o
 - Menú de inicio → **Asistente SOIA**.
 
-Escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Mientras piensa verás «Pensando…»;
-si tarda demasiado, puedes pulsar **Cancelar**.
+Escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Verás qué está mirando («Medir el
+espacio libre de los discos…») y la respuesta según la escribe. Si no te hace falta más,
+pulsa **Cancelar** y para al momento.
+
+Puedes seguir la conversación: después de «¿cuánta memoria queda?», basta con «¿y el
+disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la ventana también.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-17-asistente-sin-red.png" alt="El asistente responde por qué va lento el equipo, tras consultar la herramienta system_load" width="560"></p>
 
-> **La primera respuesta tarda más.** Para no gastar memoria, el modelo solo se carga cuando
-> lo usas y se descarga solo tras 10 minutos sin preguntas. Después de cargarse responde
-> más rápido. En ordenadores sin tarjeta gráfica dedicada puede tardar de unos segundos a
-> un minuto y medio por respuesta.
+> **La primera respuesta puede tardar más.** Para no gastar memoria, el modelo se carga al
+> abrir el Asistente y se descarga solo tras 10 minutos sin preguntas. Después de una
+> actualización del sistema, además, tiene que releer sus instrucciones una vez: lo hace solo,
+> un par de minutos después de iniciar sesión. En ordenadores sin tarjeta gráfica dedicada,
+> todo esto se nota más.
 
 ## Qué le puedes pedir
 
@@ -38,7 +43,7 @@ si tarda demasiado, puedes pulsar **Cancelar**.
 | Que lo haga solo cada cierto tiempo | «Cada viernes a las 18:00, limpia Descargas» | Sí, si lo apruebas |
 
 Para responder sobre tu equipo, el asistente **consulta antes** (debajo de la respuesta
-verás «Ha consultado: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
+verás «Consultas: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
 sueltas ni toca archivos a su antojo.
 
 ## Aprobar o rechazar un cambio
@@ -80,8 +85,7 @@ modo oscuro. Lo verás en **Lo que recuerdo** como «"modo cueva" significa el m
 deja de usarlo en cuanto lo olvidas. Si le dices que ahora significa otra cosa, se queda con lo
 nuevo.
 
-**Nueva conversación** (o **Ctrl+N**) empieza de cero (lo que recuerda se mantiene).
-Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
+**Nueva conversación** no borra lo que recuerda de ti. Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
 
 ## Buscar en tus documentos
 

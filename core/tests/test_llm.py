@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from soia_core.llm import LlamaClient, LlmError
+from soia_core.llm import ContextFullError, LlamaClient, LlmError
 
 unix_only = pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or os.name == "nt", reason="AF_UNIX")
 SCHEMA: dict[str, object] = {"type": "object"}
@@ -77,6 +77,8 @@ if sys.platform != "win32":
                 self._reply(200, {})
             elif body.get("max_tokens") == 1:  # precalentar el prompt fijo
                 self._reply(server.warm_status, {"choices": [{"message": {"content": "."}}]})
+            elif body["messages"][-1]["content"] == "larguísimo":
+                self._reply(400, {"error": {"type": "exceed_context_size_error", "code": 400}})
             elif body.get("stream"):
                 self._stream(server)
             else:
@@ -333,3 +335,13 @@ def test_prepare_with_the_engine_down_does_not_raise(tmp_path: Path) -> None:
     if not hasattr(socket, "AF_UNIX") or os.name == "nt":
         pytest.skip("AF_UNIX")
     assert LlamaClient(tmp_path / "no.sock", timeout=1, ready_timeout=1).prepare() is False
+
+
+@unix_only
+def test_a_text_that_does_not_fit_has_its_own_error(fake_llama: _FakeLlama, tmp_path: Path) -> None:
+    c = client(fake_llama, tmp_path)
+    messages = [MESSAGES[0], {"role": "user", "content": "larguísimo"}]
+    with pytest.raises(ContextFullError):
+        c.chat(messages, SCHEMA)
+    with pytest.raises(ContextFullError):
+        c.chat_stream(messages, SCHEMA, lambda _raw: None)

@@ -51,6 +51,16 @@ class LlmError(Exception):
     """El motor no responde o devuelve algo inesperado."""
 
 
+class ContextFullError(LlmError):
+    """Lo que se le enseña al modelo no cabe en su contexto (`--ctx-size` del servicio)."""
+
+
+def _status_error(status: int, payload: bytes) -> LlmError:
+    if status == 400 and b"exceed_context_size" in payload:
+        return ContextFullError("el texto no cabe en el contexto del modelo.")
+    return LlmError(f"el motor de IA respondió {status}.")
+
+
 class ChatModel(Protocol):
     def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str: ...
 
@@ -247,7 +257,7 @@ class LlamaClient:
                 self._check_cancelled()  # pudo cancelar justo antes de conectar
                 response = connection.getresponse()
                 if response.status != 200:
-                    raise LlmError(f"el motor de IA respondió {response.status}.")
+                    raise _status_error(response.status, response.read())
                 for line in response:  # eventos SSE: «data: {…}» y, al final, «data: [DONE]»
                     data = line.strip().removeprefix(b"data:").strip()
                     if not line.startswith(b"data:"):
@@ -273,7 +283,7 @@ class LlamaClient:
                 "/v1/chat/completions", self._body(messages, schema, stream=False), self.timeout
             )
         if status != 200:
-            raise LlmError(f"el motor de IA respondió {status}.")
+            raise _status_error(status, payload)
         try:
             data = json.loads(payload)
             content = data["choices"][0]["message"]["content"]
