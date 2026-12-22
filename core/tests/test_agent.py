@@ -28,7 +28,7 @@ from soia_core.agent import (
 )
 from soia_core.catalog import Catalog, load_catalog
 from soia_core.daemon import answer, ask, read_ahead, serve, warm_up
-from soia_core.llm import ContextFullError, LlamaClient, LlmError
+from soia_core.llm import NO_MODEL, ContextFullError, LlamaClient, LlmError, NoModelError
 from soia_core.tool import Outcome
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
@@ -184,6 +184,15 @@ def test_model_down_gives_clear_error() -> None:
     a, _ = agent(fail=True)
     reply = a.handle("hola")
     assert reply.error == "motor apagado" and "IA local" in reply.text
+
+
+def test_missing_model_is_explained_and_is_not_an_error() -> None:
+    class JustInstalled(FakeModel):
+        def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str:
+            raise NoModelError(NO_MODEL)
+
+    reply = Agent(load_catalog(GOOD), JustInstalled()).handle("hola")
+    assert reply.text == NO_MODEL and reply.error is None  # la app no lo pinta como un fallo
 
 
 def test_protocol_rejects_bad_requests() -> None:

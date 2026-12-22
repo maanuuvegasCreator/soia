@@ -41,6 +41,7 @@ check() {
     check "policy.json: solo nuestra imagen, toolbx-images (firmada) y fedora-toolbox" 'jq -e --arg r "$(cat /usr/share/soia/image-repo)" "(.transports.docker | keys | sort) == ([\"\", \$r, \"quay.io/toolbx-images\", \"registry.fedoraproject.org/fedora-toolbox\"] | sort)" /etc/containers/policy.json'
     check "policy.json: la única regla sin firma es fedora-toolbox" '[ "$(jq -r ".transports.docker | to_entries[] | select(any(.value[]; .type == \"insecureAcceptAnything\")) | .key" /etc/containers/policy.json)" = registry.fedoraproject.org/fedora-toolbox ]'
     check "registries.d: adjuntos sigstore" 'grep -qF "$(cat /usr/share/soia/image-repo):" /etc/containers/registries.d/soia.yaml && grep -q "use-sigstore-attachments: true" /etc/containers/registries.d/soia.yaml'
+    check "systemd-remount-fs no toca la raíz composefs (fallaba en lo instalado con la ISO)" 'grep -qx "ConditionPathExists=!/run/ostree-booted" /usr/lib/systemd/system/systemd-remount-fs.service.d/10-soia.conf'
     check "bootc install: enforce-container-sigpolicy" 'grep -qx "enforce-container-sigpolicy = true" /usr/lib/bootc/install/20-soia.toml'
 
     echo "== Privacidad"
