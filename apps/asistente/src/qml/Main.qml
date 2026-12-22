@@ -216,6 +216,19 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // Búsqueda de documentos (decisión 56): activarla y elegir sus carpetas.
+    SearchControl {
+        id: search
+    }
+
+    Component {
+        id: searchPage
+
+        Busqueda {
+            busqueda: search
+        }
+    }
+
     Component {
         id: routinesPage
 
@@ -279,6 +292,13 @@ Kirigami.ApplicationWindow {
                 displayHint: Kirigami.DisplayHint.KeepVisible
                 tooltip: i18n("Hablarle al asistente y oír sus respuestas")
                 onTriggered: root.pageStack.push(voicePage)
+            },
+            Kirigami.Action {
+                text: i18n("Búsqueda")
+                icon.name: "search"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Buscar en tus documentos y elegir en qué carpetas")
+                onTriggered: root.pageStack.push(searchPage)
             },
             Kirigami.Action {
                 id: newConversationAction

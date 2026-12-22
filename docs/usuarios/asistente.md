@@ -89,15 +89,16 @@ El asistente puede buscar en tus documentos por lo que dicen, no solo por su nom
 
 - **Primero hay que activarla**, como la voz: su modelo (unos 490 MiB) no viene con el
   sistema y solo se descarga si lo pides, firmado y comprobado. Mientras no esté, el
-  asistente te dice cómo activarla. Por ahora se activa con `soia-ia busqueda activar` (pide
-  la contraseña de administrador); `soia-ia busqueda desactivar` la quita y borra el modelo.
-- **No mira nada hasta que tú se lo digas.** Después pídele en qué carpeta buscar: «busca
-  también en Documentos». Te pedirá permiso y leerá sus documentos poco a poco (de texto,
-  Markdown, LibreOffice, Word y PDF). Las carpetas ocultas y la carpeta personal entera no.
+  asistente te dice cómo activarla. Se activa en la página **Búsqueda** del Asistente, que
+  enseña antes cuánto ocupa; ahí mismo se desactiva y se borra el modelo. Desde la terminal:
+  `soia-ia busqueda activar` y `soia-ia busqueda desactivar`.
+- **No mira nada hasta que tú se lo digas.** Después elige en qué carpetas buscar: con «Añadir
+  carpeta…» en la misma página, o pidiéndoselo: «busca también en Documentos». Leerá sus
+  documentos poco a poco (de texto, Markdown, LibreOffice, Word y PDF). Las carpetas ocultas y la carpeta personal entera no.
 - Lo que lee se queda en tu equipo, en un índice privado de tu carpeta personal. Nada sale a
   internet.
-- «Deja de buscar en Documentos» quita la carpeta y borra lo que había leído de ella. Tus
-  documentos no se tocan. Para borrar el índice entero: `python3 -m soia_core busqueda borrar`.
+- «Quitar», al lado de cada carpeta (o «deja de buscar en Documentos»), la quita y borra lo que
+  había leído de ella. Tus documentos no se tocan. Para borrar el índice entero: `python3 -m soia_core busqueda borrar`.
 
 ## Rutinas: que lo haga solo
 

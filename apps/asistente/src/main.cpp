@@ -31,6 +31,7 @@ int main(int argc, char *argv[])
     about.addCredit(i18n("Kyutai"), i18n("Pocket TTS, la voz básica (licencia CC-BY-4.0)."));
     about.addCredit(i18n("Qwen"), i18n("Qwen3-TTS, la voz de los equipos con tarjeta gráfica (Apache-2.0)."));
     about.addCredit(i18n("Cohere Labs"), i18n("Cohere Transcribe 2, la escucha (Apache-2.0)."));
+    about.addCredit(i18n("Nomic AI"), i18n("Nomic Embed Text v2, la búsqueda de documentos (Apache-2.0)."));
     about.setDesktopFileName(QStringLiteral("org.soia.Asistente"));
     KAboutData::setApplicationData(about);
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("dialog-messages")));
