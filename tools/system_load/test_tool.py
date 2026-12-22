@@ -91,5 +91,5 @@ def test_brief_is_what_a_person_would_say() -> None:
     assert "lo usan firefox (50 %)" in text and "kwin" not in text  # del equipo entero, sin ruido
     assert "firefox (1,5 GB)" in text and "sh (" not in text
     # Lo que gasta la propia IA se cuenta aparte: si no, aconseja «cerrar llama-server».
-    assert "Tú (la IA) usas 3,0 GB" in text and "llama-server" not in text
+    assert "La IA del asistente usa 3,0 GB" in text and "llama-server" not in text
     assert "casi sin uso" in module.brief({"nucleos": 4, "mas_cpu": [], "mas_memoria": []})

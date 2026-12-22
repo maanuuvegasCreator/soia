@@ -68,6 +68,8 @@ Q_SIGNALS:
     void writing(const QString &text);
     // Lo que está consultando («Medir el espacio libre de los discos.»).
     void consulting(const QString &summary);
+    // Lo que ha averiguado, tal cual, antes de que la IA lo redacte.
+    void consulted(const QString &data);
     // La respuesta del agente tal cual (claves: respuesta, acciones, pendiente, error).
     void replied(const QVariantMap &reply);
     // No se pudo hablar con el agente (mensaje para el usuario, ya en español).

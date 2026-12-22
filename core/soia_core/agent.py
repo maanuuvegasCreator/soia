@@ -255,8 +255,9 @@ class Agent:
 
     def handle(self, request: str, progress: Progress | None = None, follow: bool = False) -> Reply:
         """Contesta a una petición. `progress` recibe lo que va pasando, para enseñarlo:
-        `{"parcial": texto}` (lo escrito hasta ahora) y `{"consultando": qué}`. Con `follow`
-        sigue la conversación anterior («¿y el disco?»); si no, empieza otra."""
+        `{"consultando": qué}`, `{"consultado": datos}` y `{"parcial": texto}` (lo escrito
+        hasta ahora). Con `follow` sigue la conversación anterior («¿y el disco?»); si no,
+        empieza otra."""
         if isinstance(self.model, LlamaClient):
             self.model.start()
         if not follow:
@@ -416,6 +417,9 @@ class Agent:
                 result = outcome.result
                 # Al modelo, lo justo: en CPU releer datos en bruto tarda más que contestar.
                 told = outcome.brief or _short_json(result)
+                if progress is not None and outcome.brief:
+                    # La persona ve ya los datos, sin esperar a que el modelo los redacte.
+                    progress({"consultado": outcome.brief})
             actions.append(Action(call.tool.name, call.arguments, result, summary))
             messages += [
                 {"role": "assistant", "content": raw},

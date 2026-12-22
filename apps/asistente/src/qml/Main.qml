@@ -37,7 +37,8 @@ Kirigami.ApplicationWindow {
 
     // La respuesta se ve según se escribe (decisión 58): su lugar en la conversación, o -1.
     property int enCurso: -1
-    // Qué está haciendo mientras no hay texto («Medir el espacio libre de los discos…»).
+    // Qué está haciendo mientras no hay texto («Medir el espacio libre de los discos…») y,
+    // en cuanto lo sabe, los datos: no hay que esperar a que la IA los redacte.
     property string estado: ""
     // Hay una respuesta en pantalla: la pregunta siguiente puede referirse a ella.
     property bool siguiendo: false
@@ -185,6 +186,7 @@ Kirigami.ApplicationWindow {
 
         onWriting: text => root.showWriting(text)
         onConsulting: summary => root.estado = summary.replace(/\.$/, "") + "…"
+        onConsulted: data => root.estado = data
         onReplied: reply => root.addReply(reply)
         onFailed: message => root.add("error", message)
         onBusyChanged: {
@@ -394,6 +396,7 @@ Kirigami.ApplicationWindow {
 
                 QQC2.BusyIndicator {
                     running: parent.visible
+                    Layout.alignment: Qt.AlignTop
                     Layout.leftMargin: Kirigami.Units.largeSpacing
                     implicitWidth: Kirigami.Units.iconSizes.medium
                     implicitHeight: Kirigami.Units.iconSizes.medium
@@ -401,8 +404,11 @@ Kirigami.ApplicationWindow {
 
                 QQC2.Label {
                     Layout.fillWidth: true
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
                     text: root.estado || (root.preguntando ? i18n("Pensando…") : i18n("Un momento…"))
                     textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 8
                     elide: Text.ElideRight
                     opacity: 0.75
                     Accessible.role: Accessible.AlertMessage

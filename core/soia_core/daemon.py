@@ -10,6 +10,7 @@ empieza otra. Con `"en_directo": true`, antes de esa línea llegan otras con lo 
 (decisión 58); la última, con `respuesta`, es la que cuenta y sustituye a lo escrito:
 
     ← {"consultando": "Medir el uso del procesador y de la memoria."}
+    ← {"consultado": "Memoria: quedan libres 3,7 GB de 7,7 GB. …"}      (los datos, ya)
     ← {"parcial": "Tienes 3,7 GB libres de"}      (todo lo escrito hasta ahora)
 
 Si la interfaz cierra la conexión antes de tiempo, la pregunta se cancela y el motor para.

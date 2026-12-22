@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
 
@@ -23,9 +24,10 @@ from soia_core.agent import (
     partial_answer,
     tools_description,
 )
-from soia_core.catalog import load_catalog
+from soia_core.catalog import Catalog, load_catalog
 from soia_core.daemon import answer, ask, read_ahead, serve, warm_up
 from soia_core.llm import ContextFullError, LlamaClient, LlmError
+from soia_core.tool import Outcome
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
 REPO_TOOLS = Path(__file__).resolve().parents[2] / "tools"
@@ -300,6 +302,19 @@ def test_progress_shows_what_it_reads_and_what_it_writes() -> None:
     assert all(b.startswith(a_) and a_ != b for a_, b in pairwise(written))
     assert reply.actions[0].summary == seen[0]["consultando"]
     assert reply.to_dict()["acciones"][0]["resumen"] == seen[0]["consultando"]  # type: ignore[index]
+
+
+def test_the_data_is_shown_before_the_model_writes() -> None:
+    tool = load_catalog(GOOD).get("echo_text")
+    assert tool is not None
+    outcome = Outcome(result={"texto": "ab"}, brief="El texto es «ab».")
+    model = StreamingFake(call("echo_text", texto="ab"), call("responder", texto="Vale"))
+    a = Agent(Catalog((replace(tool, apply=lambda *_: outcome),)), model)
+    seen: list[dict[str, object]] = []
+    a.handle("repite", seen.append)
+    assert [next(iter(x)) for x in seen[:3]] == ["consultando", "consultado", "parcial"]
+    assert seen[1] == {"consultado": "El texto es «ab»."}
+    assert model.calls[1][-1]["content"] == "Resultado de echo_text: El texto es «ab»."
 
 
 def test_progress_works_with_a_model_that_cannot_stream() -> None:

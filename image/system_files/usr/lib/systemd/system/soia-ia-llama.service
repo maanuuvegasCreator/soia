@@ -27,10 +27,11 @@ ExecStart=/usr/libexec/soia/llama-server \
     --slot-save-path /var/cache/soia-ia-motor
 # Caché del prompt fijo (instrucciones y herramientas, nunca datos de la persona) ya procesado,
 # para no repetirlo en cada carga (decisión 50). La pide el agente (core/soia_core/llm.py).
-# Las de hace más de 30 días se borran: son de un modelo o un prompt anteriores (o se rehacen).
+# Ocupan unos 400 MB: solo se conservan las dos últimas (la de ahora y la anterior, para poder
+# volver atrás o cambiar de modelo sin repetir el trabajo).
 CacheDirectory=soia-ia-motor
 CacheDirectoryMode=0700
-ExecStartPre=-/usr/bin/find /var/cache/soia-ia-motor -maxdepth 1 -name prompt-*.bin -mtime +30 -delete
+ExecStartPre=-/usr/bin/bash -c 'ls -1t /var/cache/soia-ia-motor/prompt-*.bin 2>/dev/null | tail -n +3 | xargs -r rm -f --'
 # «Arrancado» = modelo cargado y respondiendo: así el proxy no pasa peticiones antes de tiempo.
 # En un equipo lento (disco mecánico, 2 núcleos) cargar el modelo pasa de 2 minutos: hasta
 # 15, igual que la espera del agente (READY_TIMEOUT de llm.py).

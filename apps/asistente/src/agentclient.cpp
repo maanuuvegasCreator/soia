@@ -233,6 +233,8 @@ void AgentClient::onReadyRead()
             Q_EMIT writing(message.value(QLatin1String("parcial")).toString());
         } else if (message.contains(QLatin1String("consultando"))) {
             Q_EMIT consulting(message.value(QLatin1String("consultando")).toString());
+        } else if (message.contains(QLatin1String("consultado"))) {
+            Q_EMIT consulted(message.value(QLatin1String("consultado")).toString());
         } else {
             finish();
             Q_EMIT replied(message.toVariantMap());

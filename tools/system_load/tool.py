@@ -134,14 +134,14 @@ def brief(data: Mapping[str, object]) -> str:
     using = ", ".join(f"{name} ({share:.0f} %)" for name, share in busy)
     lines.append(f"Procesador: {'lo usan ' + using if using else 'casi sin uso'}.")
     memory = [(str(p["programa"]), number(p.get("memoria_mib"))) for p in programs("mas_memoria")]
-    using = ", ".join(f"{n} ({size_text(m)})" for n, m in memory if m >= 50 and n not in OWN)
+    using = ", ".join(f"{n} ({size_text(m)})" for n, m in memory if m >= 100 and n not in OWN)
     if using:
         lines.append(f"Los programas que más memoria usan: {using}.")
     own = sum(m for n, m in memory if n in OWN)
     if own >= 50:
         lines.append(
-            f"Tú (la IA) usas {size_text(own)} mientras respondes; se liberan solos al rato sin "
-            "uso. No digas que hay que cerrarla."
+            f"La IA del asistente usa {size_text(own)} mientras responde; los libera sola, no hay "
+            "que cerrarla."
         )
     return " ".join(lines)
 
