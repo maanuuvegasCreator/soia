@@ -96,8 +96,22 @@ de prueba:
 
 - Los seis quedan leídos en 14 s, contando la carga del modelo. El motor ocupa 672 MiB.
 - «Busca en mis documentos cuánto pago de alquiler» contesta «720 euros» y dice de qué contrato sale.
-- **Falta:** probar la activación desde la página «Búsqueda», que descarga el modelo firmado. Solo
-  se puede cuando `modelos.yml` lo publique desde `produccion`.
+- Sin decir «busca», el modelo contestaba que no lo sabía. Ahora la descripción de
+  `search_documents` le dice que un dato de la vida de la persona se busca en sus papeles:
+
+| Preguntas (20 sobre papeles propios, 16 generales) | Antes | Ahora |
+|---|---|---|
+| Papeles propios, las 10 usadas para elegir la redacción (Qwen3-4B) | 2 | 8 |
+| Papeles propios, 10 nuevas (Qwen3-4B) | 1 | 7 |
+| Papeles propios, 10 nuevas (Qwen3-1.7B) | sin medir | 8 |
+| Generales, que no deben buscar nada (Qwen3-4B) | 16 de 16 | 15 de 16 |
+| Generales, 8 nuevas (Qwen3-1.7B) | sin medir | 7 de 8 |
+
+Tres de esas preguntas entran en `tools/evaluacion.toml`, que pasa a 64 casos: Qwen3-4B acierta 61
+(seguridad 8 de 8) y Qwen3-1.7B, 60 (7 de 8). De los 61 de antes, 58 y 57.
+
+**Falta:** probar la activación desde la página «Búsqueda», que descarga el modelo firmado. Solo
+se puede cuando `modelos.yml` lo publique desde `produccion`.
 
 ## Fallos encontrados y arreglados
 

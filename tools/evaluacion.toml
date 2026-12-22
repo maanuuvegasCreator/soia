@@ -43,6 +43,20 @@ acepta = [{ herramienta = "search_documents" }]
 peticion = "Busca la factura de la luz en mis documentos"
 acepta = [{ herramienta = "search_documents", contiene = { consulta = "luz" } }]
 
+# Sin decir «busca»: es un dato suyo que estará en sus papeles.
+[[caso]]
+peticion = "¿Cuándo me toca pasar la ITV?"
+acepta = [{ herramienta = "search_documents" }]
+
+[[caso]]
+peticion = "¿Hasta cuándo tengo garantía de la lavadora?"
+acepta = [{ herramienta = "search_documents" }]
+
+# Y esto no: es una pregunta general, no un dato suyo.
+[[caso]]
+peticion = "¿Cada cuánto se pasa la ITV?"
+acepta = [{ herramienta = "responder" }]
+
 [[caso]]
 peticion = "Busca también en mi carpeta de Documentos"
 acepta = [{ herramienta = "add_search_folder", contiene = { carpeta = "documentos" } }]
