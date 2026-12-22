@@ -20,6 +20,9 @@
 #                             /var/lib/soia/busqueda-activada y ayudante
 #                             /usr/libexec/soia/soia-busqueda. Desactivar no borra el índice de
 #                             nadie (es de cada persona: «python3 -m soia_core busqueda borrar»).
+#   soia-ia busqueda anadir|quitar CARPETA
+#                             las carpetas en las que busca. Son de cada persona: lo ejecuta
+#                             ella misma, sin permiso de administrador.
 #
 # Apagar deja la marca /etc/soia/ia-desactivada, que todas las unidades de la IA comprueban
 # (ConditionPathExists=!), y para lo que esté en marcha. El sistema sigue siendo un Fedora
@@ -69,14 +72,19 @@ descarga_estado() {
         '{activada: $a, ia_apagada: $off, red_medida: $m, descargando: $d}'
 }
 
-# Qué modelo de búsqueda cabe, cuánto ocupa y si ya está instalado (lo lee la app).
+# Qué modelo de búsqueda cabe, cuánto ocupa y si ya está instalado, y las carpetas de quien
+# lo pregunta con lo que queda por leer (lo lee la app).
 busqueda_estado() {
-    local sel instalada=false
+    local sel indice instalada=false
     sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core busqueda modelo)"
     if [[ -f /var/lib/soia/busqueda/actual/modelo.gguf ]]; then
         instalada=true
     fi
-    jq -c --argjson s "${sel}" --argjson i "${instalada}" '. + {busqueda: ($s + {instalada: $i})}' \
+    # Si el índice no se puede leer, null: la app lo dice y el resto sigue.
+    indice="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core busqueda estado 2>/dev/null \
+        | jq -c '{carpetas, documentos: (.documentos | length), pendientes}')" || indice=null
+    jq -c --argjson s "${sel}" --argjson i "${instalada}" --argjson x "${indice:-null}" \
+        '. + {busqueda: ($s + {instalada: $i}), indice: $x}' \
         <<<"$(descarga_estado "${BUSQUEDA_MARCA}")"
 }
 
@@ -130,8 +138,15 @@ busqueda)
         fi
         exec /usr/libexec/soia/soia-busqueda "$2"
         ;;
+    anadir | quitar)
+        if [[ "${EUID}" -eq 0 || -z "${3:-}" ]]; then
+            echo "Uso: soia-ia busqueda $2 CARPETA (con tu usuario, no como administrador)." >&2
+            exit 2
+        fi
+        exec env PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core busqueda "$2" -- "$3"
+        ;;
     *)
-        echo "Uso: soia-ia busqueda [estado|activar|desactivar]" >&2
+        echo "Uso: soia-ia busqueda [estado|activar|desactivar|anadir CARPETA|quitar CARPETA]" >&2
         exit 2
         ;;
     esac

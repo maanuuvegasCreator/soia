@@ -16,6 +16,7 @@
     python -m soia_core historial [--borrar]             # historial de acciones del asistente
     python -m soia_core instalador                       # soia-instalador.service (Flatpak)
     python -m soia_core busqueda estado|borrar           # índice de la búsqueda de documentos
+    python -m soia_core busqueda anadir|quitar CARPETA   # carpetas en las que busca
     python -m soia_core busqueda modelo [--catalogo F]   # qué modelo de búsqueda cabe (JSON)
 
 Se ejecuta desde la carpeta core/ (o con PYTHONPATH=core).
@@ -116,7 +117,8 @@ def main(argv: list[str] | None = None) -> int:
     busqueda = sub.add_parser(
         "busqueda", help="búsqueda de documentos: ver o borrar el índice, o qué modelo cabe"
     )
-    busqueda.add_argument("accion", choices=["estado", "borrar", "modelo"])
+    busqueda.add_argument("accion", choices=["estado", "borrar", "modelo", "anadir", "quitar"])
+    busqueda.add_argument("carpeta", nargs="?", default=None, help="para anadir o quitar")
     busqueda.add_argument("--catalogo", type=Path, default=None, help="busqueda.toml")
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -177,7 +179,8 @@ def main(argv: list[str] | None = None) -> int:
         from .search import SearchError, command
 
         try:
-            print(json.dumps(command(args.accion), ensure_ascii=False, indent=2))
+            done = command(args.accion, folder=args.carpeta)
+            print(json.dumps(done, ensure_ascii=False, indent=2))
         except SearchError as exc:
             print(f"No se puede: {exc}", file=sys.stderr)
             return 1

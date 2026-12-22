@@ -38,6 +38,7 @@ from typing import Protocol
 from xml.etree import ElementTree
 
 from .llm import LlmError
+from .search_model import installed
 
 QUERY_PREFIX = "search_query: "
 DOCUMENT_PREFIX = "search_document: "
@@ -97,6 +98,12 @@ def resolve_folder(requested: str, base: Path | None = None) -> Path:
     """
     base = (base or home()).resolve()
     text = requested.strip()
+    if text.startswith("/"):
+        # Una ruta completa de la carpeta personal («/home/ana/Documentos»): la del botón
+        # «Añadir carpeta…» o la que escribe el modelo.
+        absolute = Path(text).resolve()
+        if absolute.is_relative_to(base):
+            text = "" if absolute == base else absolute.relative_to(base).as_posix()
     if text.startswith("~"):
         text = text[1:]
     text = text.strip().strip("/")
@@ -120,6 +127,9 @@ def resolve_folder(requested: str, base: Path | None = None) -> Path:
     target = candidate.resolve()
     if target == base or base not in target.parents:
         raise SearchError("solo se pueden añadir carpetas dentro de la carpeta personal.")
+    if any(p.startswith(".") for p in target.relative_to(base).parts):
+        # También si se llega por un enlace («Apuntes» → «.ssh»).
+        raise SearchError("las carpetas ocultas (las que empiezan por «.») no se indexan.")
     if not target.is_dir():
         raise SearchError(f"la carpeta «{requested}» no existe.")
     return target
@@ -400,6 +410,11 @@ class Index:
                 batch = pieces[start : start + BATCH]
                 vectors.extend(embedder.embed([DOCUMENT_PREFIX + p for p in batch]))
             with self._db() as db:
+                # Mientras se leía, la persona puede haber quitado la carpeta: entonces no se
+                # guarda nada de ella (BEGIN IMMEDIATE: nadie la quita entre mirar y escribir).
+                db.execute("BEGIN IMMEDIATE")
+                if not db.execute("SELECT 1 FROM folders WHERE path = ?", (folder,)).fetchone():
+                    continue
                 db.execute("DELETE FROM chunks WHERE path = ?", (path,))
                 db.executemany(
                     "INSERT INTO chunks (path, ord, text, vector) VALUES (?, ?, ?, ?)",
@@ -440,7 +455,9 @@ class Indexer:
     """Lee en segundo plano lo nuevo o cambiado de las carpetas de la búsqueda.
 
     Lo arranca el daemon del agente. Sin carpetas no hace nada (ni carga el motor). Cada vez
-    trabaja como mucho `budget` segundos y sigue en la próxima.
+    trabaja como mucho `budget` segundos y sigue en la próxima. Busca cambios cada `interval`
+    segundos, pero cada `poll` mira si hay algo que no debe esperar tanto: una carpeta recién
+    añadida, el modelo recién descargado o documentos que no dio tiempo a leer.
     """
 
     def __init__(
@@ -449,12 +466,23 @@ class Indexer:
         make_embedder: Callable[[], Embedder],
         interval: float = 600,
         budget: float = 300,
+        poll: float = 10,
+        ready: Callable[[], bool] = installed,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.index = index
         self.make_embedder = make_embedder
         self.interval = interval
         self.budget = budget
+        self.poll = poll
+        self.ready = ready
+        self.clock = clock
         self._stop = threading.Event()
+        self._next = clock() + interval
+        # Carpetas y si había modelo la última vez. None al arrancar: con la sesión recién
+        # abierta no se carga nada, se espera al primer `interval`.
+        self._seen: tuple[list[str], bool] | None = None
+        self._pending = False
 
     def run_once(self) -> int | None:
         """Cuántos documentos quedan por leer, o None si no se ha podido."""
@@ -465,9 +493,26 @@ class Indexer:
         except (SearchError, LlmError):
             return None  # sin motor o sin índice: se intenta la próxima vez
 
+    def tick(self) -> bool:
+        """Lee si toca (ver la clase). Devuelve si ha leído."""
+        try:
+            now = (self.index.folders(), self.ready())
+        except SearchError:
+            return False
+        # Sin carpetas o sin modelo no hay nada que leer.
+        if self._seen is None or not now[0] or not now[1]:
+            self._seen = now
+            return False
+        if now == self._seen and not self._pending and self.clock() < self._next:
+            return False
+        self._seen = now
+        self._pending = bool(self.run_once())
+        self._next = self.clock() + self.interval
+        return True
+
     def loop(self) -> None:
-        while not self._stop.wait(self.interval):
-            self.run_once()
+        while not self._stop.wait(self.poll):
+            self.tick()
 
     def start(self) -> None:
         threading.Thread(target=self.loop, name="busqueda", daemon=True).start()
@@ -476,9 +521,26 @@ class Indexer:
         self._stop.set()
 
 
-def command(action: str, directory: Path | None = None) -> dict[str, object]:
-    """`python3 -m soia_core busqueda estado|borrar`: ver o borrar el índice."""
+def command(
+    action: str, directory: Path | None = None, folder: str | None = None
+) -> dict[str, object]:
+    """`python3 -m soia_core busqueda estado|borrar|anadir|quitar`: el índice de la persona.
+
+    `anadir` y `quitar` son los botones de la página «Búsqueda» del Asistente: los pulsa la
+    persona, así que no pasan por el modelo ni por el historial (como borrar una rutina).
+    """
     index = Index(directory)
+    if action in ("anadir", "quitar"):
+        if not folder:
+            raise SearchError("di qué carpeta.")
+        if action == "anadir":
+            target = resolve_folder(folder)
+            return {"carpeta": shown(str(target)), "ya_estaba": not index.add_folder(target)}
+        wanted = [f for f in index.folders() if folder in (f, shown(f))]
+        if not wanted:
+            raise SearchError(f"«{folder}» no está en la búsqueda.")
+        index.remove_folder(wanted[0])
+        return {"quitada": shown(wanted[0])}
     if action == "borrar":
         index.clear()
         return {"borrado": True}
