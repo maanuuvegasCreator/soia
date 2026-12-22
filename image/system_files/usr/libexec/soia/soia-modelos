@@ -16,35 +16,71 @@
 # elige su selector (soia_core voz / escucha), se descarga <repo>:voz-<nivel> o
 # escucha-<nivel> con la firma verificada, se comprueba el SHA256 de sus dos archivos
 # (modelo.gguf y mmproj.gguf) y se activa con un cambio atómico del enlace «actual».
+#
+# Búsqueda de documentos (decisión 56), igual: SOLO si la persona la ha activado («soia-ia
+# busqueda activar» deja /var/lib/soia/busqueda-activada). Un solo archivo (modelo.gguf) de
+# <repo>:busqueda-<nivel>, elegido por «soia_core busqueda modelo» (busqueda.toml).
 set -euo pipefail
 
 REPO="$(cat /usr/share/soia/image-repo)"
 DIR=/var/lib/soia/modelos
 WORK=/var/lib/soia/descargas
+CACHE=/var/cache/soia-ia-motor
 VOZ_MARCA=/var/lib/soia/voz-activada
+BUSQUEDA_MARCA=/var/lib/soia/busqueda-activada
 
-instalar_par() { # instalar_par voz|escucha
-    local clase="$1" dir="/var/lib/soia/$1" sel nivel msha psha sha blob
-    sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core "${clase}")"
+# al_dia CARPETA LISTA: ¿los archivos de la carpeta son los de la lista del catálogo («sha256
+# archivo» por línea)? Lo instalado se apunta en CARPETA/SHA256SUMS para no leer gigas en cada
+# comprobación. Si no hay apunte (instalado antes de existir) o no coincide (el catálogo ha
+# cambiado con el mismo nombre), se calcula: si de verdad son otros, hay que descargarlos.
+al_dia() {
+    local carpeta="$1" lista="$2"
+    if [[ "$(cat "${carpeta}/SHA256SUMS" 2>/dev/null || true)" == "${lista}" ]]; then
+        return 0
+    fi
+    (cd "${carpeta}" && sha256sum -c --status - <<<"${lista}") 2>/dev/null || return 1
+    printf '%s\n' "${lista}" > "${carpeta}/SHA256SUMS"
+}
+
+# instalar voz|escucha|busqueda ORDEN...: instala el nivel que elige su selector
+# (python3 -m soia_core ORDEN...) con todos los archivos que da (.archivos: nombre → sha256).
+instalar() {
+    local clase="$1" dir="/var/lib/soia/$1" sel nivel nombre sha blob i lista="" falta=false
+    local -a nombres=() shas=()
+    shift
+    sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core "$@")"
     nivel="$(jq -r '.nivel // empty' <<<"${sel}")"
     if [[ -z "${nivel}" ]]; then
         echo "No se instala ${clase}: $(jq -r '.motivo' <<<"${sel}")"
         return 0
     fi
-    msha="$(jq -r '.archivos.modelo.sha256' <<<"${sel}")"
-    psha="$(jq -r '.archivos.mmproj.sha256' <<<"${sel}")"
-    if [[ ! "${nivel}" =~ ^[a-z0-9_-]+$ || ! "${msha}" =~ ^[0-9a-f]{64}$ || ! "${psha}" =~ ^[0-9a-f]{64}$ ]]; then
-        echo "ERROR: el catálogo de ${clase} da un nivel o un SHA256 no válido." >&2
+    mapfile -t nombres < <(jq -r '.archivos | keys[]' <<<"${sel}")
+    if [[ ! "${nivel}" =~ ^[a-z0-9_-]+$ || "${#nombres[@]}" -eq 0 ]]; then
+        echo "ERROR: el catálogo de ${clase} da un nivel no válido o ningún archivo." >&2
         return 1
     fi
+    for nombre in "${nombres[@]}"; do
+        sha="$(jq -r --arg n "${nombre}" '.archivos[$n].sha256' <<<"${sel}")"
+        if [[ ! "${nombre}" =~ ^[a-z]+$ || ! "${sha}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "ERROR: el catálogo de ${clase} da un archivo o un SHA256 no válido." >&2
+            return 1
+        fi
+        shas+=("${sha}")
+        lista+="${lista:+$'\n'}${sha}  ${nombre}.gguf"
+        [[ -f "${dir}/${nivel}/${nombre}.gguf" ]] || falta=true
+    done
+    if [[ "${falta}" == false ]] && ! al_dia "${dir}/${nivel}" "${lista}"; then
+        echo "El modelo de ${clase} instalado no es el del catálogo: se cambia por el nuevo."
+        falta=true
+    fi
     install -d -m 0755 "${dir}"
-    if [[ ! -f "${dir}/${nivel}/modelo.gguf" || ! -f "${dir}/${nivel}/mmproj.gguf" ]]; then
+    if [[ "${falta}" == true ]]; then
         echo "Descargando ${REPO}:${clase}-${nivel} (se verifica nuestra firma)…"
         rm -rf "${WORK}"
         install -d -m 0700 "${WORK}"
         skopeo copy --retry-times 3 --remove-signatures \
             "docker://${REPO}:${clase}-${nivel}" "oci:${WORK}/oci:${nivel}"
-        for sha in "${msha}" "${psha}"; do
+        for sha in "${shas[@]}"; do
             blob="${WORK}/oci/blobs/sha256/${sha}"
             if [[ ! -f "${blob}" ]]; then
                 echo "ERROR: el artefacto firmado no contiene el archivo esperado (sha256 ${sha})." >&2
@@ -55,11 +91,16 @@ instalar_par() { # instalar_par voz|escucha
         done
         rm -rf "${dir}/.${nivel}.tmp"
         install -d -m 0755 "${dir}/.${nivel}.tmp"
-        install -m 0644 "${WORK}/oci/blobs/sha256/${msha}" "${dir}/.${nivel}.tmp/modelo.gguf"
-        install -m 0644 "${WORK}/oci/blobs/sha256/${psha}" "${dir}/.${nivel}.tmp/mmproj.gguf"
+        for i in "${!nombres[@]}"; do
+            install -m 0644 "${WORK}/oci/blobs/sha256/${shas[i]}" \
+                "${dir}/.${nivel}.tmp/${nombres[i]}.gguf"
+        done
+        printf '%s\n' "${lista}" > "${dir}/.${nivel}.tmp/SHA256SUMS"
         rm -rf "${dir:?}/${nivel}"
         mv -T "${dir}/.${nivel}.tmp" "${dir}/${nivel}"
         rm -rf "${WORK}"
+        # Si estaba cargado el anterior, se para: la próxima petición carga el nuevo.
+        systemctl stop "soia-ia-${clase}-proxy.service" "soia-ia-${clase}.service" || true
     fi
     if [[ "$(readlink "${dir}/actual" 2>/dev/null || true)" != "${nivel}" ]]; then
         ln -sfn "${nivel}" "${dir}/.actual.tmp"
@@ -81,8 +122,16 @@ voz_y_escucha() {
         echo "Voz y escucha sin activar: no se descargan (se activan desde el Asistente)."
         return 0
     fi
-    instalar_par voz
-    instalar_par escucha
+    instalar voz voz
+    instalar escucha escucha
+}
+
+busqueda() {
+    if [[ ! -e "${BUSQUEDA_MARCA}" ]]; then
+        echo "Búsqueda de documentos sin activar: no se descarga (se activa desde el Asistente)."
+        return 0
+    fi
+    instalar busqueda busqueda modelo
 }
 
 seleccion="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core modelo)"
@@ -90,6 +139,7 @@ nivel="$(jq -r '.nivel // empty' <<<"${seleccion}")"
 if [[ -z "${nivel}" ]]; then
     echo "No se activa la IA: $(jq -r '.motivo' <<<"${seleccion}")"
     voz_y_escucha
+    busqueda
     exit 0
 fi
 archivo="$(jq -r '.archivo' <<<"${seleccion}")"
@@ -101,7 +151,8 @@ fi
 echo "Nivel elegido: ${nivel} (${archivo}). $(jq -r '.motivo' <<<"${seleccion}")"
 
 install -d -m 0755 "${DIR}"
-if [[ ! -f "${DIR}/${archivo}" ]]; then
+cambiado=false
+if [[ ! -f "${DIR}/${archivo}" ]] || ! al_dia "${DIR}" "${sha}  ${archivo}"; then
     echo "Descargando ${REPO}:modelo-${nivel} (se verifica nuestra firma)…"
     rm -rf "${WORK}"
     install -d -m 0700 "${WORK}"
@@ -117,10 +168,11 @@ if [[ ! -f "${DIR}/${archivo}" ]]; then
     echo "${sha}  ${blob}" | sha256sum -c --quiet -
     install -m 0644 "${blob}" "${DIR}/.${archivo}.tmp"
     mv -f "${DIR}/.${archivo}.tmp" "${DIR}/${archivo}"
+    printf '%s  %s\n' "${sha}" "${archivo}" > "${DIR}/SHA256SUMS"
     rm -rf "${WORK}"
+    cambiado=true
 fi
 
-cambiado=false
 if [[ "$(readlink "${DIR}/actual.gguf" 2>/dev/null || true)" != "${archivo}" ]]; then
     ln -sfn "${archivo}" "${DIR}/.actual.gguf.tmp"
     mv -fT "${DIR}/.actual.gguf.tmp" "${DIR}/actual.gguf"
@@ -133,8 +185,12 @@ find "${DIR}" -maxdepth 1 -type f -name '*.gguf' ! -name "${archivo}" -print -de
 # hay modelo, así que se abre ahora, salvo que el usuario haya apagado la IA.
 if [[ "${cambiado}" == true ]]; then
     systemctl stop soia-ia-proxy.service soia-ia-llama.service
+    # La caché del prompt fijo (decisión 50) es de un modelo concreto y se reconoce por su
+    # nombre: si el nuevo se llama igual, la vieja no vale. Se rehace sola.
+    find "${CACHE}/" -maxdepth 1 -name 'prompt-*.bin' -delete 2>/dev/null || true
 fi
 if systemctl is-active --quiet soia-ia.target; then
     systemctl start soia-ia-llama.socket
 fi
 voz_y_escucha
+busqueda

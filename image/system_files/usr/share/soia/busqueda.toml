@@ -1,0 +1,25 @@
+# Modelo de la búsqueda de documentos de S.O.I.A. (f6-busqueda-semantica, decisión 56).
+#
+# Convierte texto en vectores para buscar por lo que dicen los documentos. Va en CPU con
+# llama-server (soia-ia-busqueda.service, sin red y sin ver las carpetas de nadie).
+#
+# Bajo demanda (como la voz, decisión 51): la imagen no lo trae y solo se descarga si la
+# persona activa la búsqueda («soia-ia busqueda activar» deja /var/lib/soia/busqueda-activada).
+# El selector (python3 -m soia_core busqueda modelo) lo elige si `memoria_mib` es como mucho la
+# cuarta parte de la RAM y hay sitio en el disco (el archivo + 1 GiB), salvo que ya esté.
+#
+# El GGUF es el oficial de Nomic (`origen`, `revision` y `archivo` fijados). El CI
+# (.github/workflows/modelos.yml) lo publica desde `produccion` en <repo>:busqueda-<id>,
+# firmado con nuestra clave, tras comprobar este SHA256; soia-modelos lo vuelve a comprobar
+# antes de activarlo en /var/lib/soia/busqueda/<id>/modelo.gguf.
+
+[[nivel]]
+id = "basico"
+nombre = "Nomic Embed Text v2 MoE"
+memoria_mib = 700  # estimado: 489 MiB de modelo y el contexto de 512 fichas; falta medirlo en VM
+origen = "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe-GGUF"
+revision = "ffbcf4c99e5d617dda10ec8c0e9f75754b0cbb80"
+archivo = "nomic-embed-text-v2-moe.Q8_0.gguf"
+licencia = "Apache-2.0"
+atribucion = "Nomic Embed Text v2 MoE, de Nomic AI (Apache-2.0)"
+modelo = { tamano = 512225120, sha256 = "06e7a7e594a26985523c18383aba4aad39fe6e14f08ffc6ab5b554e1ccdc3cff" }

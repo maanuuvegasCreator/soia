@@ -19,13 +19,48 @@ Kirigami.ApplicationWindow {
     // Cada mensaje: autor (usuario|asistente|propuesta|error), texto, detalle, y los ids para
     // los botones: propuesta (pendiente de confirmar) o entrada (se puede deshacer).
     function add(autor, texto, detalle, propuesta, entrada) {
-        conversation.append({
+        const mensaje = {
             autor: autor,
             texto: texto,
             detalle: detalle || "",
             propuesta: propuesta || "",
             entrada: entrada || ""
-        });
+        };
+        if (enCurso >= 0) {
+            // La respuesta definitiva ocupa el sitio de la que se estaba escribiendo.
+            conversation.set(enCurso, mensaje);
+            enCurso = -1;
+        } else {
+            conversation.append(mensaje);
+        }
+    }
+
+    // La respuesta se ve según se escribe (decisión 58): su lugar en la conversación, o -1.
+    property int enCurso: -1
+    // Qué está haciendo mientras no hay texto («Medir el espacio libre de los discos…») y,
+    // en cuanto lo sabe, los datos: no hay que esperar a que la IA los redacte.
+    property string estado: ""
+    // Hay una respuesta en pantalla: la pregunta siguiente puede referirse a ella.
+    property bool siguiendo: false
+    // Lo que se está esperando es una respuesta (y no un cambio ya confirmado).
+    property bool preguntando: false
+
+    function showWriting(texto) {
+        if (enCurso >= 0) {
+            conversation.setProperty(enCurso, "texto", texto);
+        } else {
+            add("asistente", texto);
+            enCurso = conversation.count - 1;
+        }
+    }
+
+    function cancel() {
+        const escrito = enCurso >= 0 ? conversation.get(enCurso).texto : "";
+        agent.abort();
+        if (preguntando)
+            add("asistente", escrito || i18n("De acuerdo, lo dejo."), escrito ? i18n("Respuesta cancelada.") : "");
+        else
+            add("asistente", i18n("Dejo de esperar, pero lo que ya estaba en marcha puede terminar de hacerse. Míralo en el Historial."));
     }
 
     function send() {
@@ -34,7 +69,8 @@ Kirigami.ApplicationWindow {
             return;
         add("usuario", text);
         input.text = "";
-        agent.ask(text);
+        preguntando = true;
+        agent.ask(text, siguiendo);
     }
 
     function proposalText(pendiente) {
@@ -54,6 +90,8 @@ Kirigami.ApplicationWindow {
     }
 
     function addReply(reply) {
+        if (preguntando && !reply.error)
+            siguiendo = true;
         if (reply.hecho) {
             const puede = reply.hecho.se_puede_deshacer;
             add("asistente", reply.respuesta, "", "", puede ? reply.hecho.id : "");
@@ -66,7 +104,7 @@ Kirigami.ApplicationWindow {
         const acciones = reply.acciones || [];
         let detalle = "";
         if (acciones.length > 0)
-            detalle = i18n("Ha consultado: %1", acciones.map(a => a.herramienta).join(", "));
+            detalle = i18n("Consultas: %1", acciones.map(a => a.resumen || a.herramienta).join(" "));
         if (reply.error)
             detalle = (detalle ? detalle + "\n" : "") + i18n("Detalle: %1", reply.error);
         if (reply.pendiente) {
@@ -119,6 +157,7 @@ Kirigami.ApplicationWindow {
         if (agent.busy)
             return;
         sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
+        preguntando = false;
         add("usuario", i18n("Sí, crea la rutina «%1» (%2).", sugerencia.nombre, sugerencia.cuando));
         agent.acceptSuggestion(sugerencia.id);
     }
@@ -131,17 +170,27 @@ Kirigami.ApplicationWindow {
 
     // Al abrir la ventana (también con Meta+I) se puede escribir directamente.
     Component.onCompleted: {
+        preparer.prepare();
         suggestionClient.requestSuggestions();
         voice.refresh();
         Qt.callLater(() => input.forceActiveFocus());
     }
 
+    // Solo para avisar de que se va a usar la IA; su respuesta no se enseña.
+    AgentClient {
+        id: preparer
+    }
+
     AgentClient {
         id: agent
 
+        onWriting: text => root.showWriting(text)
+        onConsulting: summary => root.estado = summary.replace(/\.$/, "") + "…"
+        onConsulted: data => root.estado = data
         onReplied: reply => root.addReply(reply)
         onFailed: message => root.add("error", message)
         onBusyChanged: {
+            root.estado = "";
             if (!busy) {
                 slowTimer.slow = false;
                 input.forceActiveFocus();
@@ -216,6 +265,19 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // Búsqueda de documentos (decisión 56): activarla y elegir sus carpetas.
+    SearchControl {
+        id: search
+    }
+
+    Component {
+        id: searchPage
+
+        Busqueda {
+            busqueda: search
+        }
+    }
+
     Component {
         id: routinesPage
 
@@ -236,7 +298,7 @@ Kirigami.ApplicationWindow {
         property bool slow: false
 
         interval: 20000
-        running: agent.busy
+        running: agent.busy && root.enCurso < 0
         // Al dispararse, el Timer se para solo: el aviso se quita al acabar (onBusyChanged).
         onTriggered: slow = agent.busy
     }
@@ -281,6 +343,13 @@ Kirigami.ApplicationWindow {
                 onTriggered: root.pageStack.push(voicePage)
             },
             Kirigami.Action {
+                text: i18n("Búsqueda")
+                icon.name: "search"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Buscar en tus documentos y elegir en qué carpetas")
+                onTriggered: root.pageStack.push(searchPage)
+            },
+            Kirigami.Action {
                 id: newConversationAction
 
                 text: i18n("Nueva conversación")
@@ -290,6 +359,7 @@ Kirigami.ApplicationWindow {
                 enabled: conversation.count > 0 && !agent.busy
                 onTriggered: {
                     conversation.clear();
+                    root.siguiendo = false;
                     suggestionClient.requestSuggestions();
                     input.forceActiveFocus();
                 }
@@ -303,7 +373,48 @@ Kirigami.ApplicationWindow {
             spacing: Kirigami.Units.largeSpacing
             topMargin: Kirigami.Units.largeSpacing
             bottomMargin: Kirigami.Units.largeSpacing
-            onCountChanged: Qt.callLater(list.positionViewAtEnd)
+            onCountChanged: {
+                alFinal = true;
+                Qt.callLater(list.positionViewAtEnd);
+            }
+
+            // Mientras se escribe la respuesta, la vista la sigue; si la persona sube a leer
+            // otra cosa, se queda donde está.
+            property bool alFinal: true
+
+            onMovementEnded: alFinal = atYEnd
+            onContentHeightChanged: {
+                if (alFinal)
+                    Qt.callLater(list.positionViewAtEnd);
+            }
+
+            footer: RowLayout {
+                width: list.width
+                height: visible ? implicitHeight + Kirigami.Units.largeSpacing : 0
+                visible: agent.busy && root.enCurso < 0
+                spacing: Kirigami.Units.smallSpacing
+
+                QQC2.BusyIndicator {
+                    running: parent.visible
+                    Layout.alignment: Qt.AlignTop
+                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                    implicitWidth: Kirigami.Units.iconSizes.medium
+                    implicitHeight: Kirigami.Units.iconSizes.medium
+                }
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                    text: root.estado || (root.preguntando ? i18n("Pensando…") : i18n("Un momento…"))
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 8
+                    elide: Text.ElideRight
+                    opacity: 0.75
+                    Accessible.role: Accessible.AlertMessage
+                    Accessible.name: text
+                }
+            }
             // Con Tab, la lista pasa el foco a los botones del mensaje más reciente que los
             // tenga («Hacerlo» / «No» o «Deshacer»): sin esto no se llega a ellos sin ratón.
             onActiveFocusChanged: {
@@ -409,16 +520,19 @@ Kirigami.ApplicationWindow {
                 ocupado: agent.busy
                 onConfirmar: {
                     const id = propuesta;
+                    root.preguntando = false;
                     root.answered(index);
                     agent.confirm(id);
                 }
                 onRechazar: {
                     const id = propuesta;
+                    root.preguntando = false;
                     root.answered(index);
                     agent.reject(id);
                 }
                 onDeshacer: {
                     const id = entrada;
+                    root.preguntando = false;
                     conversation.setProperty(index, "entrada", "");
                     agent.undo(id);
                 }
@@ -473,11 +587,17 @@ Kirigami.ApplicationWindow {
                         id: input
 
                         Layout.fillWidth: true
-                        placeholderText: agent.busy ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
+                        placeholderText: agent.busy && root.preguntando ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
                         enabled: !agent.busy
                         maximumLength: 4000
                         focus: true
                         onAccepted: root.send()
+                        // La ventana puede llevar un rato abierta y la IA, descargada: se carga
+                        // ya, mientras se escribe la pregunta.
+                        onTextEdited: {
+                            if (text.length === 1)
+                                preparer.prepare();
+                        }
                         Accessible.name: i18n("Pregunta para el asistente")
                     }
 
@@ -494,18 +614,11 @@ Kirigami.ApplicationWindow {
                         Accessible.name: text
                     }
 
-                    QQC2.BusyIndicator {
-                        running: agent.busy
-                        visible: running
-                        implicitWidth: input.implicitHeight
-                        implicitHeight: input.implicitHeight
-                    }
-
                     QQC2.Button {
                         text: agent.busy ? i18n("Cancelar") : i18n("Enviar")
                         icon.name: agent.busy ? "dialog-cancel" : "document-send"
                         enabled: agent.busy || input.text.trim().length > 0
-                        onClicked: agent.busy ? agent.abort() : root.send()
+                        onClicked: agent.busy ? root.cancel() : root.send()
                     }
                 }
             }

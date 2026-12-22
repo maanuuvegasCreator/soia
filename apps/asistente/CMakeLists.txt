@@ -19,8 +19,8 @@ qt_add_executable(soia-asistente src/main.cpp)
 qt_add_qml_module(soia-asistente
     URI org.soia.asistente
     VERSION 1.0
-    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml
-    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp
+    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml
+    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp
 )
 
 # El registro de tipos QML generado incluye las cabeceras por su nombre.

@@ -20,6 +20,11 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   el micrófono; el texto va al cuadro de escribir y no se envía solo) y `soia-decir -` (lee la
   respuesta, que recibe por la entrada estándar como dato). Ninguno tiene red. Mientras graba
   o lee se ve un aviso, y **Esc** lo para.
+- **Búsqueda de documentos, solo si la persona la activa** (decisión 56). La página «Búsqueda»
+  enseña cuánto ocupa, la activa y deja añadir o quitar las carpetas en las que busca
+  (`src/searchcontrol.cpp`, igual que la voz: `soia-ia busqueda estado|activar|desactivar` y
+  `soia-ia busqueda anadir|quitar CARPETA`, que cambia el índice de la propia persona). La app
+  no lee ningún documento: lo hace el agente.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
 

@@ -40,10 +40,22 @@ class Plan:
 
 @dataclass(frozen=True)
 class Outcome:
-    """Resultado de `apply`: lo que se devuelve al modelo/usuario y cómo deshacerlo."""
+    """Resultado de `apply`: lo que se devuelve al modelo/usuario y cómo deshacerlo.
+
+    `brief` es lo que lee el modelo, si la herramienta lo da: lo mismo que `result`, pero
+    corto, redondeado y sin lo que no aporta (decisión 58). La app recibe `result` entero.
+    """
 
     result: dict[str, object] = field(default_factory=dict)
     undo_data: dict[str, object] | None = None
+    brief: str | None = None
+
+
+def size_text(mib: float) -> str:
+    """Un tamaño como lo diría una persona: «3,7 GB», «512 MB»."""
+    if mib >= 1000:
+        return f"{mib / 1024:.1f} GB".replace(".", ",")
+    return f"{mib:.0f} MB"
 
 
 PlanFn = Callable[[Mapping[str, object]], Plan]

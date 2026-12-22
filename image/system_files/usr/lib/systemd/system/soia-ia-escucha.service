@@ -14,6 +14,8 @@ StopWhenUnneeded=yes
 
 [Service]
 Type=simple
+# Con menos prioridad de CPU que el escritorio cuando compiten (decisión 57).
+Slice=soia.slice
 # El mismo llama-server de la imagen (sin OpenSSL, decisión 34), solo en un socket Unix y sin
 # interfaz web. Este servicio NO tiene micrófono (ni /dev/snd ni el PipeWire de nadie): graba
 # el programa de la persona, soia-escuchar, cuando ella lo pide, y aquí solo llega esa

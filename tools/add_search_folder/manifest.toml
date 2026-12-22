@@ -1,0 +1,11 @@
+nombre = "add_search_folder"
+descripcion = "Añade una carpeta de la persona a la búsqueda de documentos: el asistente lee sus documentos y guarda un índice privado en el equipo. Úsala cuando pida buscar también en una carpeta (p. ej. «busca también en Documentos»)."
+permiso = "usuario"
+reversible = true
+deshacer = "Se quita la carpeta de la búsqueda y se borra lo que se había leído de ella."
+
+[argumentos.carpeta]
+tipo = "texto"
+descripcion = "Carpeta dentro de la carpeta personal, p. ej. «Documentos» o «Documentos/Facturas»."
+obligatorio = true
+max_longitud = 200

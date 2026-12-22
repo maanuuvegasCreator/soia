@@ -81,6 +81,8 @@ check() {
     check "Letra Inter instalada y por defecto" 'test -n "$(fc-list Inter family)" && grep -q "^font=Inter," /etc/xdg/kdeglobals'
     check "Ventanas: sombra amplia (breezerc)" 'grep -qx "ShadowSize=ShadowVeryLarge" /etc/xdg/breezerc'
     check "Fondo SOIA (paquete Plasma, versión clara y oscura)" 'test -s /usr/share/wallpapers/SOIA/metadata.json && ls /usr/share/wallpapers/SOIA/contents/images/*.jpg && ls /usr/share/wallpapers/SOIA/contents/images_dark/*.jpg'
+    check "Fondos lisos de la herramienta wallpaper (paquetes Plasma)" 'for c in Negro GrisOscuro GrisClaro Azul Verde Morado; do test -s "/usr/share/wallpapers/SOIA-$c/metadata.json" && ls /usr/share/wallpapers/SOIA-$c/contents/images/*.png >/dev/null || exit 1; done'
+    check "busctl presente (la usa la herramienta wallpaper)" 'test -x /usr/bin/busctl'
     check "Script de Plasma (panel/fondo)" 'test -s /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js'
     check "Plasma presente" 'command -v plasmashell'
     check "Asistente de primer arranque (plasma-setup) desactivado" '[ "$(systemctl is-enabled plasma-setup.service 2>/dev/null)" = masked ]'
@@ -103,6 +105,8 @@ check() {
     check "Carga bajo demanda: solo el socket se habilita; el motor no arranca con el equipo" '[ "$(systemctl is-enabled soia-ia-llama.socket 2>/dev/null)" = enabled ] && [ "$(systemctl is-enabled soia-ia-llama.service 2>/dev/null)" = static ] && grep -qx StopWhenUnneeded=yes /usr/lib/systemd/system/soia-ia-llama.service'
     check "Carga bajo demanda: socket Unix (nunca TCP) y se descarga tras 10 min sin uso" 'grep -qx "ListenStream=/run/soia-ia/llama.sock" /usr/lib/systemd/system/soia-ia-llama.socket && grep -q -- "--exit-idle-time=10min" /usr/lib/systemd/system/soia-ia-proxy.service && test -x /usr/libexec/soia/soia-ia-proxyd'
     check "Puente del motor: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-proxy.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
+    # Decisión 57: todo servicio que ejecute llama-server va en soia.slice (también los que se añadan).
+    check "Motores de IA: ceden la CPU al escritorio (soia.slice, decisión 57)" 'd=/usr/lib/systemd/system; grep -qx CPUWeight=20 "$d/soia.slice" || exit 1; n=0; for u in $(grep -l "^ExecStart=/usr/libexec/soia/llama-server" "$d"/*.service); do grep -qx Slice=soia.slice "$u" || exit 1; n=$((n+1)); done; [ "$n" -ge 3 ]'
     check "Carpeta de modelos (tmpfiles)" 'grep -q "/var/lib/soia/modelos" /usr/lib/tmpfiles.d/soia-ia.conf'
     check "Descargador de modelos instalado (skopeo y jq presentes)" 'test -x /usr/libexec/soia/soia-modelos && command -v skopeo && command -v jq'
     check "Descargador: timer habilitado" '[ "$(systemctl is-enabled soia-modelos.timer 2>/dev/null)" = enabled ]'
@@ -130,6 +134,20 @@ check() {
     check "Escucha: carpeta (tmpfiles) y catálogo" 'grep -q "/var/lib/soia/escucha" /usr/lib/tmpfiles.d/soia-ia.conf && PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core escucha | jq -e ".motivo | type == \"string\""'
     check "Escucha: sin modelo instalado avisa (y no graba)" 'rc=0; out=$(soia-escuchar 2>&1 </dev/null) || rc=$?; [ "$rc" -eq 1 ] && grep -q "todavía no está instalada" <<<"$out"'
     check "Escucha: grabadora de PipeWire presente" 'command -v pw-record'
+
+    echo "== Búsqueda de documentos (sin red ni carpetas personales en el motor)"
+    check "Motor de búsqueda: sin red ni carpetas personales, impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-busqueda.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict ProtectHome=yes PrivateDevices=yes NoNewPrivileges=yes Slice=soia.slice; do grep -qx "$k" "$u" || exit 1; done'
+    check "Motor de búsqueda: solo socket Unix, sin interfaz web y solo vectores" 'u=/usr/lib/systemd/system/soia-ia-busqueda.service; grep -q -- "--host /run/soia-ia-busqueda-motor/busqueda.sock" "$u" && grep -q -- "--no-webui" "$u" && grep -q -- "--embeddings" "$u"'
+    check "Puente de la búsqueda: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-busqueda-proxy.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
+    check "Búsqueda bajo demanda: socket Unix habilitado y se descarga tras 10 min sin uso" '[ "$(systemctl is-enabled soia-ia-busqueda.socket 2>/dev/null)" = enabled ] && grep -qx StopWhenUnneeded=yes /usr/lib/systemd/system/soia-ia-busqueda.service && grep -qx "ListenStream=/run/soia-ia/busqueda.sock" /usr/lib/systemd/system/soia-ia-busqueda.socket && grep -q -- "--exit-idle-time=10min" /usr/lib/systemd/system/soia-ia-busqueda-proxy.service'
+    check "Búsqueda: con la IA apagada no arranca" 'for u in soia-ia-busqueda.socket soia-ia-busqueda.service; do grep -qx "ConditionPathExists=!/etc/soia/ia-desactivada" "/usr/lib/systemd/system/$u" || exit 1; done'
+    check "Búsqueda: carpeta (tmpfiles) y nada indexado por defecto" 'grep -q "/var/lib/soia/busqueda" /usr/lib/tmpfiles.d/soia-ia.conf && HOME="$(mktemp -d)" PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core busqueda estado | jq -e ".carpetas == [] and .documentos == []"'
+    check "Búsqueda bajo demanda: sin activarla no se descarga su modelo (marca de soia-ia busqueda activar)" 'grep -q "BUSQUEDA_MARCA=/var/lib/soia/busqueda-activada" /usr/libexec/soia/soia-modelos && grep -q "MARCA=/var/lib/soia/busqueda-activada" /usr/libexec/soia/soia-busqueda && test -x /usr/libexec/soia/soia-busqueda && [ ! -e /var/lib/soia/busqueda-activada ] && [ ! -e /var/lib/soia/busqueda/actual ]'
+    check "Búsqueda bajo demanda: la app sabe qué ocupa (soia-ia busqueda estado)" 'soia-ia busqueda estado | jq -e "(.activada == false) and (.busqueda.instalada == false) and (.busqueda | has(\"tamano_mib\")) and (.busqueda | has(\"atribucion\"))"'
+    check "Búsqueda: la app ve las carpetas (ninguna por defecto) y un administrador no toca las de nadie" 'soia-ia busqueda estado | jq -e ".indice.carpetas == [] and .indice.pendientes == 0" && rc=0 && { soia-ia busqueda anadir Documentos || rc=$?; } && [ "$rc" -eq 2 ]'
+    check "Descargador: un modelo instalado se cambia si el catálogo cambia su SHA256" 'f=/usr/libexec/soia/soia-modelos; [ "$(grep -c "al_dia \"" "$f")" -ge 2 ] && grep -q "SHA256SUMS" "$f"'
+    check "Búsqueda bajo demanda: acción de polkit propia y regla solo para administradores" 'grep -q "exec.path\">/usr/libexec/soia/soia-busqueda<" /usr/share/polkit-1/actions/org.soia.ia.policy && grep -q "org.soia.ia.busqueda" /usr/share/polkit-1/rules.d/50-soia-busqueda.rules && grep -q "isInGroup(\"wheel\")" /usr/share/polkit-1/rules.d/50-soia-busqueda.rules'
+    check "Búsqueda: «soia-ia apagar» también la para" 'grep -q "soia-ia-busqueda.socket soia-ia-busqueda-proxy.service soia-ia-busqueda.service" /usr/bin/soia-ia'
 
     echo "== Agente de IA"
     check "Agente instalado: el catálogo carga con el Python de la imagen" 'PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core comprobar'

@@ -78,6 +78,9 @@ def test_only_reversible_user_tools_without_network() -> None:
         "create_routine",
         "remember_preference",
         "remember_expression",
+        "search_documents",
+        "add_search_folder",
+        "remove_search_folder",
     ):
         with pytest.raises(RoutineError, match="no puede ir en una rutina"):
             check_call(catalog, name, {})

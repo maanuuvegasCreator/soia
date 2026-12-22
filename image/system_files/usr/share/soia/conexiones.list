@@ -94,4 +94,7 @@ local    soia-ia-voz-proxy.service          # sin red: PrivateNetwork=yes, IPAdd
 local    soia-ia-escucha.service            # escucha (voz a texto): sin red ni micrófono, PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
 local    soia-ia-escucha.socket             # socket Unix /run/soia-ia/escucha.sock (nunca TCP); arranca la escucha bajo demanda
 local    soia-ia-escucha-proxy.service      # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
+local    soia-ia-busqueda.service           # búsqueda de documentos (texto a vectores): sin red ni carpetas personales (ProtectHome=yes)
+local    soia-ia-busqueda.socket            # socket Unix /run/soia-ia/busqueda.sock (nunca TCP); arranca la búsqueda bajo demanda
+local    soia-ia-busqueda-proxy.service     # sin red: PrivateNetwork=yes, IPAddressDeny=any, solo AF_UNIX
 local    soia-instalador.socket             # socket Unix /run/soia-instalador.sock (nunca TCP); arranca soia-instalador.service

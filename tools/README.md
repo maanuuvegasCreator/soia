@@ -88,6 +88,10 @@ Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 - Lo que el modelo contesta se lee como **datos** (JSON) y se valida contra el manifiesto:
   argumentos desconocidos, tipos o valores fuera de rango, herramientas que no existen…
   se rechazan sin ejecutar nada.
+- Una consulta (`leer`) devuelve además `Outcome(result=…, brief="…")`: lo mismo contado en una o
+  dos frases, redondeado y sin lo que no aporta («Memoria: quedan libres 3,7 GB de 7,7 GB»). Es lo
+  único que lee el modelo; la app recibe `result` entero. En un equipo sin GPU, releer un JSON
+  largo tarda más que contestar (decisión 58).
 
 ## Cómo se ejecuta un cambio (fase 4)
 
