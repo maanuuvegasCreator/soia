@@ -492,11 +492,8 @@ def test_warm_up_processes_a_new_prompt_only_once(
     monkeypatch.setattr("soia_core.daemon.read_ahead", lambda model: read.append(model))
     model = tmp_path / "actual.gguf"
     marker = tmp_path / "estado" / "prompt-preparado"
-    client = FakeClient(model)
-    warm_up(client, marker, delay=0)
-    assert client.prepared == 0 and not marker.exists()  # sin modelo no hay nada que adelantar
     model.write_bytes(b"x")
-    client.works = False
+    client = FakeClient(model, works=False)
     warm_up(client, marker, delay=0)
     assert client.prepared == 1 and not marker.exists()  # falló: se intentará otro día
     client.works = True
@@ -506,6 +503,19 @@ def test_warm_up_processes_a_new_prompt_only_once(
     client.prompt_prefix = "instrucciones nuevas"
     warm_up(client, marker, delay=0)
     assert client.prepared == 3
+
+
+def test_warm_up_waits_for_the_model_of_a_new_computer(tmp_path: Path) -> None:
+    model = tmp_path / "actual.gguf"
+    marker = tmp_path / "prompt-preparado"
+    client = FakeClient(model)
+    waiting = threading.Thread(target=warm_up, args=(client, marker, 0, 0.02), daemon=True)
+    waiting.start()
+    waiting.join(0.1)
+    assert waiting.is_alive() and client.prepared == 0  # aún se está descargando
+    model.write_bytes(b"x")
+    waiting.join(10)
+    assert client.prepared == 1 and marker.exists()
 
 
 def test_read_ahead_only_with_memory_to_spare(

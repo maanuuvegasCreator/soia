@@ -58,6 +58,23 @@ upgrade`), ni se ha escuchado la voz en esta VM.
 
 ![Antes y después](capturas/2026-12-22-sin-modelo-antes-y-despues.png)
 
+## Los primeros minutos, más cortos
+
+Con los tiempos de arriba se vieron dos esperas que sobraban:
+
+- **La IA no se preparaba sola en un equipo nuevo.** El agente lo intenta 90 s después de iniciar
+  sesión; si aún no había modelo, no volvía a intentarlo hasta la sesión siguiente y le tocaba esperar
+  a la primera pregunta. Ahora espera a que el modelo llegue.
+- **La descarga empezaba a los 5 min y, sin red, se reintentaba cada 15.** En un portátil, la wifi se
+  pone después de entrar. Ahora empieza al minuto y reintenta a los 30 s, 1 min, 2, 4, 8 y 15. Lo
+  mismo con las aplicaciones que vienen con el sistema.
+
+Comprobado en `SOIA-auto` sin modelo ni caché y con la red apagada 95 s: reintentó a los 60 y a los
+117 s, descargó el modelo y la IA quedó preparada 94 s después, sin que nadie preguntara. **La primera
+pregunta («¿Cuánto espacio me queda?») acabó en 11 s, frente a los 85 de la instalación.**
+
+La descarga tardó 6 min porque la red de la VM se cortó a mitad; `skopeo` la reanudó sola donde iba.
+
 ## Detalles sin arreglar
 
 - La barra del instalador se queda en el 11 % casi toda la instalación, mientras copia la imagen, y
