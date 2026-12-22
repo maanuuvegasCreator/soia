@@ -177,7 +177,12 @@ Nadie, tampoco un administrador, puede hacer push directo a `produccion`.
 | Construir imagen (`build.yml`) | Lint + construir + prueba de humo | Lint + construir + prueba de humo | Además: publica en GHCR, firma, ISO pública y disco de pruebas |
 | Página de progreso (`pages.yml`) | — | Valida y prueba si toca `progress/` | Genera y publica la página |
 | Ramas (`ramas.yml`) | — | Solo en PR a `produccion`: comprueba el origen | — |
-| Reconstrucción diaria (`reconstruccion-diaria.yml`) | — | — | Cada día a las 10:05 UTC reconstruye y publica la imagen (sin ISO) para recoger los parches de seguridad de la base |
+| Reconstrucción diaria (`reconstruccion-diaria.yml`) | — | — | Cada día a las 10:05 UTC reconstruye y publica la imagen (sin ISO) para recoger los parches de seguridad de la base. Si ya se está construyendo `produccion`, no lanza nada |
+
+`build.yml` firma la imagen **antes** de mover `latest`, la etiqueta que siguen los equipos. Si
+una ejecución de `produccion` falla o se cancela a medias, `latest` se queda en la última imagen
+firmada. Solo hay una construcción por rama a la vez: una promoción nueva cancela la anterior, y
+entonces la ISO es la de la nueva.
 
 La página de progreso muestra el estado de `produccion`: lo que sale en ella es lo que
 reciben los usuarios. Lo que está solo en `main` todavía no aparece.
