@@ -242,15 +242,24 @@ def test_llama_client_without_engine(tmp_path: Path) -> None:
         LlamaClient(tmp_path / "no-existe.sock", timeout=1).chat([], {})
 
 
+def wait_listening(path: Path) -> None:
+    """Hasta que acepta conexiones: el archivo del socket aparece un instante antes."""
+    for _ in range(250):
+        with socket.socket(socket.AF_UNIX) as probe:
+            try:
+                probe.connect(str(path))
+                return
+            except OSError:
+                time.sleep(0.02)
+    pytest.fail("el agente no escucha")
+
+
 @unix_only
 def test_daemon_end_to_end(fake_llama: Path, tmp_path: Path) -> None:
     sock = tmp_path / "run" / "soia" / "agente.sock"
     a = Agent(load_catalog(GOOD), LlamaClient(fake_llama, timeout=5))
     threading.Thread(target=serve, args=(a, sock), daemon=True).start()
-    for _ in range(50):
-        if sock.exists():
-            break
-        time.sleep(0.05)
+    wait_listening(sock)
     assert oct(sock.parent.stat().st_mode & 0o777) == "0o700"
     reply = ask(sock, "hola", timeout=5)
     assert reply["respuesta"] == "Desde el motor falso." and reply["error"] is None
@@ -497,10 +506,7 @@ def test_closing_the_window_cancels_the_question(tmp_path: Path) -> None:
     sock = tmp_path / "soia" / "agente.sock"
     a = Watched(load_catalog(GOOD), Slow())
     threading.Thread(target=serve, args=(a, sock), daemon=True).start()
-    for _ in range(100):
-        if sock.exists():
-            break
-        time.sleep(0.02)
+    wait_listening(sock)
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
         s.connect(str(sock))
         s.sendall(b'{"peticion": "hola", "en_directo": true}\n')
