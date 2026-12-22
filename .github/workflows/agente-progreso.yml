@@ -2,10 +2,10 @@
 # Agente de progreso: mantiene la página de progreso (y estado.json, que leen las IAs del
 # equipo) al día con el trabajo de TODAS las ramas, no solo con lo publicado.
 #
-# Cada push a cualquier rama del equipo, y cada hora, lanza «Página de progreso» (pages.yml)
-# sobre `produccion`: la página solo se puede desplegar desde produccion (regla del entorno
-# github-pages) y el código que la genera es siempre el de produccion. Esa ejecución lee el
-# roadmap.yml de produccion, main y la rama de cada persona (solo datos, con `git show`;
+# Cada push a cualquier rama del equipo, al terminar cada build de `produccion` y cada hora,
+# lanza «Página de progreso» (pages.yml) sobre `produccion`: la página solo se puede desplegar
+# desde produccion (regla del entorno github-pages) y el código que la genera es siempre el de
+# produccion. Esa ejecución lee el roadmap.yml de produccion, main y la rama de cada persona (solo datos, con `git show`;
 # nunca ejecuta nada de esas ramas) y los combina. Ver progress/soia_progress/branches.py.
 #
 # El GITHUB_TOKEN sí puede lanzar un workflow_dispatch (excepción documentada de GitHub).
@@ -17,6 +17,16 @@ on:
   push:
     branches-ignore:
       - produccion # produccion ya regenera la página por su cuenta (pages.yml)
+  workflow_run:
+    # Al terminar la imagen y la ISO, para que la página muestre el resultado final. Va aquí y
+    # no en pages.yml porque GitHub lo ejecuta en main, que no puede desplegar la página.
+    # Es el `name:` de build.yml: si se renombra allí, hay que cambiarlo aquí.
+    workflows:
+      - "Construir imagen"
+    types:
+      - completed
+    branches:
+      - produccion
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
@@ -30,6 +40,8 @@ concurrency:
 jobs:
   lanzar:
     name: Regenerar la página con todas las ramas
+    # El build de un pull request (p. ej. de un fork con una rama llamada produccion) no cuenta.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
       actions: write # lanzar pages.yml con workflow_dispatch
