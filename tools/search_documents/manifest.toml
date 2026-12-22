@@ -1,4 +1,5 @@
 nombre = "search_documents"
+titulo = "Buscar en tus documentos"
 descripcion = "Busca en los papeles de la persona por lo que dicen: facturas, garantías, contratos, recibos, citas, informes, recetas, apuntes. Si pregunta por un dato de su vida (cuánto, cuándo, dónde, qué le dijeron), búscalo aquí en vez de contestar que no lo sabes, p. ej. «¿cuándo caduca mi seguro?» o «¿dónde puse lo de la vacuna del perro?». No abre ni cambia nada."
 permiso = "leer"
 reversible = true

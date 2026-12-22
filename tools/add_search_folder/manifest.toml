@@ -1,4 +1,5 @@
 nombre = "add_search_folder"
+titulo = "Añadir una carpeta a la búsqueda"
 descripcion = "Añade una carpeta de la persona a la búsqueda de documentos: el asistente lee sus documentos y guarda un índice privado en el equipo. Úsala cuando pida buscar también en una carpeta (p. ej. «busca también en Documentos»)."
 permiso = "usuario"
 reversible = true

@@ -1,4 +1,5 @@
 nombre = "system_load"
+titulo = "Procesador y memoria"
 descripcion = "Mide ahora mismo la memoria (RAM) que queda libre, cuánto se usa el procesador y qué programas consumen más. Úsala cuando el ordenador va lento, si preguntan por la memoria o para saber qué está gastando recursos."
 permiso = "leer"
 reversible = true

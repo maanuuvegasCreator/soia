@@ -19,6 +19,7 @@ tools/
 
 ```toml
 nombre = "disk_usage"              # id en inglés: minúsculas, cifras y guiones bajos
+titulo = "Espacio en el disco"     # cómo se la nombra a la persona; el modelo no lo lee
 descripcion = "Muestra el espacio libre de cada disco."   # en español: la lee el modelo
 permiso = "leer"                   # leer | usuario | sistema
 reversible = true                  # false solo con permiso «sistema» y un «aviso»

@@ -1,4 +1,5 @@
 nombre = "clean_downloads"
+titulo = "Limpiar Descargas"
 descripcion = "Limpia la carpeta Descargas: mueve a la papelera lo que lleva allí más de cierto número de días (por defecto, 30). No borra nada: se puede recuperar desde la papelera o deshaciendo. Úsala cuando la persona quiera limpiar o vaciar Descargas, o en una rutina («cada viernes, limpia Descargas»)."
 permiso = "usuario"
 reversible = true

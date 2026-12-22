@@ -1,4 +1,5 @@
 nombre = "disk_usage"
+titulo = "Espacio en el disco"
 descripcion = "Dice cuánto espacio libre queda en cada disco y, si se indica una carpeta de la carpeta personal, qué subcarpetas ocupan más. Úsala cuando falta espacio o el disco está lleno."
 permiso = "leer"
 reversible = true
