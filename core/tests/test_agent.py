@@ -17,7 +17,6 @@ from pathlib import Path
 import pytest
 
 from soia_core.agent import (
-    CONVERSATION_IDLE,
     MAX_INVALID,
     MAX_TURNS,
     Agent,
@@ -313,49 +312,47 @@ def test_conversation_is_remembered_but_only_the_last_turns() -> None:
     replies = [call("responder", texto=f"Respuesta {i}") for i in range(MAX_TURNS + 2)]
     a, model = agent(*replies)
     for i in range(MAX_TURNS + 2):
-        a.handle(f"pregunta {i}")
+        a.handle(f"pregunta {i}", follow=True)
     last = model.calls[-1]
     assert [m["role"] for m in last] == ["system", *["user", "assistant"] * MAX_TURNS, "user"]
     assert last[1]["content"] == "pregunta 1" and last[2]["content"] == replies[1]
     assert last[-1]["content"] == f"pregunta {MAX_TURNS + 1}"
 
 
-def test_conversation_ends_when_asked_or_after_a_while() -> None:
+def test_conversation_only_goes_on_when_asked() -> None:
     a, model = agent(*[call("responder", texto="Vale")] * 4)
     a.handle("uno")
-    a.new_conversation()
-    a.handle("dos")
-    assert len(model.calls[-1]) == 2
-    a.handle("tres")
-    assert len(model.calls[-1]) == 4
-    a._last_turn -= CONVERSATION_IDLE + 1
-    a.handle("cuatro")
-    assert len(model.calls[-1]) == 2
+    a.handle("dos", follow=True)
+    assert [m["content"] for m in model.calls[-1][1:]][::2] == ["uno", "dos"]
+    a.handle("tres")  # una ventana recién abierta, o la terminal: sin contexto viejo
+    assert [m["content"] for m in model.calls[-1][1:]] == ["tres"]
+    a.handle("cuatro", follow=True)
+    assert [m["content"] for m in model.calls[-1][1:]][::2] == ["tres", "cuatro"]
 
 
 def test_failed_questions_are_not_part_of_the_conversation() -> None:
     a, model = agent(*["no es JSON"] * (MAX_INVALID + 1), call("responder", texto="Hola"))
     assert a.handle("algo raro").error is not None
-    a.handle("hola")
+    a.handle("hola", follow=True)
     assert [m["content"] for m in model.calls[-1][1:]] == ["hola"]
 
 
 def test_daemon_understands_the_new_messages() -> None:
     model = StreamingFake(*[call("responder", texto="Hola")] * 3)
+    live = b'{"peticion": "hola", "en_directo": true, "seguir": true}'
     a = Agent(load_catalog(GOOD), model)
     seen: list[dict[str, object]] = []
     # Sin «en_directo» no llega nada antes de la respuesta (soia_core preguntar, la voz).
     assert answer(a, b'{"peticion": "hola"}', seen.append)["respuesta"] == "Hola" and not seen
-    assert answer(a, b'{"peticion": "hola", "en_directo": true}', seen.append)["error"] is None
+    assert answer(a, live, seen.append)["error"] is None
     assert seen[-1] == {"parcial": "Hola"}
     assert len(model.calls[-1]) == 4
-    assert answer(a, b'{"nueva_conversacion": true}')["error"] is None
     answer(a, b'{"peticion": "hola"}')
     assert len(model.calls[-1]) == 2
     assert answer(a, b'{"preparar": true}')["error"] is None
     for bad in (
         b'{"preparar": false}',
-        b'{"nueva_conversacion": 1}',
+        b'{"peticion": "hola", "seguir": 1}',
         b'{"historial": true, "en_directo": true}',
         b'{"en_directo": true}',
         b'{"peticion": "hola", "otra": true}',

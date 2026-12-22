@@ -82,7 +82,9 @@ def test_add_search_and_undo(home: Path, monkeypatch: pytest.MonkeyPatch) -> Non
 
     search = _search(monkeypatch)
     args = {"consulta": "¿cuándo toca la vacuna del perro?"}
-    result = search.apply(args, search.plan(args)).result
+    found = search.apply(args, search.plan(args))
+    result = found.result
+    assert found.brief and "«~/Documentos/perro.txt»: " in found.brief
     assert result["carpetas"] == ["~/Documentos"]
     assert result["resultados"][0]["archivo"] == "~/Documentos/perro.txt"
     assert "aviso" not in result
@@ -148,3 +150,12 @@ def test_search_engine_missing_is_a_normal_error(
     monkeypatch.setattr(search, "ready", lambda: True)
     with pytest.raises(ValueError, match="no está lista"):
         search.apply({"consulta": "perro"}, search.plan({"consulta": "perro"}))
+
+
+def test_brief_tells_the_text_of_the_closest_ones_only() -> None:
+    search = _module("search_documents")
+    hits = [(f"~/Documentos/{n}.txt", f"texto {n}") for n in range(5)]
+    text = search.brief(["~/Documentos"], hits, 7)
+    assert text.count("texto") == search.TOLD and "«~/Documentos/4.txt»" in text
+    assert "Faltan 7 documentos" in text
+    assert "ningún documento parecido en ~/Documentos" in search.brief(["~/Documentos"], [], 0)

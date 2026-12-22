@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -42,7 +41,6 @@ MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
 # Lo último de la conversación, para entender «¿y el disco?» (decisión 58). Solo en memoria.
 MAX_TURNS = 3
 MAX_TURN_TEXT = 400  # caracteres de cada mensaje que se recuerda
-CONVERSATION_IDLE = 1800.0  # segundos: después, lo siguiente es otra conversación
 
 Progress = Callable[[dict[str, object]], None]
 
@@ -226,7 +224,6 @@ class Agent:
             # recuerda de la persona va detrás y no entra en la caché.
             model.prompt_prefix = self.system
         self._turns: list[tuple[str, str]] = []  # (lo que pidió, lo que contestó el modelo)
-        self._last_turn = 0.0
 
     def new_conversation(self) -> None:
         """Olvida lo que se estaba hablando (no la memoria de preferencias)."""
@@ -250,12 +247,13 @@ class Agent:
                 target=self.model.prime, args=(messages,), name="leer", daemon=True
             ).start()
 
-    def handle(self, request: str, progress: Progress | None = None) -> Reply:
+    def handle(self, request: str, progress: Progress | None = None, follow: bool = False) -> Reply:
         """Contesta a una petición. `progress` recibe lo que va pasando, para enseñarlo:
-        `{"parcial": texto}` (lo escrito hasta ahora) y `{"consultando": qué}`."""
+        `{"parcial": texto}` (lo escrito hasta ahora) y `{"consultando": qué}`. Con `follow`
+        sigue la conversación anterior («¿y el disco?»); si no, empieza otra."""
         if isinstance(self.model, LlamaClient):
             self.model.start()
-        if time.monotonic() - self._last_turn > CONVERSATION_IDLE:
+        if not follow:
             self.new_conversation()
         # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
         # Las expresiones definidas se traducen en la petición y ya no se repiten en el sistema.
@@ -263,7 +261,6 @@ class Agent:
         reply, said = self._answer(
             [*self._opening(remembered), {"role": "user", "content": asked}], progress
         )
-        self._last_turn = time.monotonic()
         if said is not None:
             self._turns = [
                 *self._turns[-(MAX_TURNS - 1) :],

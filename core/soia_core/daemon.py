@@ -5,8 +5,9 @@ Protocolo (una línea JSON por petición y por respuesta, UTF-8):
     → {"peticion": "¿Por qué va lento?"}
     ← {"respuesta": "...", "acciones": [...], "pendiente": {...} | null, "error": null}
 
-Con `"en_directo": true` en la petición (la app), antes de esa línea llegan otras con lo que
-va pasando (decisión 58). La última, con `respuesta`, es la que cuenta y sustituye a lo escrito:
+Con `"seguir": true` en la petición, sigue la conversación anterior («¿y el disco?»); si no,
+empieza otra. Con `"en_directo": true`, antes de esa línea llegan otras con lo que va pasando
+(decisión 58); la última, con `respuesta`, es la que cuenta y sustituye a lo escrito:
 
     ← {"consultando": "Medir el uso del procesador y de la memoria."}
     ← {"parcial": "Tienes 3,7 GB libres de"}      (todo lo escrito hasta ahora)
@@ -14,7 +15,6 @@ va pasando (decisión 58). La última, con `respuesta`, es la que cuenta y susti
 Si la interfaz cierra la conexión antes de tiempo, la pregunta se cancela y el motor para.
 
     → {"preparar": true}                   al abrir el Asistente: carga ya el modelo
-    → {"nueva_conversacion": true}         olvida lo que se estaba hablando
 
 Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuario pulsa):
 
@@ -113,18 +113,21 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
         data = json.loads(line)
         if not isinstance(data, dict):
             raise ValueError
-        live = "peticion" in data and data.pop("en_directo", False) is True
-        if len(data) != 1:
+        options = {
+            name: data.pop(name)
+            for name in ("en_directo", "seguir")
+            if "peticion" in data and name in data
+        }
+        if len(data) != 1 or not all(isinstance(value, bool) for value in options.values()):
             raise ValueError
         key = next(iter(data))
         executor = agent.executor
         if key == "peticion":
-            return agent.handle(_text_field(data, key), progress if live else None).to_dict()
+            live = progress if options.get("en_directo") else None
+            follow = options.get("seguir", False)
+            return agent.handle(_text_field(data, key), live, follow).to_dict()
         if key == "preparar" and data[key] is True:
             agent.prepare()
-            return _reply("")
-        if key == "nueva_conversacion" and data[key] is True:
-            agent.new_conversation()
             return _reply("")
         if key == "confirmar":
             done = executor.confirm(_text_field(data, key))

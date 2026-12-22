@@ -17,6 +17,7 @@ from soia_core.tool import Outcome, Plan
 
 REFRESH_SECONDS = 20.0
 TOP = 5
+TOLD = 3  # de cuántos se le cuenta el texto al modelo (la app los recibe todos)
 
 
 def embedder() -> Embedder:
@@ -25,6 +26,20 @@ def embedder() -> Embedder:
 
 def ready() -> bool:
     return installed()
+
+
+def brief(folders: list[str], hits: list[tuple[str, str]], pending: int) -> str:
+    """Lo mismo, como se le cuenta al modelo: el texto solo de los que más se parecen."""
+    if not hits:
+        text = f"No hay ningún documento parecido en {', '.join(folders)}."
+    else:
+        text = "Documentos encontrados, del más al menos parecido:\n" + "\n".join(
+            f"- «{name}»" + (f": {snippet}" if place < TOLD else "")
+            for place, (name, snippet) in enumerate(hits)
+        )
+    if pending:
+        text += f"\nFaltan {pending} documentos por leer: puede haber más."
+    return text
 
 
 def plan(args: Mapping[str, object]) -> Plan:
@@ -59,7 +74,8 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
     }
     if pending:
         result["aviso"] = f"Faltan {pending} documentos por leer: los resultados pueden cambiar."
-    return Outcome(result=result)
+    found = [(shown(h.path), h.snippet) for h in hits]
+    return Outcome(result=result, brief=brief([shown(f) for f in folders], found, pending))
 
 
 def undo(undo_data: Mapping[str, object]) -> None:
