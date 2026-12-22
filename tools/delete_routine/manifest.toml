@@ -1,4 +1,5 @@
 nombre = "delete_routine"
+titulo = "Quitar una rutina"
 descripcion = "Quita una rutina. Lo que ya hizo sigue en el historial. Úsala cuando la persona quiera que algo deje de hacerse solo, aunque no diga el nombre exacto (p. ej. «quita la rutina del perfil de ahorro»)."
 permiso = "usuario"
 reversible = true

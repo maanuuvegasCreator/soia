@@ -1,4 +1,5 @@
 nombre = "wallpaper"
+titulo = "Fondo de pantalla"
 descripcion = "Pone de fondo de pantalla el de S.O.I.A. o un color liso, p. ej. «pon el fondo en negro», «cámbiame el fondo» o «uno más bonito» (eliges tú). No pone fotos ni imágenes de la persona."
 permiso = "usuario"
 reversible = true

@@ -1,4 +1,5 @@
 nombre = "create_routine"
+titulo = "Crear una rutina"
 descripcion = "Crea una rutina: una de tus herramientas que se repite sola cada día, cada semana o cada mes a una hora (por ejemplo: «cada viernes a las 18:00, limpia Descargas» → herramienta clean_downloads). Solo vale para herramientas que cambian algo de la persona y se pueden deshacer. Úsala cuando la persona pida que algo se haga solo de forma periódica."
 permiso = "usuario"
 reversible = true

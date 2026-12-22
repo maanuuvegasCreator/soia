@@ -22,6 +22,7 @@ from soia_core.agent import (
     MAX_INVALID,
     Agent,
     partial_answer,
+    plain_names,
     tidy_cut,
     tools_description,
 )
@@ -312,6 +313,34 @@ def test_progress_shows_what_it_reads_and_what_it_writes() -> None:
     assert all(b.startswith(a_) and a_ != b for a_, b in pairwise(written))
     assert reply.actions[0].summary == seen[0]["consultando"]
     assert reply.to_dict()["acciones"][0]["resumen"] == seen[0]["consultando"]  # type: ignore[index]
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("Puedes usar la herramienta echo_text para eso.", "Puedes usar «Repetir» para eso."),
+        ("Usa `echo_text` o «echo_text».", "Usa «Repetir» o «Repetir»."),
+        ("Wallpaper y wallpaper son inglés.", "Wallpaper y wallpaper son inglés."),
+        ("Prueba la herramienta wallpaper.", "Prueba «Fondo»."),
+        ("Abre mi_echo_text.txt.", "Abre mi_echo_text.txt."),
+    ],
+)
+def test_tools_are_named_in_spanish(text: str, shown: str) -> None:
+    tool = load_catalog(GOOD).get("echo_text")
+    assert tool is not None
+    named = [
+        replace(tool, manifest=replace(tool.manifest, name=name, title=title))
+        for name, title in (("echo_text", "Repetir"), ("wallpaper", "Fondo"))
+    ]
+    assert plain_names(text, Catalog(tuple(named))) == shown
+
+
+def test_an_id_is_never_seen_while_writing() -> None:
+    answer = "Puedes usar la herramienta echo_text ahora."
+    a = Agent(load_catalog(GOOD), StreamingFake(call("responder", texto=answer)))
+    seen: list[dict[str, object]] = []
+    assert a.handle("¿qué hago?", seen.append).text == "Puedes usar «echo text» ahora."
+    assert not any("_" in str(x["parcial"]) for x in seen)
 
 
 def test_the_data_is_shown_before_the_model_writes() -> None:
