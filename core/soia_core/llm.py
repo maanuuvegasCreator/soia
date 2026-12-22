@@ -178,3 +178,42 @@ class LlamaClient:
                 self._post("/slots/0?action=save", {"filename": name}, self.timeout)
         except LlmError:
             return
+
+
+# --- Búsqueda semántica (f6-busqueda-semantica) ---------------------------------------------
+
+DEFAULT_EMBEDDING_SOCKET = Path("/run/soia-ia/busqueda.sock")
+EMBEDDING_TIMEOUT = 300.0  # un lote de trozos en un equipo lento
+
+
+class EmbeddingClient:
+    """Vectores de texto del motor de búsqueda (`llama-server --embeddings`, sin red).
+
+    Solo recibe texto: el servicio no ve los archivos de nadie (lo lee el agente, que es de
+    la persona). El motor se carga con la primera petición y se para solo tras un rato.
+    """
+
+    def __init__(
+        self,
+        socket_path: Path = DEFAULT_EMBEDDING_SOCKET,
+        timeout: float = EMBEDDING_TIMEOUT,
+        ready_timeout: float = READY_TIMEOUT,
+    ) -> None:
+        self._client = LlamaClient(socket_path, timeout=timeout, ready_timeout=ready_timeout)
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        client = self._client
+        client._wait_ready()
+        status, payload = client._post("/v1/embeddings", {"input": list(texts)}, client.timeout)
+        if status != 200:
+            raise LlmError(f"el motor de búsqueda respondió {status}.")
+        try:
+            data = sorted(json.loads(payload)["data"], key=lambda item: item["index"])
+            vectors = [[float(x) for x in item["embedding"]] for item in data]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise LlmError("respuesta del motor de búsqueda con un formato inesperado.") from exc
+        if len(vectors) != len(texts) or any(not v for v in vectors):
+            raise LlmError("el motor de búsqueda no devolvió un vector por texto.")
+        return vectors

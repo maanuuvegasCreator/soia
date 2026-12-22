@@ -42,7 +42,14 @@ NO_ARGUMENTS: dict[str, object] = {
 }
 # Herramientas que no tienen sentido (o no deben) repetirse solas.
 NOT_REPEATABLE = frozenset(
-    {"create_routine", "delete_routine", "remember_preference", "remember_expression"}
+    {
+        "create_routine",
+        "delete_routine",
+        "remember_preference",
+        "remember_expression",
+        "add_search_folder",
+        "remove_search_folder",
+    }
 )
 
 # Lo que no puede aparecer en ninguna herramienta (código ni manifiesto). Es una red de

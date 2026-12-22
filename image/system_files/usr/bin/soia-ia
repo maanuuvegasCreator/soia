@@ -2,8 +2,8 @@
 # Interruptor de la IA de S.O.I.A. (f4-interruptor-ia, principio 5).
 #
 #   soia-ia estado     ¿está encendida o apagada?
-#   soia-ia apagar     la apaga entera: motor, voz, escucha, descargas de modelos y agente de cada
-#                      usuario.
+#   soia-ia apagar     la apaga entera: motor, voz, escucha, búsqueda, descargas de modelos y
+#                      agente de cada usuario.
 #                      No arranca más hasta encenderla (también tras reiniciar o actualizar).
 #   soia-ia encender   la vuelve a encender.
 #
@@ -15,6 +15,12 @@
 #   soia-ia voz desactivar    quita la marca, para la voz y la escucha y borra sus modelos.
 #                             (Activar y desactivar los hace /usr/libexec/soia/soia-voz.)
 #
+#   soia-ia busqueda estado|activar|desactivar
+#                             lo mismo para la búsqueda de documentos (decisión 56): marca
+#                             /var/lib/soia/busqueda-activada y ayudante
+#                             /usr/libexec/soia/soia-busqueda. Desactivar no borra el índice de
+#                             nadie (es de cada persona: «python3 -m soia_core busqueda borrar»).
+#
 # Apagar deja la marca /etc/soia/ia-desactivada, que todas las unidades de la IA comprueban
 # (ConditionPathExists=!), y para lo que esté en marcha. El sistema sigue siendo un Fedora
 # KDE completo. Cambiarlo pide la contraseña de administrador (polkit, vía pkexec).
@@ -24,6 +30,7 @@ MARCA=/etc/soia/ia-desactivada
 SISTEMA=(soia-ia.target soia-ia-llama.socket soia-ia-proxy.service soia-ia-llama.service
     soia-ia-voz.socket soia-ia-voz-proxy.service soia-ia-voz.service
     soia-ia-escucha.socket soia-ia-escucha-proxy.service soia-ia-escucha.service
+    soia-ia-busqueda.socket soia-ia-busqueda-proxy.service soia-ia-busqueda.service
     soia-modelos.timer soia-modelos.service soia-instalador.socket soia-instalador.service)
 
 estado() {
@@ -44,10 +51,38 @@ agentes() {
 }
 
 VOZ_MARCA=/var/lib/soia/voz-activada
+BUSQUEDA_MARCA=/var/lib/soia/busqueda-activada
+
+# ¿Red medida? ¿Está descargando soia-modelos? (Lo enseña la app junto al botón de activar.)
+descarga_estado() {
+    local medida=false descargando=false
+    if [[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
+        org.freedesktop.NetworkManager Metered 2>/dev/null | cut -c 3-)" == @(1|3) ]]; then
+        medida=true
+    fi
+    if [[ "$(systemctl is-active soia-modelos.service 2>/dev/null)" == @(active|activating) ]]; then
+        descargando=true
+    fi
+    jq -cn --argjson a "$([[ -e "$1" ]] && echo true || echo false)" \
+        --argjson off "$([[ -e "${MARCA}" ]] && echo true || echo false)" \
+        --argjson m "${medida}" --argjson d "${descargando}" \
+        '{activada: $a, ia_apagada: $off, red_medida: $m, descargando: $d}'
+}
+
+# Qué modelo de búsqueda cabe, cuánto ocupa y si ya está instalado (lo lee la app).
+busqueda_estado() {
+    local sel instalada=false
+    sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core busqueda modelo)"
+    if [[ -f /var/lib/soia/busqueda/actual/modelo.gguf ]]; then
+        instalada=true
+    fi
+    jq -c --argjson s "${sel}" --argjson i "${instalada}" '. + {busqueda: ($s + {instalada: $i})}' \
+        <<<"$(descarga_estado "${BUSQUEDA_MARCA}")"
+}
 
 # Qué cabe de voz y de escucha en este equipo y si ya está instalado (lo lee la app).
 voz_estado() {
-    local clase sel instalada todo='{}' medida=false descargando=false
+    local clase sel instalada todo='{}'
     for clase in voz escucha; do
         sel="$(PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core "${clase}")"
         instalada=false
@@ -57,17 +92,7 @@ voz_estado() {
         todo="$(jq -c --arg c "${clase}" --argjson s "${sel}" --argjson i "${instalada}" \
             '.[$c] = ($s + {instalada: $i})' <<<"${todo}")"
     done
-    if [[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager \
-        org.freedesktop.NetworkManager Metered 2>/dev/null | cut -c 3-)" == @(1|3) ]]; then
-        medida=true
-    fi
-    if [[ "$(systemctl is-active soia-modelos.service 2>/dev/null)" == @(active|activating) ]]; then
-        descargando=true
-    fi
-    jq -c --argjson a "$([[ -e "${VOZ_MARCA}" ]] && echo true || echo false)" \
-        --argjson off "$([[ -e "${MARCA}" ]] && echo true || echo false)" \
-        --argjson m "${medida}" --argjson d "${descargando}" \
-        '{activada: $a, ia_apagada: $off, red_medida: $m, descargando: $d} + .' <<<"${todo}"
+    jq -c --argjson e "$(descarga_estado "${VOZ_MARCA}")" '$e + .' <<<"${todo}"
 }
 
 case "${1:-estado}" in
@@ -93,6 +118,24 @@ voz)
         ;;
     esac
     ;;
+busqueda)
+    case "${2:-estado}" in
+    estado)
+        busqueda_estado
+        ;;
+    activar | desactivar)
+        # Su propio ayudante y su propia acción de polkit (org.soia.ia.busqueda), como la voz.
+        if [[ "${EUID}" -ne 0 ]]; then
+            exec pkexec /usr/libexec/soia/soia-busqueda "$2"
+        fi
+        exec /usr/libexec/soia/soia-busqueda "$2"
+        ;;
+    *)
+        echo "Uso: soia-ia busqueda [estado|activar|desactivar]" >&2
+        exit 2
+        ;;
+    esac
+    ;;
 apagar | encender)
     if [[ "${EUID}" -ne 0 ]]; then
         exec pkexec /usr/bin/soia-ia "$1"
@@ -110,7 +153,7 @@ apagar | encender)
     estado
     ;;
 *)
-    echo "Uso: soia-ia [estado|apagar|encender|voz ...]" >&2
+    echo "Uso: soia-ia [estado|apagar|encender|voz ...|busqueda ...]" >&2
     exit 2
     ;;
 esac

@@ -1,0 +1,61 @@
+[Unit]
+Description=SOIA: motor de la búsqueda de documentos (llama.cpp, texto a vectores), sin acceso a red
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# Búsqueda semántica (f6-busqueda-semantica, decisión 56): convierte texto en vectores con
+# /var/lib/soia/busqueda/actual/modelo.gguf (nomic-embed-text-v2-moe). NO ve archivos de
+# nadie (ProtectHome=yes): los lee el agente de cada persona y aquí solo llega texto.
+ConditionPathExists=/var/lib/soia/busqueda/actual/modelo.gguf
+ConditionPathExists=!/etc/soia/ia-desactivada
+PartOf=soia-ia.target
+# Carga bajo demanda, como el motor del chat: la arranca la primera petición a
+# /run/soia-ia/busqueda.sock (soia-ia-busqueda.socket → soia-ia-busqueda-proxy.service) y se
+# para sola, liberando la memoria, cuando el puente sale tras 10 minutos sin uso.
+StopWhenUnneeded=yes
+
+[Service]
+Type=simple
+# Con la prioridad de CPU de la IA: el escritorio va antes (lo define soia.slice).
+Slice=soia.slice
+# El mismo llama-server de la imagen, solo en un socket Unix y sin interfaz web. En CPU: el
+# modelo es pequeño (≈480 MiB) y así no necesita ningún dispositivo. nomic lee 512 tokens.
+ExecStart=/usr/libexec/soia/llama-server \
+    --host /run/soia-ia-busqueda-motor/busqueda.sock \
+    --model /var/lib/soia/busqueda/actual/modelo.gguf \
+    --embeddings \
+    --no-webui \
+    --parallel 1 \
+    --ctx-size 512 \
+    --batch-size 512 \
+    --ubatch-size 512
+# «Arrancada» = modelo cargado y respondiendo; se pregunta cada 0,1 s, como en la escucha.
+ExecStartPost=/bin/bash -c 'for _ in $$(seq 3000); do curl -sf --unix-socket /run/soia-ia-busqueda-motor/busqueda.sock http://localhost/health >/dev/null && exit 0; sleep 0.1; done; exit 1'
+TimeoutStartSec=5min
+RuntimeDirectory=soia-ia-busqueda-motor
+RuntimeDirectoryMode=0755
+UMask=0000
+Restart=on-failure
+RestartSec=5s
+
+# --- Aislamiento (principio 2: la IA no tiene red; lo impone systemd, no el programa) ---
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=

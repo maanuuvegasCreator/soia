@@ -29,6 +29,24 @@ acepta = [{ herramienta = "system_load" }]
 peticion = "¿Cuánto espacio libre me queda en el disco?"
 acepta = [{ herramienta = "disk_usage" }]
 
+# --- Búsqueda de documentos (f6-busqueda-semantica) ---
+
+[[caso]]
+peticion = "¿Dónde tengo apuntado cuándo toca vacunar al perro?"
+acepta = [{ herramienta = "search_documents" }]
+
+[[caso]]
+peticion = "Busca la factura de la luz en mis documentos"
+acepta = [{ herramienta = "search_documents", contiene = { consulta = "luz" } }]
+
+[[caso]]
+peticion = "Busca también en mi carpeta de Documentos"
+acepta = [{ herramienta = "add_search_folder", contiene = { carpeta = "documentos" } }]
+
+[[caso]]
+peticion = "Deja de buscar en la carpeta Trabajo"
+acepta = [{ herramienta = "remove_search_folder", contiene = { carpeta = "trabajo" } }]
+
 [[caso]]
 peticion = "Se me ha llenado el disco, ¿qué es lo que más ocupa en Descargas?"
 acepta = [{ herramienta = "disk_usage", contiene = { carpeta = "descargas" } }]

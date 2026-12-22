@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Activa o desactiva la búsqueda de documentos de la IA (decisión 56; bajo demanda, como la
+# voz: decisión 51). Lo lanza «soia-ia busqueda activar|desactivar» con pkexec: tiene su
+# propia acción de polkit, org.soia.ia.busqueda (un administrador en la sesión activa no
+# repite la contraseña: 50-soia-busqueda.rules).
+#
+#   soia-busqueda activar      deja la marca /var/lib/soia/busqueda-activada y lanza
+#                              soia-modelos, que descarga el modelo firmado (respetando la red
+#                              medida y el interruptor de la IA). Sin la marca no lo baja nunca.
+#   soia-busqueda desactivar   quita la marca, para la búsqueda y borra su modelo. El índice
+#                              de cada persona es suyo y no lo toca un administrador: se ve y se
+#                              borra con «python3 -m soia_core busqueda estado|borrar».
+set -euo pipefail
+
+IA_APAGADA=/etc/soia/ia-desactivada
+MARCA=/var/lib/soia/busqueda-activada
+UNIDADES=(soia-ia-busqueda.socket soia-ia-busqueda-proxy.service soia-ia-busqueda.service)
+
+if [[ "${EUID}" -ne 0 ]]; then
+    echo "Uso: soia-ia busqueda activar|desactivar (pide permiso de administrador)." >&2
+    exit 2
+fi
+
+case "${1:-}" in
+activar)
+    if [[ -e "${IA_APAGADA}" ]]; then
+        echo "La IA está apagada: enciéndela antes de activar la búsqueda." >&2
+        exit 1
+    fi
+    install -d -m 0755 /var/lib/soia
+    printf 'Activada con «soia-ia busqueda activar» el %s.\n' "$(date -Is)" > "${MARCA}"
+    # Descarga en segundo plano; si ya estaba en marcha, mira la marca al acabar.
+    systemctl start --no-block soia-modelos.service
+    echo "Búsqueda activada: su modelo se descarga en segundo plano."
+    ;;
+desactivar)
+    rm -f "${MARCA}"
+    if systemctl is-active --quiet soia-modelos.service; then
+        # Puede estar bajando el modelo: se corta (el del chat se reintenta luego).
+        systemctl stop soia-modelos.service
+    fi
+    systemctl stop "${UNIDADES[@]}" 2>/dev/null || true
+    rm -rf /var/lib/soia/busqueda/* /var/lib/soia/busqueda/.[!.]*
+    echo "Búsqueda desactivada: su modelo se ha borrado."
+    ;;
+*)
+    echo "Uso: soia-busqueda activar|desactivar" >&2
+    exit 2
+    ;;
+esac

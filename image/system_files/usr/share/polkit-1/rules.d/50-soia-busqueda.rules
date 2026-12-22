@@ -1,0 +1,13 @@
+// Búsqueda de documentos bajo demanda (decisión 56, como la voz: decisión 51).
+// Un administrador (grupo wheel) en la sesión activa del equipo activa o quita la búsqueda
+// sin volver a escribir la contraseña: ya ha pulsado «Activar la búsqueda» en el Asistente
+// tras ver cuánto ocupa su modelo. El resto, contraseña de administrador. Encender o apagar
+// la IA entera (org.soia.ia.interruptor) la sigue pidiendo.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.soia.ia.busqueda" &&
+        subject.active == true && subject.local == true &&
+        subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+    return polkit.Result.NOT_HANDLED;
+});

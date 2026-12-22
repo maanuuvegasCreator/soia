@@ -83,6 +83,23 @@ nuevo.
 **Nueva conversación** (o **Ctrl+N**) empieza de cero (lo que recuerda se mantiene).
 Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
 
+## Buscar en tus documentos
+
+El asistente puede buscar en tus documentos por lo que dicen, no solo por su nombre:
+«¿dónde apunté cuándo toca vacunar al perro?», «busca la factura de la luz».
+
+- **Primero hay que activarla**, como la voz: su modelo (unos 490 MiB) no viene con el
+  sistema y solo se descarga si lo pides, firmado y comprobado. Mientras no esté, el
+  asistente te dice cómo activarla. Por ahora se activa con `soia-ia busqueda activar` (pide
+  la contraseña de administrador); `soia-ia busqueda desactivar` la quita y borra el modelo.
+- **No mira nada hasta que tú se lo digas.** Después pídele en qué carpeta buscar: «busca
+  también en Documentos». Te pedirá permiso y leerá sus documentos poco a poco (de texto,
+  Markdown, LibreOffice, Word y PDF). Las carpetas ocultas y la carpeta personal entera no.
+- Lo que lee se queda en tu equipo, en un índice privado de tu carpeta personal. Nada sale a
+  internet.
+- «Deja de buscar en Documentos» quita la carpeta y borra lo que había leído de ella. Tus
+  documentos no se tocan. Para borrar el índice entero: `python3 -m soia_core busqueda borrar`.
+
 ## Rutinas: que lo haga solo
 
 Si le pides algo que se repite («cada viernes a las 18:00, limpia Descargas»), te pedirá
