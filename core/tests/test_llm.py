@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from soia_core.llm import ContextFullError, LlamaClient, LlmError
+from soia_core import llm
+from soia_core.llm import NO_MODEL, ContextFullError, LlamaClient, LlmError, NoModelError
 
 unix_only = pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or os.name == "nt", reason="AF_UNIX")
 SCHEMA: dict[str, object] = {"type": "object"}
@@ -206,7 +207,28 @@ def test_cache_failures_do_not_break_the_question(fake_llama: _FakeLlama, tmp_pa
 
 @unix_only
 def test_engine_down_is_an_error(tmp_path: Path) -> None:
-    c = LlamaClient(tmp_path / "no-existe.sock", timeout=1, ready_timeout=1)
+    model = tmp_path / "actual.gguf"
+    model.touch()
+    c = LlamaClient(tmp_path / "no-existe.sock", timeout=1, ready_timeout=1, model_link=model)
+    with pytest.raises(LlmError, match="no se puede hablar"):
+        c.chat(MESSAGES, SCHEMA)
+
+
+@unix_only
+def test_just_installed_says_the_model_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sin modelo no hay socket: se explica, en vez de enseñar un error del sistema."""
+    off = tmp_path / "ia-desactivada"
+    monkeypatch.setattr(llm, "DISABLED_MARK", off)
+    missing = tmp_path / "actual.gguf"
+    c = LlamaClient(tmp_path / "no-existe.sock", timeout=1, ready_timeout=1, model_link=missing)
+    with pytest.raises(NoModelError) as said:
+        c.chat(MESSAGES, SCHEMA)
+    assert str(said.value) == NO_MODEL and "Errno" not in NO_MODEL
+    with pytest.raises(NoModelError):  # también al contestar en directo
+        c.chat_stream(MESSAGES, SCHEMA, lambda _: None)
+    off.touch()  # apagada: no se promete una descarga que no va a llegar
     with pytest.raises(LlmError, match="no se puede hablar"):
         c.chat(MESSAGES, SCHEMA)
 

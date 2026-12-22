@@ -40,6 +40,13 @@ from typing import Protocol, runtime_checkable
 DEFAULT_SOCKET = Path("/run/soia-ia/llama.sock")
 # El modelo activo (lo pone soia-modelos): su nombre forma parte de la clave de la caché.
 DEFAULT_MODEL_LINK = Path("/var/lib/soia/modelos/actual.gguf")
+# Con la IA apagada («soia-ia apagar») tampoco hay motor, pero no porque falte el modelo.
+DISABLED_MARK = Path("/etc/soia/ia-desactivada")
+NO_MODEL = (
+    "Todavía no puedo contestar: falta descargar el modelo de IA, que no viene con el sistema. "
+    "El equipo lo descarga solo unos minutos después de encenderse, si tiene internet y la "
+    "conexión no es de uso medido. Vuelve a preguntarme dentro de un rato."
+)
 READY_TIMEOUT = 900.0  # cargar el modelo (TimeoutStartSec de soia-ia-llama.service)
 REPLY_TIMEOUT = 600.0  # procesar el prompt y contestar (con 2 núcleos, unos 5 min)
 # El motor se descarga tras 10 min sin uso (soia-ia-proxy): pasado este rato, al volver se
@@ -54,6 +61,11 @@ MAX_REPLY_TOKENS = 600
 
 class LlmError(Exception):
     """El motor no responde o devuelve algo inesperado."""
+
+
+class NoModelError(LlmError):
+    """El modelo aún no se ha descargado (equipo recién instalado). No es una avería: el texto
+    se le enseña tal cual a la persona."""
 
 
 class ContextFullError(LlmError):
@@ -276,7 +288,7 @@ class LlamaClient:
                         raw += piece
                         on_raw(raw)
             except (OSError, http.client.HTTPException) as exc:
-                raise LlmError(f"no se puede hablar con el motor de IA ({exc}).") from exc
+                raise self._unreachable(exc) from exc
             finally:
                 connection.close()
             if not finished:
@@ -299,6 +311,16 @@ class LlamaClient:
             raise LlmError("el motor de IA no devolvió texto.")
         return content
 
+    def _unreachable(self, exc: Exception) -> LlmError:
+        """Por qué no contesta el motor. Sin modelo, su socket ni siquiera se crea."""
+        if (
+            isinstance(exc, FileNotFoundError)
+            and not self.model_link.exists()
+            and not DISABLED_MARK.exists()
+        ):
+            return NoModelError(NO_MODEL)
+        return LlmError(f"no se puede hablar con el motor de IA ({exc}).")
+
     def _request(
         self, method: str, path: str, body: str | None, timeout: float
     ) -> tuple[int, bytes]:
@@ -309,7 +331,7 @@ class LlamaClient:
             response = connection.getresponse()
             return response.status, response.read()
         except OSError as exc:
-            raise LlmError(f"no se puede hablar con el motor de IA ({exc}).") from exc
+            raise self._unreachable(exc) from exc
         finally:
             connection.close()
 

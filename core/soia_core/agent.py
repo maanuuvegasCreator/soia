@@ -30,7 +30,14 @@ from .catalog import (
 )
 from .executor import Executor
 from .history import MAX_ENTRIES, History
-from .llm import ChatModel, ContextFullError, LlamaClient, LlmError, StreamingModel
+from .llm import (
+    ChatModel,
+    ContextFullError,
+    LlamaClient,
+    LlmError,
+    NoModelError,
+    StreamingModel,
+)
 from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
@@ -368,6 +375,8 @@ class Agent:
                 raw = self._ask(messages, progress)
             except ContextFullError:
                 raise
+            except NoModelError as exc:  # recién instalado: se explica, no es un error
+                return Reply(str(exc), tuple(actions)), None
             except LlmError as exc:
                 return Reply(
                     "No puedo hablar con la IA local ahora mismo.", tuple(actions), error=str(exc)
