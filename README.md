@@ -277,15 +277,16 @@ actualizaciones, aplicaciones y la primera vez para descargar el modelo.
 <br>
 Uno de 64 bits que pueda con Fedora KDE. El asistente se adapta a tu memoria: en equipos
 modestos usa un modelo pequeño. En nuestras pruebas, en una máquina virtual de 4 núcleos y
-8 GB sin gráfica dedicada, tardó entre 24 y 86 segundos por respuesta; con una gráfica o un
-procesador más moderno va varias veces más rápido.
+8 GB sin gráfica dedicada, empieza a contestar en unos 2 segundos, enseña los datos que
+consulta en 2 a 8 y termina de explicarlos en 3 a 22; con una gráfica o un procesador más
+moderno va varias veces más rápido.
 </details>
 
 <details>
 <summary><b>¿Y si no quiero IA?</b></summary>
 <br>
 No pasa nada: la IA se carga solo cuando la usas, se descarga sola cuando dejas de
-usarla y se podrá apagar por completo. Sin ella, S.O.I.A. es un Fedora KDE normal.
+usarla y se puede apagar por completo. Sin ella, S.O.I.A. es un Fedora KDE normal.
 </details>
 
 <details>

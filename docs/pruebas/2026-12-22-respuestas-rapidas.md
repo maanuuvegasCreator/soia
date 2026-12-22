@@ -6,8 +6,10 @@ La hizo la IA de Manu en la VM y en la GPU de su equipo.
 **Entorno**
 
 - VM `SOIA-auto` (VirtualBox, 4 núcleos, 8 GB, sin GPU), con Qwen3-4B Q4_K_M, el modelo que elige
-  el selector. El agente, las herramientas y la app nuevos se copiaron sobre la imagen del 18/12
-  con `bootc usr-overlay`.
+  el selector. Durante el desarrollo, el agente, las herramientas y la app se copiaron sobre la
+  imagen del 18/12 con `bootc usr-overlay`. Los tiempos finales son con la imagen publicada el
+  22/12 (`sha256:626470a1…`, instalada con `bootc upgrade`) y el agente y las herramientas de la
+  promoción siguiente (#109).
 - **Los tiempos de la VM son pesimistas y varían.** VirtualBox va aquí sobre Hyper-V y congela la
   máquina entera unos segundos cuando la IA ocupa todos los núcleos. Por eso las medidas de
   «después» se hicieron con 3 hilos para la IA (`LLAMA_ARG_THREADS=3`, solo en esta VM); las de
@@ -16,24 +18,29 @@ La hizo la IA de Manu en la VM y en la GPU de su equipo.
 
 ## Tiempos en la VM
 
-| Petición | Antes: fin (sin ver nada hasta entonces) | Después: primera señal | Primera palabra | Fin |
-|---|---|---|---|---|
-| «Pon el modo oscuro» | 4,7 s | 3,6 s | – | 3,6 s |
-| «¿Cuánta memoria queda libre?» | 33,5 s | 4,6 s | 15,1 s | 23,3 s |
-| «¿y el disco?» (encadenada) | no se entendía | 8,4 s | 17,0 s | 27,5 s |
-| «¿eso es mucho?» (encadenada) | no se entendía | 9,1 s | 9,1 s | 19,3 s |
-| «¿Qué hardware tengo?» | – | 2,6 s | 9,2 s | 19,5 s |
+Segundos desde que se envía la pregunta, una medida por pregunta, con 4 s entre una y otra y sin
+nada más abierto en el equipo.
+
+| Petición | Antes: fin (sin ver nada hasta entonces) | Primera señal | Datos en pantalla | Primera palabra | Fin |
+|---|---|---|---|---|---|
+| «Hola» | – | 1,8 | – | 1,8 | 3,3 |
+| «Pon el modo oscuro» | 4,7 | 2,8 | – | – | 2,8 |
+| «¿Cuánta memoria queda libre?» | 33,5 | 3,0 | 4,8 | 10,9 | 20,8 |
+| «¿y el disco?» (encadenada) | no se entendía | 2,3 | 2,3 | 8,3 | 16,9 |
+| «¿eso es mucho?» (encadenada) | no se entendía | 2,1 | – | 2,1 | 9,1 |
+| «¿Qué hardware tengo?» | – | 2,1 | 2,1 | 6,8 | 14,9 |
+| «¿Cuál es la capital de Francia?» | – | 2,4 | – | 2,4 | 4,0 |
+| Garantía de la lavadora (lee un documento) | no lo buscaba | 4,4 | 8,2 | 22,1 | 22,1 |
 
 - **Primera señal:** la app dice qué está consultando («Medir el uso del procesador y de la
-  memoria…»). Desde el último cambio de la app, los datos consultados se ven en ese momento, antes
-  de que el modelo empiece a redactar.
+  memoria…»). Los datos consultados se ven en cuanto los hay, antes de que el modelo empiece a
+  redactar.
 - **Modelo sin cargar:** antes, un «hola» tardaba 35,6 s. Ahora la carga (unos 15 s de disco)
   empieza al abrir la ventana.
-- **Preparación del prompt**, una vez por versión y en segundo plano tras iniciar sesión: entre 116
-  y 176 s. Antes le tocaba esperar esos 2 minutos a quien hacía la primera pregunta.
-- Estos tiempos son de antes del último cambio del prompt, que pide respuestas de una o dos frases.
-  Con él solo hay una medida, con un juego abierto en el equipo (el motor iba a la mitad de
-  velocidad), y no sirve para comparar.
+- **Preparación del prompt**, una vez por versión y en segundo plano tras iniciar sesión: 84 s con el
+  equipo libre (2.820 tokens) y hasta 176 s con él ocupado. Antes le tocaba esperar esos 2 minutos a quien hacía la primera pregunta.
+- **Lo que queda lento es la redacción:** unos 10 s para comentar unos datos que ya están en
+  pantalla. Depende de la velocidad del procesador, y esta VM usa tres núcleos sin GPU.
 
 ## Aciertos (`tools/evaluacion.toml`)
 
@@ -125,6 +132,10 @@ búsquedas de prueba, el bueno saca 0,36 o más y el resto, 0,28 o menos. Ahora 
 que llegan al 70 % de la nota del mejor; de los demás, el nombre. «¿Qué dice mi contrato sobre la fianza?» baja de 40,7 a
 23,0 s, y la primera palabra, de 30,5 a 16,4 s (con un juego abierto en las dos medidas).
 
+**Dos documentos a la vez.** «Busca en mis facturas cuánto suman la luz y el agua» lee las dos y
+contesta 58,40 + 34,10 = 92,50 €. En cambio, «¿Cuánto pago entre luz y agua?», sin mencionar los
+documentos, no busca: ofrece hacerlo, y con «sí, búscalo» da las dos cantidades.
+
 ## Fallos encontrados y arreglados
 
 - Al pasar los motores a `soia.slice`, `systemd-oomd` dejaba de vigilarlos. Ahora lleva el mismo
@@ -139,7 +150,10 @@ que llegan al 70 % de la nota del mejor; de los demás, el nombre. «¿Qué dice
 - El prompt insistía tanto en lo que no puede hacer que se negaba a dar ideas para cenar.
 - Cada cambio del prompt dejaba 30 días una caché de unos 390 MB. Ahora se guardan las dos últimas.
 
-## Falta
+## Límites conocidos
 
-- Repetir los tiempos con el prompt definitivo, la imagen construida y el equipo sin nada más
-  abierto; y en un equipo de verdad.
+- Algunas preguntas sobre los papeles propios no se buscan solas (3 de cada 10 en la prueba). Con
+  «busca en mis documentos…» sí.
+- «¿Cuánto dura la garantía de un electrodoméstico en España?» busca en los papeles sin necesidad.
+  Contesta bien, pero tarda más.
+- Falta medir en un equipo de verdad (`f1-prueba-hardware-real`).
