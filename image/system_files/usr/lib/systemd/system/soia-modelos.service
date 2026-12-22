@@ -3,7 +3,7 @@ Description=SOIA: descargar el modelo de IA que cabe en este equipo (firmado)
 Documentation=file:///usr/share/doc/soia/conexiones.md
 Wants=network-online.target
 After=network-online.target
-# Reintentos ilimitados (cada 15 min) mientras no haya conexión, como la preinstalación.
+# Reintentos ilimitados mientras no haya conexión, como la preinstalación.
 StartLimitIntervalSec=0
 # Apagada con «soia-ia apagar» (principio 5): no arranca hasta volver a encenderla.
 ConditionPathExists=!/etc/soia/ia-desactivada
@@ -11,12 +11,16 @@ ConditionPathExists=!/etc/soia/ia-desactivada
 [Service]
 Type=oneshot
 # Con conexión, no descargar en redes medidas (Metered 2 o 4 = «no»). Sin conexión
-# (State < 70) se deja pasar y ExecStartPre falla a propósito para reintentar en 15 min.
+# (State < 70) se deja pasar y ExecStartPre falla a propósito para reintentar.
 ExecCondition=/bin/bash -c 'nm() { busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager "$$1" | cut -c 3-; }; [[ "$(nm State)" -lt 70 || "$(nm Metered)" == @(2|4) ]]'
 ExecStartPre=/bin/bash -c '[[ "$(busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager State | cut -c 3-)" -ge 70 ]]'
 ExecStart=/usr/libexec/soia/soia-modelos
 Restart=on-failure
-RestartSec=15min
+# En el primer arranque la wifi se pone unos minutos después: se reintenta a los 30 s, 1 min,
+# 2, 4, 8 y, desde ahí, cada 15 min.
+RestartSec=30
+RestartSteps=5
+RestartMaxDelaySec=15min
 # Un modelo grande puede tardar en bajar con una conexión lenta.
 TimeoutStartSec=6h
 Nice=10

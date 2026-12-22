@@ -42,9 +42,9 @@ comprueba que la base la trae), documentada en `flatpak-preinstall(1)`:
   es quien debe ejecutarlo; Flatpak no trae un servicio para ello. Lo ejecutan:
   - `soia-flatpak-preinstall.timer` → `soia-flatpak-preinstall.service`: 3 min después de
     cada arranque, solo en redes no medidas. **Sin conexión** el servicio falla a propósito
-    (`ExecStartPre`) y lo reintenta cada 15 min hasta que haya red: sin red, `flatpak
-    preinstall` responde "Nothing to do" y daría las aplicaciones por instaladas (comprobado en
-    VM el 17/12/2026, prueba 4.6).
+    (`ExecStartPre`) y lo reintenta hasta que haya red (a los 30 s y cada vez más espaciado,
+    hasta cada 15 min): sin red, `flatpak preinstall` responde "Nothing to do" y daría las
+    aplicaciones por instaladas (comprobado en VM el 17/12/2026, prueba 4.6).
   - La actualización automática diaria (`soia-flatpak-actualizar.service`, ver
     [conexiones.md](conexiones.md), sección 2).
 - **Si el usuario desinstala una aplicación, no se vuelve a instalar.**

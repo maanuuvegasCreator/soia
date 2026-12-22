@@ -110,6 +110,7 @@ check() {
     check "Motores de IA: ceden la CPU al escritorio y systemd-oomd los vigila (soia.slice, decisión 57)" 'd=/usr/lib/systemd/system; grep -qx CPUWeight=20 "$d/soia.slice" || exit 1; grep -qx ManagedOOMMemoryPressure=kill "$d/soia.slice" || exit 1; n=0; for u in $(grep -l "^ExecStart=/usr/libexec/soia/llama-server" "$d"/*.service); do grep -qx Slice=soia.slice "$u" || exit 1; n=$((n+1)); done; [ "$n" -ge 3 ]'
     check "Carpeta de modelos (tmpfiles)" 'grep -q "/var/lib/soia/modelos" /usr/lib/tmpfiles.d/soia-ia.conf'
     check "Descargador de modelos instalado (skopeo y jq presentes)" 'test -x /usr/libexec/soia/soia-modelos && command -v skopeo && command -v jq'
+    check "Descargador y preinstalación: sin red, reintentos cortos al principio" 'for s in soia-modelos soia-flatpak-preinstall; do u=/usr/lib/systemd/system/$s.service; grep -qx "RestartSec=30" "$u" && grep -qx "RestartSteps=5" "$u" && grep -qx "RestartMaxDelaySec=15min" "$u" || exit 1; done'
     check "Descargador: timer habilitado" '[ "$(systemctl is-enabled soia-modelos.timer 2>/dev/null)" = enabled ]'
     check "Descargador: sin red espera y reintenta" 'u=/usr/lib/systemd/system/soia-modelos.service; grep -q "^ExecStartPre=.*State.*-ge 70" "$u" && grep -q "^ExecCondition=.*-lt 70" "$u" && grep -qx "Restart=on-failure" "$u"'
     check "Descargador: verifica la firma (sin --insecure-policy) y el SHA256" 'f=/usr/libexec/soia/soia-modelos; ! grep -q -- "--insecure-policy" "$f" && grep -q "sha256sum -c" "$f"'

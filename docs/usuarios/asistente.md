@@ -27,8 +27,9 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 > todo esto se nota más.
 
 > **Recién instalado**, el asistente aún no tiene su modelo de IA (2,4 GB en un equipo con 8 GB de
-> memoria). Se descarga solo unos 5 minutos después de encender el equipo, si hay internet y la
-> conexión no es de uso medido. Hasta entonces te dirá que todavía no puede contestar.
+> memoria). Se descarga solo un minuto después de encender el equipo, si hay internet y la
+> conexión no es de uso medido. Mientras falte, te dirá que todavía no puede contestar. Después se
+> prepara solo durante un par de minutos: si preguntas en ese rato, la primera respuesta tarda más.
 
 ## Qué le puedes pedir
 
