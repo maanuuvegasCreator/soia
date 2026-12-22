@@ -255,3 +255,78 @@ def test_command_shows_and_deletes(home: Path) -> None:
     documents = status["documentos"]
     assert isinstance(documents, list) and "~/Documentos/Casa/perro.txt" in documents
     assert command("borrar") == {"borrado": True} and not index.path.exists()
+
+
+def test_full_paths_inside_home_are_accepted(home: Path) -> None:
+    docs = home / "Documentos"
+    assert resolve_folder(docs.as_posix() if os.name != "nt" else "Documentos") == docs.resolve()
+    if os.name != "nt":
+        with pytest.raises(SearchError, match="entera"):
+            resolve_folder(str(home))
+        with pytest.raises(SearchError, match="ocultas"):
+            resolve_folder(str(home / ".ssh"))
+
+
+@pytest.mark.skipif(os.name == "nt", reason="enlaces simbólicos POSIX")
+def test_a_link_to_a_hidden_folder_is_rejected(home: Path) -> None:
+    (home / ".secreto").mkdir()
+    (home / "Apuntes").symlink_to(home / ".secreto")
+    with pytest.raises(SearchError, match="ocultas"):
+        resolve_folder("Apuntes")
+
+
+def test_a_folder_removed_while_reading_leaves_nothing(home: Path) -> None:
+    index = Index()
+    docs = resolve_folder("Documentos")
+    index.add_folder(docs)
+
+    class RemovesMeanwhile(FakeEmbedder):
+        def embed(self, texts: Sequence[str]) -> list[list[float]]:
+            index.remove_folder(str(docs))
+            return super().embed(texts)
+
+    index.refresh(RemovesMeanwhile())
+    assert index.files() == []
+    with index._db() as db:
+        assert db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0] == 0
+
+
+def test_indexer_does_not_wait_for_new_folders_or_a_new_model(home: Path) -> None:
+    index = Index()
+    clock = [0.0]
+    ready = [False]
+    indexer = Indexer(index, FakeEmbedder, ready=lambda: ready[0], clock=lambda: clock[0])
+    assert not indexer.tick() and not index.path.exists()  # sin carpetas no crea nada
+    index.add_folder(resolve_folder("Documentos"))
+    assert not indexer.tick()  # sin modelo no se lee
+    ready[0] = True
+    assert indexer.tick() and index.status().files == 4  # recién descargado: sin esperar
+    assert not indexer.tick()  # nada nuevo: hasta dentro de 10 minutos
+    (home / "Documentos" / "nota.txt").write_text("Contrato.", "utf-8")
+    assert not indexer.tick()
+    clock[0] = 601
+    assert indexer.tick() and index.status().files == 5
+
+
+def test_indexer_goes_on_with_what_is_left(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    index = Index()
+    index.add_folder(resolve_folder("Documentos"))
+    left = iter([3, None, 0])
+    clock = [0.0]
+    indexer = Indexer(index, FakeEmbedder, ready=lambda: True, clock=lambda: clock[0])
+    monkeypatch.setattr(indexer, "run_once", lambda: next(left))
+    assert not indexer.tick()  # sesión recién abierta: no carga el motor todavía
+    clock[0] = 601
+    assert indexer.tick()  # quedan 3: sigue en la siguiente vuelta
+    assert indexer.tick()  # el motor ha fallado: espera, no insiste
+    assert not indexer.tick()
+
+
+def test_command_adds_and_removes_folders(home: Path) -> None:
+    assert command("anadir", folder="documentos") == {"carpeta": "~/Documentos", "ya_estaba": False}
+    assert command("anadir", folder="Documentos") == {"carpeta": "~/Documentos", "ya_estaba": True}
+    assert command("quitar", folder="~/Documentos") == {"quitada": "~/Documentos"}
+    assert Index().folders() == []
+    for action, folder in (("quitar", "~/Documentos"), ("anadir", None), ("anadir", "~")):
+        with pytest.raises(SearchError):
+            command(action, folder=folder)
