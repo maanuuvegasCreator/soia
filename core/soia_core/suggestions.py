@@ -43,6 +43,7 @@ MAX_DISMISSED = 200
 NAMES = {
     "clean_downloads": "Limpiar Descargas",
     "color_scheme": "Poner el tema {modo}",
+    "wallpaper": "Poner el fondo {fondo}",
     "power_profile": "Poner el modo de energía {perfil}",
     "device_mode": "Poner el modo {modo}",
 }

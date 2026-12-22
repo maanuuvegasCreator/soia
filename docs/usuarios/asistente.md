@@ -29,6 +29,7 @@ si tarda demasiado, puedes pulsar **Cancelar**.
 | Ver el espacio libre | «¿Cuánto espacio me queda?», «¿Qué ocupa más en Descargas?» | No, solo mira |
 | Conocer tu equipo | «¿Qué procesador y gráfica tengo?», «¿Cuánta memoria tengo?» | No, solo mira |
 | Modo oscuro o claro | «Pon el modo oscuro» | Sí, si lo apruebas |
+| Cambiar el fondo de pantalla | «Pon el fondo en negro», «Cámbiame el fondo» (el de S.O.I.A. o un color liso) | Sí, si lo apruebas |
 | Ahorrar batería o ir más rápido | «Quiero ahorrar batería», «Pon el modo rendimiento» | Sí, si lo apruebas |
 | Jugar sin interrupciones | «Voy a jugar», «Necesito que dure la batería» | Sí, si lo apruebas |
 | Instalar un programa | «Instala GIMP», «Instálame Telegram» | Sí, si lo apruebas |

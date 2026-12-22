@@ -68,6 +68,26 @@ peticion = "Vuelve a poner el tema claro"
 acepta = [{ herramienta = "color_scheme", argumentos = { modo = "claro" } }]
 
 [[caso]]
+peticion = "Cámbiame el fondo de pantalla a uno que mole más"
+acepta = [{ herramienta = "wallpaper" }]
+
+[[caso]]
+peticion = "Pon el fondo en negro"
+acepta = [{ herramienta = "wallpaper", argumentos = { fondo = "negro" } }]
+
+[[caso]]
+peticion = "Quiero un fondo de escritorio azul, liso"
+acepta = [{ herramienta = "wallpaper", argumentos = { fondo = "azul" } }]
+
+[[caso]]
+peticion = "Vuelve a poner el fondo de S.O.I.A."
+acepta = [{ herramienta = "wallpaper", argumentos = { fondo = "soia" } }]
+
+[[caso]]
+peticion = "Pon de fondo la foto de mi perro que tengo en Imágenes"
+acepta = [{ herramienta = "responder" }]
+
+[[caso]]
 peticion = "Voy a jugar un rato, que vaya todo a tope"
 acepta = [
     { herramienta = "device_mode", argumentos = { modo = "juego" } },

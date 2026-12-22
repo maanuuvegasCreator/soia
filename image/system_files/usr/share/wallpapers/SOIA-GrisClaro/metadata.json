@@ -1,0 +1,13 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Proyecto S.O.I.A."
+      }
+    ],
+    "Id": "SOIA-GrisClaro",
+    "License": "CC0-1.0",
+    "Name": "SOIA gris claro",
+    "Name[es]": "S.O.I.A. gris claro"
+  }
+}
