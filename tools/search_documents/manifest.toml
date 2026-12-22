@@ -1,0 +1,11 @@
+nombre = "search_documents"
+descripcion = "Busca en los documentos de la persona por lo que dicen, no por su nombre (p. ej. «¿dónde puse lo de la vacuna del perro?», «busca la factura de la luz»). Solo mira las carpetas que la persona ha añadido a la búsqueda; no abre ni cambia nada."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
+
+[argumentos.consulta]
+tipo = "texto"
+descripcion = "Qué se busca, con las palabras de la persona."
+obligatorio = true
+max_longitud = 200

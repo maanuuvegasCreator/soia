@@ -1,0 +1,19 @@
+[Unit]
+Description=SOIA: la IA cede la CPU al escritorio cuando compiten
+Documentation=https://github.com/maanuuvegasCreator/soia/blob/main/docs/arquitectura.md
+Before=slices.target
+
+[Slice]
+# Aquí van los motores de la IA (los servicios que ejecutan llama-server). Al calcular ocupan
+# todos los núcleos y, dentro de system.slice, se repartían la CPU a partes iguales con toda la
+# sesión de la persona (user.slice): el escritorio iba a saltos (decisión 57).
+# El peso solo cuenta cuando hay competencia: con el escritorio quieto, la IA usa toda la CPU.
+# Con 20 frente a los 100 de user.slice y system.slice, si los tres piden todo lo que hay, la
+# IA se queda con 1 de cada 11 partes; si solo compite la sesión, con 1 de cada 6.
+CPUWeight=20
+IOWeight=20
+# Lo mismo que pone Fedora en system.slice (10-oomd-per-slice-defaults.conf), de donde salen los
+# motores: si falta memoria de verdad, systemd-oomd puede cerrar el motor de la IA (se vuelve a
+# cargar solo). Sin esto solo vigilaba lo demás y habría cerrado antes el navegador.
+ManagedOOMMemoryPressure=kill
+ManagedOOMMemoryPressureLimit=80%

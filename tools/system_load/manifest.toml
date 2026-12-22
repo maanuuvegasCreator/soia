@@ -1,5 +1,5 @@
 nombre = "system_load"
-descripcion = "Mide ahora mismo cuánto se usa el procesador y la memoria, y qué programas consumen más. Úsala cuando el ordenador va lento o para saber qué está gastando recursos."
+descripcion = "Mide ahora mismo la memoria (RAM) que queda libre, cuánto se usa el procesador y qué programas consumen más. Úsala cuando el ordenador va lento, si preguntan por la memoria o para saber qué está gastando recursos."
 permiso = "leer"
 reversible = true
 deshacer = "No cambia nada."

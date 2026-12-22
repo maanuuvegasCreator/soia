@@ -50,7 +50,7 @@ class FakeModel:
 
 
 def call(tool: str, **arguments: object) -> dict[str, object]:
-    return {"herramienta": tool, "argumentos": arguments}
+    return {tool: arguments["texto"] if tool == "responder" else arguments}
 
 
 def write_cases(tmp_path: Path, text: str) -> Path:

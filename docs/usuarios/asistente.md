@@ -11,15 +11,20 @@ sistema le impide usar la red.
 - Tecla **Windows + I** (en Linux se llama tecla *Meta*), o
 - Menú de inicio → **Asistente SOIA**.
 
-Escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Mientras piensa verás «Pensando…»;
-si tarda demasiado, puedes pulsar **Cancelar**.
+Escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Verás qué está mirando («Medir el
+espacio libre de los discos…») y la respuesta según la escribe. Si no te hace falta más,
+pulsa **Cancelar** y para al momento.
+
+Puedes seguir la conversación: después de «¿cuánta memoria queda?», basta con «¿y el
+disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la ventana también.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-17-asistente-sin-red.png" alt="El asistente responde por qué va lento el equipo, tras consultar la herramienta system_load" width="560"></p>
 
-> **La primera respuesta tarda más.** Para no gastar memoria, el modelo solo se carga cuando
-> lo usas y se descarga solo tras 10 minutos sin preguntas. Después de cargarse responde
-> más rápido. En ordenadores sin tarjeta gráfica dedicada puede tardar de unos segundos a
-> un minuto y medio por respuesta.
+> **La primera respuesta puede tardar más.** Para no gastar memoria, el modelo se carga al
+> abrir el Asistente y se descarga solo tras 10 minutos sin preguntas. Después de una
+> actualización del sistema, además, tiene que releer sus instrucciones una vez: lo hace solo,
+> un par de minutos después de iniciar sesión. En ordenadores sin tarjeta gráfica dedicada,
+> todo esto se nota más.
 
 ## Qué le puedes pedir
 
@@ -29,6 +34,7 @@ si tarda demasiado, puedes pulsar **Cancelar**.
 | Ver el espacio libre | «¿Cuánto espacio me queda?», «¿Qué ocupa más en Descargas?» | No, solo mira |
 | Conocer tu equipo | «¿Qué procesador y gráfica tengo?», «¿Cuánta memoria tengo?» | No, solo mira |
 | Modo oscuro o claro | «Pon el modo oscuro» | Sí, si lo apruebas |
+| Cambiar el fondo de pantalla | «Pon el fondo en negro», «Cámbiame el fondo» (el de S.O.I.A. o un color liso) | Sí, si lo apruebas |
 | Ahorrar batería o ir más rápido | «Quiero ahorrar batería», «Pon el modo rendimiento» | Sí, si lo apruebas |
 | Jugar sin interrupciones | «Voy a jugar», «Necesito que dure la batería» | Sí, si lo apruebas |
 | Instalar un programa | «Instala GIMP», «Instálame Telegram» | Sí, si lo apruebas |
@@ -37,7 +43,7 @@ si tarda demasiado, puedes pulsar **Cancelar**.
 | Que lo haga solo cada cierto tiempo | «Cada viernes a las 18:00, limpia Descargas» | Sí, si lo apruebas |
 
 Para responder sobre tu equipo, el asistente **consulta antes** (debajo de la respuesta
-verás «Ha consultado: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
+verás «Consultas: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
 sueltas ni toca archivos a su antojo.
 
 ## Aprobar o rechazar un cambio
@@ -79,8 +85,25 @@ modo oscuro. Lo verás en **Lo que recuerdo** como «"modo cueva" significa el m
 deja de usarlo en cuanto lo olvidas. Si le dices que ahora significa otra cosa, se queda con lo
 nuevo.
 
-**Nueva conversación** (o **Ctrl+N**) empieza de cero (lo que recuerda se mantiene).
-Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
+**Nueva conversación** no borra lo que recuerda de ti. Todos los botones de la barra se alcanzan con **Tab** y se pulsan con **Espacio**.
+
+## Buscar en tus documentos
+
+El asistente puede buscar en tus documentos por lo que dicen, no solo por su nombre:
+«¿dónde apunté cuándo toca vacunar al perro?», «busca la factura de la luz».
+
+- **Primero hay que activarla**, como la voz: su modelo (unos 490 MiB) no viene con el
+  sistema y solo se descarga si lo pides, firmado y comprobado. Mientras no esté, el
+  asistente te dice cómo activarla. Se activa en la página **Búsqueda** del Asistente, que
+  enseña antes cuánto ocupa; ahí mismo se desactiva y se borra el modelo. Desde la terminal:
+  `soia-ia busqueda activar` y `soia-ia busqueda desactivar`.
+- **No mira nada hasta que tú se lo digas.** Después elige en qué carpetas buscar: con «Añadir
+  carpeta…» en la misma página, o pidiéndoselo: «busca también en Documentos». Leerá sus
+  documentos poco a poco (de texto, Markdown, LibreOffice, Word y PDF). Las carpetas ocultas y la carpeta personal entera no.
+- Lo que lee se queda en tu equipo, en un índice privado de tu carpeta personal. Nada sale a
+  internet.
+- «Quitar», al lado de cada carpeta (o «deja de buscar en Documentos»), la quita y borra lo que
+  había leído de ella. Tus documentos no se tocan. Para borrar el índice entero: `python3 -m soia_core busqueda borrar`.
 
 ## Rutinas: que lo haga solo
 
@@ -94,7 +117,8 @@ En **Rutinas** (arriba) ves las que tienes y cuándo toca la siguiente. Con cada
 - **Ejecutar ahora**: la hace ya, sin esperar (también queda en el Historial).
 - **Pausar**: deja de hacerse hasta que pulses **Reactivar**. Lo que tocaba mientras estaba
   en pausa no se recupera.
-- **Quitar**: la borra.
+- **Quitar**: la borra. También se lo puedes pedir al asistente sin saber cómo se llama: «quita
+  la rutina del perfil de ahorro». Si hay varias que encajan, te pregunta cuál.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-18-rutinas-pagina.png" alt="Página Rutinas con la rutina Limpiar Descargas y el botón Quitar" width="560"></p>
 

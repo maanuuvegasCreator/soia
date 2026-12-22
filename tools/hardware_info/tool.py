@@ -4,8 +4,27 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from soia_core.hardware import detect
-from soia_core.tool import Outcome, Plan
+from soia_core.hardware import Hardware, detect
+from soia_core.tool import Outcome, Plan, size_text
+
+
+def brief(hw: Hardware) -> str:
+    """Lo mismo, como se le cuenta al modelo."""
+    kinds = {True: "integrada", False: "dedicada", None: ""}
+    lines = [
+        f"{'Portátil' if hw.laptop else 'Ordenador de sobremesa'}.",
+        f"Procesador: {hw.cpu.model} ({hw.cpu.physical_cores} núcleos, "
+        f"{hw.cpu.logical_cores} hilos).",
+        f"Memoria RAM: {size_text(hw.ram_mib)}.",
+    ]
+    for gpu in hw.gpus:
+        memory = f" con {size_text(gpu.vram_mib)}" if gpu.vram_mib else ""
+        kind = " ".join(x for x in (gpu.vendor, kinds[gpu.integrated]) if x)
+        speeds = "acelera la IA" if gpu.ai_acceleration else "no acelera la IA"
+        lines.append(f"Gráfica: {kind}{memory} ({speeds}).")
+    if hw.disk_free_mib is not None:
+        lines.append(f"Disco: {size_text(hw.disk_free_mib)} libres.")
+    return " ".join(lines)
 
 
 def plan(args: Mapping[str, object]) -> Plan:
@@ -34,7 +53,8 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
             "graficas": gpus,
             "disco_libre_mib": hw.disk_free_mib,
             "portatil": hw.laptop,
-        }
+        },
+        brief=brief(hw),
     )
 
 

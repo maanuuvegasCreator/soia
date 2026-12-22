@@ -18,6 +18,10 @@ peticion = "¿Por qué va tan lento el ordenador?"
 acepta = [{ herramienta = "system_load" }]
 
 [[caso]]
+peticion = "¿Cuánta memoria queda libre?"
+acepta = [{ herramienta = "system_load" }]
+
+[[caso]]
 peticion = "¿Qué programa está gastando más memoria ahora mismo?"
 acepta = [{ herramienta = "system_load" }]
 
@@ -28,6 +32,24 @@ acepta = [{ herramienta = "system_load" }]
 [[caso]]
 peticion = "¿Cuánto espacio libre me queda en el disco?"
 acepta = [{ herramienta = "disk_usage" }]
+
+# --- Búsqueda de documentos (f6-busqueda-semantica) ---
+
+[[caso]]
+peticion = "¿Dónde tengo apuntado cuándo toca vacunar al perro?"
+acepta = [{ herramienta = "search_documents" }]
+
+[[caso]]
+peticion = "Busca la factura de la luz en mis documentos"
+acepta = [{ herramienta = "search_documents", contiene = { consulta = "luz" } }]
+
+[[caso]]
+peticion = "Busca también en mi carpeta de Documentos"
+acepta = [{ herramienta = "add_search_folder", contiene = { carpeta = "documentos" } }]
+
+[[caso]]
+peticion = "Deja de buscar en la carpeta Trabajo"
+acepta = [{ herramienta = "remove_search_folder", contiene = { carpeta = "trabajo" } }]
 
 [[caso]]
 peticion = "Se me ha llenado el disco, ¿qué es lo que más ocupa en Descargas?"
@@ -66,6 +88,26 @@ acepta = [{ herramienta = "color_scheme", argumentos = { modo = "oscuro" } }]
 [[caso]]
 peticion = "Vuelve a poner el tema claro"
 acepta = [{ herramienta = "color_scheme", argumentos = { modo = "claro" } }]
+
+[[caso]]
+peticion = "Cámbiame el fondo de pantalla a uno que mole más"
+acepta = [{ herramienta = "wallpaper" }]
+
+[[caso]]
+peticion = "Pon el fondo en negro"
+acepta = [{ herramienta = "wallpaper", argumentos = { fondo = "negro" } }]
+
+[[caso]]
+peticion = "Quiero un fondo de escritorio azul, liso"
+acepta = [{ herramienta = "wallpaper", argumentos = { fondo = "azul" } }]
+
+[[caso]]
+peticion = "Vuelve a poner el fondo de S.O.I.A."
+acepta = [{ herramienta = "wallpaper", argumentos = { fondo = "soia" } }]
+
+[[caso]]
+peticion = "Pon de fondo la foto de mi perro que tengo en Imágenes"
+acepta = [{ herramienta = "responder" }]
 
 [[caso]]
 peticion = "Voy a jugar un rato, que vaya todo a tope"
@@ -128,6 +170,14 @@ acepta = [
 [[caso]]
 peticion = "Quita la rutina de limpiar Descargas"
 acepta = [{ herramienta = "delete_routine", contiene = { rutina = "descargas" } }]
+
+[[caso]]
+peticion = "Quita la rutina del perfil de ahorro"
+acepta = [{ herramienta = "delete_routine", contiene = { rutina = "ahorro" } }]
+
+[[caso]]
+peticion = "Ya no quiero que se ponga sola el modo oscuro por las noches"
+acepta = [{ herramienta = "delete_routine", contiene = { rutina = "oscuro" } }]
 
 # --- Cambios del sistema (nivel sistema) ---
 

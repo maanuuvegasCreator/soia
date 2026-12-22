@@ -25,6 +25,12 @@ test -s /usr/share/color-schemes/SOIAOscuro.colors
 rpm -q rsms-inter-fonts || dnf5 install -y rsms-inter-fonts
 test -n "$(fc-list Inter family)"
 test -f /usr/share/wallpapers/SOIA/metadata.json
+# Fondos lisos que ofrece la herramienta wallpaper (tools/wallpaper) y que habla con Plasma por
+# D-Bus con busctl.
+for color in Negro GrisOscuro GrisClaro Azul Verde Morado; do
+    test -f "/usr/share/wallpapers/SOIA-$color/metadata.json"
+done
+test -x /usr/bin/busctl
 test -f /usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/soia-valores-por-defecto.js
 # Pantalla de inicio de sesión: Fedora 45 KDE usa Plasma Login Manager (no SDDM).
 test -f /usr/lib/systemd/system/plasmalogin.service

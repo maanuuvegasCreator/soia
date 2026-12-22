@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from soia_core.llm import LlamaClient, LlmError
+from soia_core.llm import ContextFullError, LlamaClient, LlmError
 
 unix_only = pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or os.name == "nt", reason="AF_UNIX")
 SCHEMA: dict[str, object] = {"type": "object"}
@@ -34,6 +34,8 @@ if sys.platform != "win32":
         warm_status: int
         saved: set[str]
         calls: list[tuple[str, dict[str, object] | None]]
+        pieces: list[bytes]  # eventos de una respuesta en directo
+        pause: threading.Event  # tras el primer evento, espera a que se active
 
     class _FakeLlamaHandler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -75,8 +77,26 @@ if sys.platform != "win32":
                 self._reply(200, {})
             elif body.get("max_tokens") == 1:  # precalentar el prompt fijo
                 self._reply(server.warm_status, {"choices": [{"message": {"content": "."}}]})
+            elif body["messages"][-1]["content"] == "larguísimo":
+                self._reply(400, {"error": {"type": "exceed_context_size_error", "code": 400}})
+            elif body.get("stream"):
+                self._stream(server)
             else:
                 self._reply(200, {"choices": [{"message": {"content": '{"respuesta": "Hola"}'}}]})
+
+        def _stream(self, server: _FakeLlama) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            for piece in server.pieces:
+                try:
+                    self.wfile.write(piece + b"\n\n")
+                except OSError:
+                    server.calls.append(("cortado", None))
+                    return
+                server.pause.wait(10)
+            self.close_connection = True
 
 
 @pytest.fixture
@@ -84,6 +104,8 @@ def fake_llama(tmp_path: Path) -> Iterator[_FakeLlama]:
     server = _FakeLlama(str(tmp_path / "llama.sock"), _FakeLlamaHandler)
     server.loading, server.restore_status, server.warm_status = 0, 200, 200
     server.saved, server.calls = set(), []
+    server.pieces, server.pause = [], threading.Event()
+    server.pause.set()
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield server
@@ -187,3 +209,139 @@ def test_engine_down_is_an_error(tmp_path: Path) -> None:
     c = LlamaClient(tmp_path / "no-existe.sock", timeout=1, ready_timeout=1)
     with pytest.raises(LlmError, match="no se puede hablar"):
         c.chat(MESSAGES, SCHEMA)
+
+
+# --- Respuesta en directo, preparar y cancelar (decisión 58) ----------------------------------
+
+
+def event(text: str) -> bytes:
+    data = {"choices": [{"delta": {"content": text}}]}
+    return b"data: " + json.dumps(data, ensure_ascii=False).encode()
+
+
+ROLE = b'data: {"choices": [{"delta": {"role": "assistant", "content": null}}]}'
+DONE = b"data: [DONE]"
+
+
+@unix_only
+def test_stream_delivers_what_is_written_so_far(fake_llama: _FakeLlama, tmp_path: Path) -> None:
+    fake_llama.pieces = [ROLE, event('{"responder"'), b": comentario", event(': "¡Hola!"}'), DONE]
+    seen: list[str] = []
+    raw = client(fake_llama, tmp_path).chat_stream(MESSAGES, SCHEMA, seen.append)
+    assert raw == '{"responder": "¡Hola!"}' and seen == ['{"responder"', raw]
+    body = fake_llama.calls[-1][1]
+    assert body is not None and body["stream"] is True and "response_format" in body
+
+
+@unix_only
+@pytest.mark.parametrize(
+    ("pieces", "message"),
+    [
+        ([event("{"), b'data: {"error": {"message": "x"}}'], "ha fallado"),
+        ([event("{")], "ha cortado"),  # sin [DONE]: a medias no vale
+        ([b"data: esto no es JSON"], "formato inesperado"),
+    ],
+)
+def test_broken_stream_is_an_error(
+    fake_llama: _FakeLlama, tmp_path: Path, pieces: list[bytes], message: str
+) -> None:
+    fake_llama.pieces = pieces
+    c = client(fake_llama, tmp_path)
+    with pytest.raises(LlmError, match=message):
+        c.chat_stream(MESSAGES, SCHEMA, lambda _raw: None)
+    assert not c.warm()  # la próxima vez se comprueba que el motor esté bien
+
+
+@unix_only
+def test_cancel_stops_the_engine_and_the_next_question_works(
+    fake_llama: _FakeLlama, tmp_path: Path
+) -> None:
+    fake_llama.pieces = [event("{"), *[event("x")] * 200, DONE]
+    fake_llama.pause.clear()
+    c = client(fake_llama, tmp_path)
+    writing = threading.Event()
+    failed: list[str] = []
+
+    def question() -> None:
+        try:
+            c.chat_stream(MESSAGES, SCHEMA, lambda _raw: writing.set())
+        except LlmError as exc:
+            failed.append(str(exc))
+
+    c.start()
+    thread = threading.Thread(target=question)
+    thread.start()
+    assert writing.wait(5)
+    c.cancel()
+    thread.join(5)
+    assert not thread.is_alive() and failed == ["cancelado."]
+    with pytest.raises(LlmError, match="cancelado"):  # la misma pregunta no sigue por otro lado
+        c.chat(MESSAGES, SCHEMA)
+    assert c.warm()
+    fake_llama.pause.set()
+    c.start()  # otra pregunta
+    assert c.chat(MESSAGES, SCHEMA) == '{"respuesta": "Hola"}'
+    assert ("cortado", None) in fake_llama.calls
+
+
+@unix_only
+def test_cancel_while_the_model_loads_keeps_loading(fake_llama: _FakeLlama, tmp_path: Path) -> None:
+    """Cancelar mientras carga responde ya, pero la carga no se tira: servirá para la próxima."""
+    fake_llama.loading = 1  # `_wait_ready` espera 1 s entre intentos
+    c = client(fake_llama, tmp_path)
+    c.start()
+    threading.Timer(0.3, c.cancel).start()
+    begin = time.monotonic()
+    with pytest.raises(LlmError, match="cancelado"):
+        c.chat(MESSAGES, SCHEMA)
+    assert time.monotonic() - begin < 0.9
+    for _ in range(100):
+        if c.warm():
+            break
+        time.sleep(0.05)
+    assert c.warm()
+    fake_llama.calls.clear()
+    c.start()
+    c.chat(MESSAGES, SCHEMA)
+    assert [p for p, _ in fake_llama.calls] == ["POST /v1/chat/completions"]
+
+
+@unix_only
+def test_prepare_leaves_only_the_question(fake_llama: _FakeLlama, tmp_path: Path) -> None:
+    c = client(fake_llama, tmp_path)
+    assert not c.warm() and c.prepare() and c.warm()
+    fake_llama.calls.clear()
+    assert c.prepare()  # ya está: no se repite
+    c.chat(MESSAGES, SCHEMA)
+    assert [p for p, _ in fake_llama.calls] == ["POST /v1/chat/completions"]
+
+
+@unix_only
+def test_prime_reads_the_conversation_without_answering(
+    fake_llama: _FakeLlama, tmp_path: Path
+) -> None:
+    c = client(fake_llama, tmp_path)
+    c.prepare()
+    fake_llama.calls.clear()
+    c.prime(MESSAGES)
+    body = fake_llama.calls[-1][1]
+    assert body is not None and body["max_tokens"] == 1 and body["messages"] == MESSAGES
+    fake_llama.shutdown()
+    fake_llama.server_close()
+    c.prime(MESSAGES)  # con el motor caído, no pasa nada
+
+
+def test_prepare_with_the_engine_down_does_not_raise(tmp_path: Path) -> None:
+    if not hasattr(socket, "AF_UNIX") or os.name == "nt":
+        pytest.skip("AF_UNIX")
+    assert LlamaClient(tmp_path / "no.sock", timeout=1, ready_timeout=1).prepare() is False
+
+
+@unix_only
+def test_a_text_that_does_not_fit_has_its_own_error(fake_llama: _FakeLlama, tmp_path: Path) -> None:
+    c = client(fake_llama, tmp_path)
+    messages = [MESSAGES[0], {"role": "user", "content": "larguísimo"}]
+    with pytest.raises(ContextFullError):
+        c.chat(messages, SCHEMA)
+    with pytest.raises(ContextFullError):
+        c.chat_stream(messages, SCHEMA, lambda _raw: None)

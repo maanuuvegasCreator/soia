@@ -8,6 +8,15 @@ from soia_core.routines import Routines
 from soia_core.tool import Outcome, Plan
 
 
+def brief(routines: list[dict[str, object]]) -> str:
+    """Lo mismo, como se le cuenta al modelo."""
+    if not routines:
+        return "No hay ninguna rutina."
+    return "Rutinas: " + "; ".join(
+        f"«{r['nombre']}», {r['cuando']}{' (en pausa)' if r['en_pausa'] else ''}" for r in routines
+    )
+
+
 def plan(args: Mapping[str, object]) -> Plan:
     return Plan(summary="Consultar las rutinas.")
 
@@ -25,7 +34,7 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
         }
         for r in Routines().public()
     ]
-    return Outcome(result={"rutinas": routines, "total": len(routines)})
+    return Outcome(result={"rutinas": routines, "total": len(routines)}, brief=brief(routines))
 
 
 def undo(undo_data: Mapping[str, object]) -> None:

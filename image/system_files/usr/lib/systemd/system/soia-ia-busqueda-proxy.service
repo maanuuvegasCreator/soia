@@ -1,0 +1,38 @@
+[Unit]
+Description=SOIA: puente a la búsqueda de documentos (la para tras 10 minutos sin uso)
+Documentation=file:///usr/share/doc/soia/conexiones.md
+# El motor arranca con la primera petición y se para cuando este puente sale (StopWhenUnneeded).
+Requires=soia-ia-busqueda.service
+After=soia-ia-busqueda.service
+PartOf=soia-ia.target
+
+[Service]
+Type=notify
+# El mismo puente que el motor del chat (75-ia.sh); el texto y los vectores pasan por él.
+ExecStart=/usr/libexec/soia/soia-ia-proxyd --exit-idle-time=10min /run/soia-ia-busqueda-motor/busqueda.sock
+
+# --- Aislamiento: solo conecta dos sockets Unix locales, sin red (principio 2) ---
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=

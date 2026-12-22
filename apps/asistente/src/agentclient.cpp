@@ -52,12 +52,22 @@ void AgentClient::setBusy(bool busy)
     }
 }
 
-void AgentClient::ask(const QString &text)
+void AgentClient::ask(const QString &text, bool follow)
 {
     const QString question = text.trimmed();
-    if (!question.isEmpty()) {
-        send(QStringLiteral("peticion"), question);
+    if (question.isEmpty()) {
+        return;
     }
+    QJsonObject request;
+    request.insert(QStringLiteral("peticion"), question);
+    request.insert(QStringLiteral("en_directo"), true);
+    request.insert(QStringLiteral("seguir"), follow);
+    sendRequest(request, TimeoutMs);
+}
+
+void AgentClient::prepare()
+{
+    send(QStringLiteral("preparar"), true);
 }
 
 void AgentClient::confirm(const QString &proposalId)
@@ -147,11 +157,18 @@ void AgentClient::setSuggestionsEnabled(bool enabled)
 
 void AgentClient::send(const QString &key, const QJsonValue &value)
 {
+    const bool slow = key == QLatin1String("confirmar") || key == QLatin1String("deshacer")
+        || key == QLatin1String("ejecutar_rutina");
+    QJsonObject request;
+    request.insert(key, value);
+    sendRequest(request, slow ? ActionTimeoutMs : TimeoutMs);
+}
+
+void AgentClient::sendRequest(const QJsonObject &request, int timeoutMs)
+{
     if (m_busy) {
         return;
     }
-    QJsonObject request;
-    request.insert(key, value);
     QByteArray line = QJsonDocument(request).toJson(QJsonDocument::Compact);
     line.append('\n');
     if (line.size() > MaxRequest) {
@@ -167,9 +184,7 @@ void AgentClient::send(const QString &key, const QJsonValue &value)
         m_socket->write(line);
     });
     setBusy(true);
-    const bool slow = key == QLatin1String("confirmar") || key == QLatin1String("deshacer")
-        || key == QLatin1String("ejecutar_rutina");
-    m_timeout.start(slow ? ActionTimeoutMs : TimeoutMs);
+    m_timeout.start(timeoutMs);
     m_socket->connectToServer(socketPath());
 }
 
@@ -199,18 +214,33 @@ void AgentClient::onReadyRead()
         Q_EMIT failed(i18n("El asistente ha devuelto una respuesta que no se entiende."));
         return;
     }
-    const qsizetype end = m_buffer.indexOf('\n');
-    if (end < 0) {
-        return;
+    // Al avisar a la ventana, esta puede cancelar (m_socket pasa a ser nulo): se deja ahí.
+    while (m_socket) {
+        const qsizetype end = m_buffer.indexOf('\n');
+        if (end < 0) {
+            return;
+        }
+        QJsonParseError parseError;
+        const QJsonDocument document = QJsonDocument::fromJson(m_buffer.left(end), &parseError);
+        m_buffer.remove(0, end + 1);
+        if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+            finish();
+            Q_EMIT failed(i18n("El asistente ha devuelto una respuesta que no se entiende."));
+            return;
+        }
+        const QJsonObject message = document.object();
+        if (message.contains(QLatin1String("parcial"))) {
+            Q_EMIT writing(message.value(QLatin1String("parcial")).toString());
+        } else if (message.contains(QLatin1String("consultando"))) {
+            Q_EMIT consulting(message.value(QLatin1String("consultando")).toString());
+        } else if (message.contains(QLatin1String("consultado"))) {
+            Q_EMIT consulted(message.value(QLatin1String("consultado")).toString());
+        } else {
+            finish();
+            Q_EMIT replied(message.toVariantMap());
+            return;
+        }
     }
-    QJsonParseError parseError;
-    const QJsonDocument document = QJsonDocument::fromJson(m_buffer.left(end), &parseError);
-    finish();
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        Q_EMIT failed(i18n("El asistente ha devuelto una respuesta que no se entiende."));
-        return;
-    }
-    Q_EMIT replied(document.object().toVariantMap());
 }
 
 void AgentClient::onError(QLocalSocket::LocalSocketError error)

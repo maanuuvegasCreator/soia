@@ -7,6 +7,10 @@
 # con nuestra clave cosign, igual que la imagen: los equipos lo descargan con skopeo y la
 # política de firmas lo rechaza si la firma no es válida (soia-modelos.service).
 #
+# El modelo de la búsqueda de documentos (/usr/share/soia/busqueda.toml, decisión 56) se
+# publica igual, con la etiqueta «busqueda-<nivel>» y desde la revisión fijada en su catálogo;
+# los equipos solo lo descargan si la persona activa la búsqueda.
+#
 # Solo desde `produccion` (la rama que publica), a mano o cuando cambia el catálogo. Si un
 # nivel ya está publicado con el mismo SHA256, no se vuelve a subir.
 name: Publicar modelos de IA
@@ -17,6 +21,7 @@ on:
       - produccion
     paths:
       - "image/system_files/usr/share/soia/modelos.toml"
+      - "image/system_files/usr/share/soia/busqueda.toml"
   workflow_dispatch:
 
 permissions: {}
@@ -44,21 +49,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Leer modelos.toml
+      - name: Leer modelos.toml y busqueda.toml
         id: leer
         run: |
           python3 - <<'EOF' >> "${GITHUB_OUTPUT}"
           import json, tomllib
-          data = tomllib.load(open("image/system_files/usr/share/soia/modelos.toml", "rb"))
+          share = "image/system_files/usr/share/soia"
+          chat = tomllib.load(open(f"{share}/modelos.toml", "rb"))
           niveles = [
-              {"id": n["id"], "archivo": n["archivo"], "sha256": n["sha256"], "origen": n["origen"]}
-              for n in data["nivel"]
+              {"id": n["id"], "etiqueta": f"modelo-{n['id']}", "archivo": n["archivo"],
+               "sha256": n["sha256"], "origen": n["origen"], "revision": "main"}
+              for n in chat["nivel"]
+          ]
+          busqueda = tomllib.load(open(f"{share}/busqueda.toml", "rb"))
+          niveles += [
+              {"id": n["id"], "etiqueta": f"busqueda-{n['id']}", "archivo": n["archivo"],
+               "sha256": n["modelo"]["sha256"], "origen": n["origen"], "revision": n["revision"]}
+              for n in busqueda["nivel"]
           ]
           print("niveles=" + json.dumps(niveles))
           EOF
 
   publicar:
-    name: Publicar ${{ matrix.nivel.id }}
+    name: Publicar ${{ matrix.nivel.etiqueta }}
     needs: niveles
     runs-on: ubuntu-26.04
     permissions:
@@ -71,6 +84,8 @@ jobs:
         nivel: ${{ fromJSON(needs.niveles.outputs.niveles) }}
     env:
       NIVEL: ${{ matrix.nivel.id }}
+      ETIQUETA: ${{ matrix.nivel.etiqueta }}
+      REVISION: ${{ matrix.nivel.revision }}
       ARCHIVO: ${{ matrix.nivel.archivo }}
       SHA256: ${{ matrix.nivel.sha256 }}
       ORIGEN: ${{ matrix.nivel.origen }}
@@ -79,9 +94,11 @@ jobs:
         run: |
           REPO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/soia"
           echo "REPO=${REPO}" >> "${GITHUB_ENV}"
-          echo "DESTINO=${REPO}:modelo-${NIVEL}" >> "${GITHUB_ENV}"
+          echo "DESTINO=${REPO}:${ETIQUETA}" >> "${GITHUB_ENV}"
           # El catálogo viene del repositorio, pero se valida igual antes de usarlo.
-          [[ "${NIVEL}" =~ ^[a-z0-9_-]+$ && "${ARCHIVO}" =~ ^[A-Za-z0-9._-]+\.gguf$ && "${SHA256}" =~ ^[0-9a-f]{64}$ ]]
+          [[ "${NIVEL}" =~ ^[a-z0-9_-]+$ && "${ETIQUETA}" =~ ^(modelo|busqueda)-[a-z0-9_-]+$ ]]
+          [[ "${ARCHIVO}" =~ ^[A-Za-z0-9._-]+\.gguf$ && "${SHA256}" =~ ^[0-9a-f]{64}$ ]]
+          [[ "${REVISION}" == main || "${REVISION}" =~ ^[0-9a-f]{40}$ ]]
           [[ "${ORIGEN}" =~ ^https://huggingface\.co/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]
 
       - name: Instalar ORAS (versión fijada y verificada)
@@ -116,7 +133,7 @@ jobs:
         run: |
           # /mnt tiene mucho más espacio que / en los runners (el mayor modelo ocupa 9 GB).
           sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/modelos
-          curl -fL --retry 3 -o "/mnt/modelos/${ARCHIVO}" "${ORIGEN}/resolve/main/${ARCHIVO}"
+          curl -fL --retry 3 -o "/mnt/modelos/${ARCHIVO}" "${ORIGEN}/resolve/${REVISION}/${ARCHIVO}"
           echo "${SHA256}  /mnt/modelos/${ARCHIVO}" | sha256sum -c -
 
       - name: Subir como artefacto OCI
@@ -126,7 +143,7 @@ jobs:
           oras push "${DESTINO}" \
             --artifact-type application/vnd.soia.modelo.v1 \
             --annotation "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
-            --annotation "org.opencontainers.image.description=Modelo de IA de S.O.I.A. (nivel ${NIVEL}): ${ORIGEN}" \
+            --annotation "org.opencontainers.image.description=Modelo de IA de S.O.I.A. (${ETIQUETA}): ${ORIGEN}" \
             "${ARCHIVO}:application/vnd.soia.gguf"
 
       - name: Digest del artefacto

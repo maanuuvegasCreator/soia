@@ -29,4 +29,16 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/soia/soia-voz</annotate>
   </action>
+  <!-- Búsqueda de documentos bajo demanda (decisión 56): igual que la voz, con su ayudante
+       /usr/libexec/soia/soia-busqueda y su regla (50-soia-busqueda.rules). -->
+  <action id="org.soia.ia.busqueda">
+    <description>Activar o desactivar la búsqueda de documentos de la IA local</description>
+    <message>Para descargar o quitar el modelo de la búsqueda de documentos hace falta la contraseña de administrador.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/soia/soia-busqueda</annotate>
+  </action>
 </policyconfig>

@@ -1,0 +1,11 @@
+nombre = "remove_search_folder"
+descripcion = "Deja de buscar en una carpeta: la quita de la búsqueda de documentos y olvida lo que se había leído de ella. No borra la carpeta ni sus archivos: no sirve para borrar ni para liberar espacio."
+permiso = "usuario"
+reversible = true
+deshacer = "Se vuelve a añadir la carpeta a la búsqueda (sus documentos se leen otra vez)."
+
+[argumentos.carpeta]
+tipo = "texto"
+descripcion = "La carpeta que se quita, p. ej. «Documentos»."
+obligatorio = true
+max_longitud = 200

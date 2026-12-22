@@ -34,8 +34,8 @@ class FakeModel:
 
     def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str:
         self.systems.append(messages[0]["content"])
-        self.requests.append(messages[1]["content"])
-        return json.dumps({"herramienta": "responder", "argumentos": {"texto": "Vale."}})
+        self.requests.append(messages[-1]["content"])
+        return json.dumps({"responder": "Vale."})
 
 
 def test_memory_file_is_private_and_deduplicated(tmp_path: Path) -> None:

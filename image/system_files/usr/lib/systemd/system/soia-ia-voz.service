@@ -13,6 +13,8 @@ StopWhenUnneeded=yes
 
 [Service]
 Type=simple
+# Con menos prioridad de CPU que el escritorio cuando compiten (decisión 57).
+Slice=soia.slice
 # El mismo llama-server de la imagen (sin OpenSSL, decisión 34), solo en un socket Unix y sin
 # interfaz web. Una petición cada vez: las frases se piden en orden. 4096 de contexto caben la
 # grabación de referencia de Qwen3-TTS y la frase (Pocket usa ~210 MiB con este valor).
