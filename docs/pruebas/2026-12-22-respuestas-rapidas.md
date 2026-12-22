@@ -75,9 +75,34 @@ Preguntas encadenadas (12, fuera de `evaluar`): «¿y el disco?», «uf, mejor e
 - «Quita la rutina del modo oscuro» encuentra «Modo oscuro todos los días» entre dos rutinas; al
   deshacerlo, la rutina vuelve.
 - Cerrar la conexión a mitad de la respuesta para el motor (0 % de CPU).
+- **Modelo sin cargar:** con el motor parado, «Hola» empieza a contestarse a los 9,4 s y acaba a los
+  13,1 s (antes, 35,6 s).
+- **Cachés del prompt:** al arrancar el motor pasan de 7 a 2.
+
+## Reparto de CPU (`soia.slice`, decisión 57)
+
+Motor escribiendo sin parar y tres procesos de la sesión pidiendo toda la CPU, en los mismos tres
+núcleos (el cuarto, libre: con los cuatro ocupados, VirtualBox congeló la VM). Medido 8 s con `cpu.stat`.
+
+| | IA | Sesión |
+|---|---|---|
+| Motor en `system.slice`, como antes | 52 % | 47 % |
+| Motor en `soia.slice` | 12 % | 84 % |
+
+## Búsqueda en documentos (decisión 56)
+
+Con el modelo oficial copiado a mano en la VM (mismo SHA256 que `busqueda.toml`) y seis documentos
+de prueba:
+
+- Los seis quedan leídos en 14 s, contando la carga del modelo. El motor ocupa 672 MiB.
+- «Busca en mis documentos cuánto pago de alquiler» contesta «720 euros» y dice de qué contrato sale.
+- **Falta:** probar la activación desde la página «Búsqueda», que descarga el modelo firmado. Solo
+  se puede cuando `modelos.yml` lo publique desde `produccion`.
 
 ## Fallos encontrados y arreglados
 
+- Al pasar los motores a `soia.slice`, `systemd-oomd` dejaba de vigilarlos. Ahora lleva el mismo
+  límite que `system.slice`, y `oomctl` lo enseña en la VM.
 - Leer por adelantado la conversación no servía: la plantilla de Qwen3 escribe distinto el último
   mensaje si no hay otra pregunta detrás. Cada pregunta encadenada releía unos 55 tokens de más.
 - Un ejemplo del prompt con Krita hacía que el modelo pequeño propusiera Krita al pedir GIMP.
