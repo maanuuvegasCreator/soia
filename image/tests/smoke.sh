@@ -103,6 +103,8 @@ check() {
     check "Carga bajo demanda: solo el socket se habilita; el motor no arranca con el equipo" '[ "$(systemctl is-enabled soia-ia-llama.socket 2>/dev/null)" = enabled ] && [ "$(systemctl is-enabled soia-ia-llama.service 2>/dev/null)" = static ] && grep -qx StopWhenUnneeded=yes /usr/lib/systemd/system/soia-ia-llama.service'
     check "Carga bajo demanda: socket Unix (nunca TCP) y se descarga tras 10 min sin uso" 'grep -qx "ListenStream=/run/soia-ia/llama.sock" /usr/lib/systemd/system/soia-ia-llama.socket && grep -q -- "--exit-idle-time=10min" /usr/lib/systemd/system/soia-ia-proxy.service && test -x /usr/libexec/soia/soia-ia-proxyd'
     check "Puente del motor: sin red impuesto por systemd" 'u=/usr/lib/systemd/system/soia-ia-proxy.service; for k in PrivateNetwork=yes IPAddressDeny=any RestrictAddressFamilies=AF_UNIX DynamicUser=yes ProtectSystem=strict NoNewPrivileges=yes; do grep -qx "$k" "$u" || exit 1; done'
+    # Decisión 57: todo servicio que ejecute llama-server va en soia.slice (también los que se añadan).
+    check "Motores de IA: ceden la CPU al escritorio (soia.slice, decisión 57)" 'd=/usr/lib/systemd/system; grep -qx CPUWeight=20 "$d/soia.slice" || exit 1; n=0; for u in $(grep -l "^ExecStart=/usr/libexec/soia/llama-server" "$d"/*.service); do grep -qx Slice=soia.slice "$u" || exit 1; n=$((n+1)); done; [ "$n" -ge 3 ]'
     check "Carpeta de modelos (tmpfiles)" 'grep -q "/var/lib/soia/modelos" /usr/lib/tmpfiles.d/soia-ia.conf'
     check "Descargador de modelos instalado (skopeo y jq presentes)" 'test -x /usr/libexec/soia/soia-modelos && command -v skopeo && command -v jq'
     check "Descargador: timer habilitado" '[ "$(systemctl is-enabled soia-modelos.timer 2>/dev/null)" = enabled ]'

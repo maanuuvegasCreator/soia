@@ -13,6 +13,8 @@ ConditionPathExists=!/etc/soia/ia-desactivada
 
 [Service]
 Type=simple
+# Con menos prioridad de CPU que el escritorio cuando compiten (decisión 57).
+Slice=soia.slice
 # Escucha SOLO en un socket Unix (llama-server usa AF_UNIX si --host acaba en .sock).
 # Sin interfaz web y sin poder descargar nada (compilado sin OpenSSL, decisión 34).
 # Es el socket interno: al agente le llega por el proxy (/run/soia-ia/llama.sock).
