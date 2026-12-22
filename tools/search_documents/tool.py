@@ -17,7 +17,10 @@ from soia_core.tool import Outcome, Plan
 
 REFRESH_SECONDS = 20.0
 TOP = 5
-TOLD = 3  # de cuántos se le cuenta el texto al modelo (la app los recibe todos)
+# Al modelo solo se le cuentan los que se acercan al mejor (la app los recibe todos): leer
+# documentos que no vienen a cuento tardaba más que contestar.
+TOLD = 3
+CLOSE = 0.7  # parte de la nota del mejor
 
 
 def embedder() -> Embedder:
@@ -28,14 +31,16 @@ def ready() -> bool:
     return installed()
 
 
-def brief(folders: list[str], hits: list[tuple[str, str]], pending: int) -> str:
-    """Lo mismo, como se le cuenta al modelo: el texto solo de los que más se parecen."""
+def brief(folders: list[str], hits: list[tuple[str, str, float]], pending: int) -> str:
+    """Lo mismo, como se le cuenta al modelo: solo los que más se parecen."""
     if not hits:
         text = f"No hay ningún documento parecido en {', '.join(folders)}."
     else:
+        enough = hits[0][2] * CLOSE
         text = "Documentos encontrados, del más al menos parecido:\n" + "\n".join(
-            f"- «{name}»" + (f": {snippet}" if place < TOLD else "")
-            for place, (name, snippet) in enumerate(hits)
+            f"- «{name}»: {snippet}"
+            for place, (name, snippet, score) in enumerate(hits[:TOLD])
+            if place == 0 or score >= enough
         )
     if pending:
         text += f"\nFaltan {pending} documentos por leer: puede haber más."
@@ -74,7 +79,7 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
     }
     if pending:
         result["aviso"] = f"Faltan {pending} documentos por leer: los resultados pueden cambiar."
-    found = [(shown(h.path), h.snippet) for h in hits]
+    found = [(shown(h.path), h.snippet, h.score) for h in hits]
     return Outcome(result=result, brief=brief([shown(f) for f in folders], found, pending))
 
 

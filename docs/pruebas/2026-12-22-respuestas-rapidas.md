@@ -110,13 +110,29 @@ de prueba:
 Tres de esas preguntas entran en `tools/evaluacion.toml`, que pasa a 64 casos: Qwen3-4B acierta 61
 (seguridad 8 de 8) y Qwen3-1.7B, 60 (7 de 8). De los 61 de antes, 58 y 57.
 
-**Falta:** probar la activación desde la página «Búsqueda», que descarga el modelo firmado. Solo
-se puede cuando `modelos.yml` lo publique desde `produccion`.
+**Activación desde la página «Búsqueda»**, con el modelo publicado por `modelos.yml`:
+
+- «Activar» descarga el modelo firmado (488 MiB) en 21 s, sin pedir la contraseña a un administrador
+  en su sesión, y el SHA256 es el del catálogo. Al acabar, la página dice «6 documentos leídos».
+- Al cancelar la contraseña dice «No se ha cambiado nada». «Desactivar» borra el modelo.
+- Sin activar, a «Busca en mis documentos cuándo caduca mi seguro» contesta que la búsqueda no está
+  activada y dónde se activa. No se inventa el dato.
+- `polkitd` no vio el permiso nuevo hasta reiniciarlo, porque los archivos se pusieron con la VM en
+  marcha.
+
+**Menos texto para el modelo.** Leía tres documentos aunque solo uno viniera a cuento. En diez
+búsquedas de prueba, el bueno saca 0,36 o más y el resto, 0,29 o menos. Ahora solo se le cuentan los
+que llegan al 70 % de la nota del mejor. «¿Qué dice mi contrato sobre la fianza?» baja de 40,7 a
+23,0 s, y la primera palabra, de 30,5 a 16,4 s (con un juego abierto en las dos medidas).
 
 ## Fallos encontrados y arreglados
 
 - Al pasar los motores a `soia.slice`, `systemd-oomd` dejaba de vigilarlos. Ahora lleva el mismo
   límite que `system.slice`, y `oomctl` lo enseña en la VM.
+- El aviso «se descarga en segundo plano» seguía en las páginas Búsqueda y Voz con la descarga
+  acabada.
+- Dos pruebas del agente fallaban de vez en cuando: esperaban al archivo del socket, que aparece un
+  instante antes de aceptar conexiones.
 - Leer por adelantado la conversación no servía: la plantilla de Qwen3 escribe distinto el último
   mensaje si no hay otra pregunta detrás. Cada pregunta encadenada releía unos 55 tokens de más.
 - Un ejemplo del prompt con Krita hacía que el modelo pequeño propusiera Krita al pedir GIMP.

@@ -154,8 +154,18 @@ def test_search_engine_missing_is_a_normal_error(
 
 def test_brief_tells_the_text_of_the_closest_ones_only() -> None:
     search = _module("search_documents")
-    hits = [(f"~/Documentos/{n}.txt", f"texto {n}") for n in range(5)]
-    text = search.brief(["~/Documentos"], hits, 7)
-    assert text.count("texto") == search.TOLD and "«~/Documentos/4.txt»" in text
+
+    def told(*scores: float) -> str:
+        hits = [(f"~/Documentos/{n}.txt", f"texto {n}", score) for n, score in enumerate(scores)]
+        return str(search.brief(["~/Documentos"], hits, 7))
+
+    # Uno destaca (notas medidas en la VM): los demás no se cuentan.
+    text = told(0.39, 0.18, 0.14, 0.14, 0.11)
+    assert "texto 0" in text and text.count("texto") == 1
     assert "Faltan 7 documentos" in text
+    # Varios parecidos: se cuentan, con un tope.
+    assert told(0.39, 0.29, 0.26).count("texto") == 2
+    assert told(0.5, 0.5, 0.5, 0.5, 0.5).count("texto") == search.TOLD
+    # Ninguno se parece (nota cero o negativa): al menos el primero.
+    assert told(-0.1, -0.2).count("texto") == 1
     assert "ningún documento parecido en ~/Documentos" in search.brief(["~/Documentos"], [], 0)
