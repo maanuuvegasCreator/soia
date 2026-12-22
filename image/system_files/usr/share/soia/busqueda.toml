@@ -16,7 +16,7 @@
 [[nivel]]
 id = "basico"
 nombre = "Nomic Embed Text v2 MoE"
-memoria_mib = 700  # estimado: 489 MiB de modelo y el contexto de 512 fichas; falta medirlo en VM
+memoria_mib = 700  # medido en VM: 672 MiB (489 de modelo y el contexto de 512 fichas)
 origen = "https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe-GGUF"
 revision = "ffbcf4c99e5d617dda10ec8c0e9f75754b0cbb80"
 archivo = "nomic-embed-text-v2-moe.Q8_0.gguf"

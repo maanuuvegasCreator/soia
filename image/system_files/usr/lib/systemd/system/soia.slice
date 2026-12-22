@@ -12,3 +12,8 @@ Before=slices.target
 # IA se queda con 1 de cada 11 partes; si solo compite la sesión, con 1 de cada 6.
 CPUWeight=20
 IOWeight=20
+# Lo mismo que pone Fedora en system.slice (10-oomd-per-slice-defaults.conf), de donde salen los
+# motores: si falta memoria de verdad, systemd-oomd puede cerrar el motor de la IA (se vuelve a
+# cargar solo). Sin esto solo vigilaba lo demás y habría cerrado antes el navegador.
+ManagedOOMMemoryPressure=kill
+ManagedOOMMemoryPressureLimit=80%
