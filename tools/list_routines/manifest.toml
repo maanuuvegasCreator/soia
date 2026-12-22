@@ -1,4 +1,5 @@
 nombre = "list_routines"
+titulo = "Ver las rutinas"
 descripcion = "Lista las rutinas de la persona: qué hace cada una, cuándo y cuándo toca la próxima vez. Úsala cuando pregunte qué rutinas o tareas automáticas tiene."
 permiso = "leer"
 reversible = true

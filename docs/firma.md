@@ -11,7 +11,7 @@ y el sistema instalado **solo acepta actualizaciones firmadas con nuestra clave*
 | Clave pública | `cosign.pub` en la raíz del repo → en la imagen: `/etc/pki/containers/soia.pub` | Verifica las firmas. |
 | Política | `/etc/containers/policy.json` (registros remotos reescritos por `image/build_files/20-firma.sh`) | `default: reject`; para `ghcr.io/<propietario>/soia` exige `sigstoreSigned` con nuestra clave. Detalle en "Qué se acepta y qué no" (decisión 23). |
 | Adjuntos sigstore | `/etc/containers/registries.d/soia.yaml` | `use-sigstore-attachments: true` para que se descarguen las firmas junto con la imagen. |
-| Instalación | `/usr/lib/bootc/install/20-soia.toml` | `enforce-container-sigpolicy = true`: los sistemas instalados con `bootc install` quedan marcados para verificar siempre. |
+| Instalación | `/usr/lib/bootc/install/20-soia.toml` | `enforce-container-sigpolicy = true`: los sistemas instalados con `bootc install` quedan marcados para verificar siempre. Va en la imagen **y en el contenedor instalador de la ISO** (`image/installer/Containerfile`): Anaconda ejecuta `bootc install` desde él y no lee el de la imagen que instala. |
 | Modelos de IA | Workflow `modelos.yml` → `ghcr.io/<propietario>/soia:modelo-<nivel>` | Cada modelo es un artefacto OCI firmado con la misma clave, en el mismo paquete que la imagen. `soia-modelos.service` lo baja con `skopeo copy`, que aplica esta misma política (sin nuestra firma no baja nada), y comprueba el SHA256 de `modelos.toml` antes de activarlo (decisión 35). |
 | ISO | Kickstart parcial (`image/installer/interactive-defaults.ks`) | Instala la imagen que va dentro de la ISO y deja el sistema apuntando a `ghcr.io/<propietario>/soia` (`bootc --target-imgref`); desde ahí, cada actualización pasa por la política anterior. |
 
@@ -25,6 +25,17 @@ Comprobarlo en un sistema instalado:
 ```bash
 sudo bootc status --verbose          # debe mostrar "Signature: container-policy"
 sudo bootc status --format=json | jq .spec.image.signature   # → "containerPolicy"
+```
+
+### Equipos instalados con las ISO del 17 al 22/12/2026
+
+Esas ISO no llevaban el ajuste en el instalador, así que ahí `signature` sale vacío. **Las
+actualizaciones se verifican igual**, porque `policy.json` rechaza lo que no lleve nuestra firma
+(comprobado en una instalación así: `bootc switch` a una imagen ajena da «rejected by policy»). Falta
+solo la comprobación extra. Se añade una vez, a mano, apuntando a la misma imagen que ya se usa:
+
+```bash
+sudo bootc switch --enforce-container-sigpolicy ghcr.io/<propietario>/soia:latest
 ```
 
 Formato de firma: CI firma con `--new-bundle-format=false`, porque containers/image

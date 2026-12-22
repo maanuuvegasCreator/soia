@@ -43,7 +43,7 @@ la última versión buena. Nunca se publica una página rota.
 | Evento | Qué hace |
 |---|---|
 | Push a `produccion` (promoción o hotfix) | Valida, prueba, genera y publica. |
-| Termina el workflow "Construir imagen" en `produccion` (bien o mal) | Vuelve a generar y publicar, para mostrar el resultado final de la ISO. |
+| Termina el workflow "Construir imagen" en `produccion` (bien o mal) | El «Agente de progreso» la relanza sobre `produccion`, para mostrar el resultado final de la ISO. |
 | PR hacia `main` o `produccion` que toque `progress/` | Solo valida y prueba (no publica). Así un PR no puede romper la página. |
 | A mano (Actions → "Página de progreso" → Run workflow) | Igual que un push (siempre genera desde `produccion`). |
 | Push a **cualquier otra rama** (main o personales) y **cada hora** | El workflow «Agente de progreso» (`agente-progreso.yml`) relanza esta página sobre `produccion`, para que muestre el trabajo de todas las ramas en pocos minutos. |
@@ -82,8 +82,9 @@ workflow, permiso `actions: read`) y escribe el resultado en el HTML:
   nunca se esconde un fallo detrás de una ISO antigua que salió bien.
 - Si GitHub no responde, la página se publica igual con "Sin datos" y el motivo.
 
-Si se renombra el workflow o el job, hay que actualizar `pages.yml` (`workflow_run` y las
-variables `BUILD_WORKFLOW` / `BUILD_JOB`). Si no, la página mostrará "Sin datos".
+Si se renombra el workflow o el job, hay que actualizar `agente-progreso.yml`
+(`workflow_run`) y `pages.yml` (variables `BUILD_WORKFLOW` /
+`BUILD_JOB`). Si no, la página mostrará "Sin datos".
 
 ## Qué muestra la página
 

@@ -3,14 +3,14 @@ Description=SOIA: instalar las aplicaciones que vienen con el sistema (flatpak p
 Documentation=man:flatpak-preinstall(1) file:///usr/share/doc/soia/conexiones.md
 Wants=network-online.target
 After=network-online.target flatpak-add-fedora-repos.service
-# Reintentos ilimitados (cada 15 min) mientras no haya conexión.
+# Reintentos ilimitados mientras no haya conexión.
 StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
 # Con conexión, no descargar en redes medidas (Metered 2 o 4 = "no", como ublue en las
 # actualizaciones): si es de pago, se salta. Sin conexión (State < 70) la condición deja pasar
-# y ExecStartPre FALLA a propósito, para que Restart=on-failure reintente cada 15 min hasta
+# y ExecStartPre FALLA a propósito, para que Restart=on-failure reintente hasta
 # que haya red. Sin esto, sin red el servicio se saltaba o flatpak decía "Nothing to do" y no
 # se reintentaba hasta el siguiente arranque (comprobado en VM el 17/12/2026, prueba 4.6).
 ExecCondition=/bin/bash -c 'nm() { busctl get-property org.freedesktop.NetworkManager /org/freedesktop/NetworkManager org.freedesktop.NetworkManager "$$1" | cut -c 3-; }; [[ "$(nm State)" -lt 70 || "$(nm Metered)" == @(2|4) ]]'
@@ -19,6 +19,10 @@ ExecStartPre=/bin/bash -c '[[ "$(busctl get-property org.freedesktop.NetworkMana
 # usuario haya desinstalado. Si no falta nada, no instala nada.
 ExecStart=/usr/bin/flatpak preinstall --system -y --noninteractive
 Restart=on-failure
-RestartSec=15min
+# En el primer arranque la wifi se pone unos minutos después: se reintenta a los 30 s, 1 min,
+# 2, 4, 8 y, desde ahí, cada 15 min.
+RestartSec=30
+RestartSteps=5
+RestartMaxDelaySec=15min
 Nice=10
 IOSchedulingClass=idle

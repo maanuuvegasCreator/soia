@@ -26,6 +26,11 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 > un par de minutos después de iniciar sesión. En ordenadores sin tarjeta gráfica dedicada,
 > todo esto se nota más.
 
+> **Recién instalado**, el asistente aún no tiene su modelo de IA (2,4 GB en un equipo con 8 GB de
+> memoria). Se descarga solo un minuto después de encender el equipo, si hay internet y la
+> conexión no es de uso medido. Mientras falte, te dirá que todavía no puede contestar. Después se
+> prepara solo durante un par de minutos: si preguntas en ese rato, la primera respuesta tarda más.
+
 ## Qué le puedes pedir
 
 | Para… | Prueba a escribir | ¿Cambia algo? |

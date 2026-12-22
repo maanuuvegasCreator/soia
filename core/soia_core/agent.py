@@ -30,7 +30,14 @@ from .catalog import (
 )
 from .executor import Executor
 from .history import MAX_ENTRIES, History
-from .llm import ChatModel, ContextFullError, LlamaClient, LlmError, StreamingModel
+from .llm import (
+    ChatModel,
+    ContextFullError,
+    LlamaClient,
+    LlmError,
+    NoModelError,
+    StreamingModel,
+)
 from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section
 from .routines import Routines
@@ -46,6 +53,9 @@ MAX_CONVERSATION = 2000
 
 RESULT = re.compile(r"^(Resultado de \w+: ).*", re.DOTALL)
 ALREADY_TOLD = "(ya contado; para saber cómo está ahora, vuelve a consultarlo)"
+
+QUOTE = "[«»\"'`“”]?"
+HALF_ID = re.compile(rf"{QUOTE}\b[a-z]+_\w*$")  # un id a medio escribir, al final
 
 Progress = Callable[[dict[str, object]], None]
 
@@ -198,6 +208,22 @@ def tidy_cut(text: str) -> str:
     return text.rsplit(None, 1)[0] + "…" if " " in text else text
 
 
+def plain_names(text: str, catalog: Catalog) -> str:
+    """Las herramientas, por su nombre en español: «usa clean_downloads» → «usa «Limpiar
+    Descargas»». El modelo solo conoce su id, que a la persona no le dice nada."""
+    titles = {t.name: t.manifest.title for t in catalog.tools}
+    if not any(name in text for name in titles):
+        return text
+
+    def title(found: re.Match[str]) -> str:
+        # Un id de una sola palabra (wallpaper) puede ser una palabra normal.
+        plain = found[1] is None and "_" not in found[2]
+        return found[0] if plain else f"«{titles[found[2]]}»"
+
+    ids = "|".join(titles)
+    return re.sub(rf"((?:\bla )?\bherramienta )?{QUOTE}\b({ids})\b{QUOTE}", title, text)
+
+
 def _argument_kind(spec: ArgSpec) -> str:
     kind = "objeto" if spec.type is ArgType.TOOL_ARGUMENTS else spec.type.value
     if spec.only_if is not None:
@@ -327,7 +353,7 @@ class Agent:
 
         def on_raw(raw: str) -> None:
             nonlocal shown
-            text = partial_answer(raw)
+            text = HALF_ID.sub("", plain_names(partial_answer(raw) or "", self.catalog))
             if text and text != shown:
                 shown = text
                 progress({"parcial": text})
@@ -349,6 +375,8 @@ class Agent:
                 raw = self._ask(messages, progress)
             except ContextFullError:
                 raise
+            except NoModelError as exc:  # recién instalado: se explica, no es un error
+                return Reply(str(exc), tuple(actions)), None
             except LlmError as exc:
                 return Reply(
                     "No puedo hablar con la IA local ahora mismo.", tuple(actions), error=str(exc)
@@ -359,7 +387,7 @@ class Agent:
                 if cut := partial_answer(raw):
                     # Era texto y ha llegado al tope de longitud: vale lo escrito. Volver a
                     # preguntar tardaría lo mismo y acabaría igual.
-                    return Reply(tidy_cut(cut), tuple(actions)), None
+                    return Reply(plain_names(tidy_cut(cut), self.catalog), tuple(actions)), None
                 invalid += 1
                 if invalid > MAX_INVALID:
                     return Reply(
@@ -379,7 +407,8 @@ class Agent:
             if call.tool is None:
                 # Si antes se rechazó una propuesta, el motivo no se pierde aunque conteste
                 # con texto (y la app ve que no hay nada pendiente).
-                return Reply(call.text or "", tuple(actions), error=last_rejection), raw
+                text = plain_names(call.text or "", self.catalog)
+                return Reply(text, tuple(actions), error=last_rejection), raw
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)

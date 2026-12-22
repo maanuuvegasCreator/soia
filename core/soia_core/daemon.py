@@ -284,10 +284,13 @@ def _cancel_if_closed(connection: socket.socket, cancel: Callable[[], None]) -> 
 
 
 WARM_UP_DELAY = 90.0  # segundos tras iniciar sesión: que el escritorio termine de cargar
+MODEL_POLL = 10.0  # cada cuánto se mira si ya está el modelo (solo es leer un enlace)
 READ_CHUNK = 32 * 1024 * 1024
 
 
-def warm_up(client: LlamaClient, marker: Path, delay: float = WARM_UP_DELAY) -> None:
+def warm_up(
+    client: LlamaClient, marker: Path, delay: float = WARM_UP_DELAY, poll: float = MODEL_POLL
+) -> None:
     """Tras iniciar sesión, adelanta lo que haría esperar a la primera pregunta (decisión 58).
 
     - Si el modelo o el prompt fijo han cambiado (una actualización), lo procesa una vez y lo
@@ -295,11 +298,17 @@ def warm_up(client: LlamaClient, marker: Path, delay: float = WARM_UP_DELAY) -> 
       si no se comería la primera pregunta. `marker` guarda para cuál se hizo ya.
     - Si no, solo lee el archivo del modelo para que esté en la caché de disco: es memoria que
       el sistema recupera cuando la necesita. No carga el motor.
+    - En un equipo recién instalado espera a que soia-modelos termine de descargar el modelo.
     """
     time.sleep(delay)
-    name = client.cache_name(client.prompt_prefix or "")
+    prefix = client.prompt_prefix or ""
+    if client.cache_name(prefix) is None:
+        while client.cache_name(prefix) is None:
+            time.sleep(poll)
+        time.sleep(poll)  # el socket del motor se abre justo después de activar el modelo
+    name = client.cache_name(prefix)
     if name is None:
-        return  # sin modelo instalado
+        return  # lo han quitado mientras tanto
     with contextlib.suppress(OSError):
         if marker.is_file() and marker.read_text(encoding="utf-8") == name:
             read_ahead(client.model_link)

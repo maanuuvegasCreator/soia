@@ -41,6 +41,7 @@ check() {
     check "policy.json: solo nuestra imagen, toolbx-images (firmada) y fedora-toolbox" 'jq -e --arg r "$(cat /usr/share/soia/image-repo)" "(.transports.docker | keys | sort) == ([\"\", \$r, \"quay.io/toolbx-images\", \"registry.fedoraproject.org/fedora-toolbox\"] | sort)" /etc/containers/policy.json'
     check "policy.json: la única regla sin firma es fedora-toolbox" '[ "$(jq -r ".transports.docker | to_entries[] | select(any(.value[]; .type == \"insecureAcceptAnything\")) | .key" /etc/containers/policy.json)" = registry.fedoraproject.org/fedora-toolbox ]'
     check "registries.d: adjuntos sigstore" 'grep -qF "$(cat /usr/share/soia/image-repo):" /etc/containers/registries.d/soia.yaml && grep -q "use-sigstore-attachments: true" /etc/containers/registries.d/soia.yaml'
+    check "systemd-remount-fs no toca la raíz composefs (fallaba en lo instalado con la ISO)" 'grep -qx "ConditionPathExists=!/run/ostree-booted" /usr/lib/systemd/system/systemd-remount-fs.service.d/10-soia.conf'
     check "bootc install: enforce-container-sigpolicy" 'grep -qx "enforce-container-sigpolicy = true" /usr/lib/bootc/install/20-soia.toml'
 
     echo "== Privacidad"
@@ -109,6 +110,7 @@ check() {
     check "Motores de IA: ceden la CPU al escritorio y systemd-oomd los vigila (soia.slice, decisión 57)" 'd=/usr/lib/systemd/system; grep -qx CPUWeight=20 "$d/soia.slice" || exit 1; grep -qx ManagedOOMMemoryPressure=kill "$d/soia.slice" || exit 1; n=0; for u in $(grep -l "^ExecStart=/usr/libexec/soia/llama-server" "$d"/*.service); do grep -qx Slice=soia.slice "$u" || exit 1; n=$((n+1)); done; [ "$n" -ge 3 ]'
     check "Carpeta de modelos (tmpfiles)" 'grep -q "/var/lib/soia/modelos" /usr/lib/tmpfiles.d/soia-ia.conf'
     check "Descargador de modelos instalado (skopeo y jq presentes)" 'test -x /usr/libexec/soia/soia-modelos && command -v skopeo && command -v jq'
+    check "Descargador y preinstalación: sin red, reintentos cortos al principio" 'for s in soia-modelos soia-flatpak-preinstall; do u=/usr/lib/systemd/system/$s.service; grep -qx "RestartSec=30" "$u" && grep -qx "RestartSteps=5" "$u" && grep -qx "RestartMaxDelaySec=15min" "$u" || exit 1; done'
     check "Descargador: timer habilitado" '[ "$(systemctl is-enabled soia-modelos.timer 2>/dev/null)" = enabled ]'
     check "Descargador: sin red espera y reintenta" 'u=/usr/lib/systemd/system/soia-modelos.service; grep -q "^ExecStartPre=.*State.*-ge 70" "$u" && grep -q "^ExecCondition=.*-lt 70" "$u" && grep -qx "Restart=on-failure" "$u"'
     check "Descargador: verifica la firma (sin --insecure-policy) y el SHA256" 'f=/usr/libexec/soia/soia-modelos; ! grep -q -- "--insecure-policy" "$f" && grep -q "sha256sum -c" "$f"'

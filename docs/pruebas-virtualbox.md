@@ -45,6 +45,8 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 - [ ] **1.9** El primer arranque va directo a la pantalla de inicio de sesión: **no** aparece
   ningún asistente que repita idioma, teclado o zona horaria (plasma-setup está desactivado).
   Al entrar sale el "Centro de bienvenida" de KDE, que solo informa.
+- [ ] **1.10** `systemctl --failed` no muestra ningún servicio y `systemctl is-system-running` dice
+  `running`.
 
 ## 2. Idioma y teclado en el sistema instalado
 
@@ -177,7 +179,7 @@ Prueba VirtualBox — ISO soia-<versión>
 Probado por: <Manu/Jorge>    Fecha:    VirtualBox: 7.x    Host: <Windows/Linux>
 EFI: sí/no
 
-1 Instalación: 1.1[ ] 1.2[ ] 1.3[ ] 1.4[ ] 1.5[ ] 1.6[ ] 1.7[ ] 1.8[ ] 1.9[ ]
+1 Instalación: 1.1[ ] 1.2[ ] 1.3[ ] 1.4[ ] 1.5[ ] 1.6[ ] 1.7[ ] 1.8[ ] 1.9[ ] 1.10[ ]
 2 Idioma/teclado: 2.1[ ] 2.2[ ] 2.3[ ] 2.4[ ] 2.5[ ]
 3 Escritorio: 3.1[ ] 3.2[ ] 3.3[ ] 3.4[ ] 3.5[ ] 3.6[ ] 3.7[ ]
 4 Apps: 4.1[ ] 4.2[ ] 4.3[ ] 4.4[ ] 4.5[ ] 4.6[ ] 4.7[ ]

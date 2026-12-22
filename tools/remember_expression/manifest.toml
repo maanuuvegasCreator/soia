@@ -1,4 +1,5 @@
 nombre = "remember_expression"
+titulo = "Recordar una expresión"
 descripcion = "Guarda una expresión propia de la persona y a qué se refiere con ella, para entenderla la próxima vez (p. ej. «cuando digo la caja hablo del ordenador»). Úsala solo cuando explique que con unas palabras suyas quiere decir otra cosa. Para su nombre, sus gustos o cualquier otro dato suyo, usa remember_preference."
 permiso = "usuario"
 reversible = true

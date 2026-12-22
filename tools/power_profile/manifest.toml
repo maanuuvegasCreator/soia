@@ -1,4 +1,5 @@
 nombre = "power_profile"
+titulo = "Modo de energía"
 descripcion = "Cambia el perfil de energía del equipo: ahorro (gasta menos batería), equilibrado o rendimiento (más rápido, gasta más). Úsala cuando la persona quiera ahorrar batería o que el equipo vaya más rápido."
 permiso = "usuario"
 reversible = true

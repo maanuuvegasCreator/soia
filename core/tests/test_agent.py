@@ -22,12 +22,13 @@ from soia_core.agent import (
     MAX_INVALID,
     Agent,
     partial_answer,
+    plain_names,
     tidy_cut,
     tools_description,
 )
 from soia_core.catalog import Catalog, load_catalog
 from soia_core.daemon import answer, ask, read_ahead, serve, warm_up
-from soia_core.llm import ContextFullError, LlamaClient, LlmError
+from soia_core.llm import NO_MODEL, ContextFullError, LlamaClient, LlmError, NoModelError
 from soia_core.tool import Outcome
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
@@ -185,6 +186,15 @@ def test_model_down_gives_clear_error() -> None:
     assert reply.error == "motor apagado" and "IA local" in reply.text
 
 
+def test_missing_model_is_explained_and_is_not_an_error() -> None:
+    class JustInstalled(FakeModel):
+        def chat(self, messages: Sequence[dict[str, str]], schema: dict[str, object]) -> str:
+            raise NoModelError(NO_MODEL)
+
+    reply = Agent(load_catalog(GOOD), JustInstalled()).handle("hola")
+    assert reply.text == NO_MODEL and reply.error is None  # la app no lo pinta como un fallo
+
+
 def test_protocol_rejects_bad_requests() -> None:
     a, _ = agent()
     assert answer(a, b"no es json")["error"] == "formato no válido"
@@ -312,6 +322,34 @@ def test_progress_shows_what_it_reads_and_what_it_writes() -> None:
     assert all(b.startswith(a_) and a_ != b for a_, b in pairwise(written))
     assert reply.actions[0].summary == seen[0]["consultando"]
     assert reply.to_dict()["acciones"][0]["resumen"] == seen[0]["consultando"]  # type: ignore[index]
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("Puedes usar la herramienta echo_text para eso.", "Puedes usar «Repetir» para eso."),
+        ("Usa `echo_text` o «echo_text».", "Usa «Repetir» o «Repetir»."),
+        ("Wallpaper y wallpaper son inglés.", "Wallpaper y wallpaper son inglés."),
+        ("Prueba la herramienta wallpaper.", "Prueba «Fondo»."),
+        ("Abre mi_echo_text.txt.", "Abre mi_echo_text.txt."),
+    ],
+)
+def test_tools_are_named_in_spanish(text: str, shown: str) -> None:
+    tool = load_catalog(GOOD).get("echo_text")
+    assert tool is not None
+    named = [
+        replace(tool, manifest=replace(tool.manifest, name=name, title=title))
+        for name, title in (("echo_text", "Repetir"), ("wallpaper", "Fondo"))
+    ]
+    assert plain_names(text, Catalog(tuple(named))) == shown
+
+
+def test_an_id_is_never_seen_while_writing() -> None:
+    answer = "Puedes usar la herramienta echo_text ahora."
+    a = Agent(load_catalog(GOOD), StreamingFake(call("responder", texto=answer)))
+    seen: list[dict[str, object]] = []
+    assert a.handle("¿qué hago?", seen.append).text == "Puedes usar «echo text» ahora."
+    assert not any("_" in str(x["parcial"]) for x in seen)
 
 
 def test_the_data_is_shown_before_the_model_writes() -> None:
@@ -454,11 +492,8 @@ def test_warm_up_processes_a_new_prompt_only_once(
     monkeypatch.setattr("soia_core.daemon.read_ahead", lambda model: read.append(model))
     model = tmp_path / "actual.gguf"
     marker = tmp_path / "estado" / "prompt-preparado"
-    client = FakeClient(model)
-    warm_up(client, marker, delay=0)
-    assert client.prepared == 0 and not marker.exists()  # sin modelo no hay nada que adelantar
     model.write_bytes(b"x")
-    client.works = False
+    client = FakeClient(model, works=False)
     warm_up(client, marker, delay=0)
     assert client.prepared == 1 and not marker.exists()  # falló: se intentará otro día
     client.works = True
@@ -468,6 +503,19 @@ def test_warm_up_processes_a_new_prompt_only_once(
     client.prompt_prefix = "instrucciones nuevas"
     warm_up(client, marker, delay=0)
     assert client.prepared == 3
+
+
+def test_warm_up_waits_for_the_model_of_a_new_computer(tmp_path: Path) -> None:
+    model = tmp_path / "actual.gguf"
+    marker = tmp_path / "prompt-preparado"
+    client = FakeClient(model)
+    waiting = threading.Thread(target=warm_up, args=(client, marker, 0, 0.02), daemon=True)
+    waiting.start()
+    waiting.join(0.1)
+    assert waiting.is_alive() and client.prepared == 0  # aún se está descargando
+    model.write_bytes(b"x")
+    waiting.join(10)
+    assert client.prepared == 1 and marker.exists()
 
 
 def test_read_ahead_only_with_memory_to_spare(

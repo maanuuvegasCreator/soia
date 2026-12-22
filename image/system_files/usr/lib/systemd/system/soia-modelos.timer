@@ -2,8 +2,9 @@
 Description=SOIA: comprobar el modelo de IA poco después de arrancar
 
 [Timer]
-# Si el modelo del nivel elegido ya está, no se conecta a nada (solo lo comprueba).
-OnBootSec=5min
+# Pronto, para que un equipo recién instalado pueda usar la IA cuanto antes. Si el modelo del
+# nivel elegido ya está, no se conecta a nada (solo lo comprueba).
+OnBootSec=1min
 
 [Install]
 WantedBy=timers.target

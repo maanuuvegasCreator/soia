@@ -6,8 +6,8 @@
 # Si algo de eso falla, NO se publica nada (la página anterior sigue en línea).
 #
 # Es independiente del workflow de la imagen/ISO: si ese falla, esta página se publica
-# igual y muestra el fallo. Además se vuelve a generar cuando ese workflow termina, para
-# que el estado mostrado sea el final y no "en ejecución".
+# igual y muestra el fallo. Cuando ese workflow termina, el «Agente de progreso» la relanza,
+# para que el estado mostrado sea el final y no "en ejecución".
 # Se publica desde la rama `produccion` (la que publica la imagen); en PRs a main o a
 # produccion solo valida y prueba. Flujo de ramas: docs/ramas.md.
 # Además de lo publicado, la página muestra el trabajo de todas las ramas del equipo: el
@@ -29,15 +29,6 @@ on:
       - "web/**"
       - "docs/readme/**"
       - ".github/workflows/pages.yml"
-  workflow_run:
-    # `name:` de .github/workflows/build.yml, que construye la imagen y, en su job
-    # "ISO pública", la ISO. Si se renombra allí, hay que cambiarlo aquí y en BUILD_*.
-    workflows:
-      - "Construir imagen"
-    types:
-      - completed
-    branches:
-      - produccion
   workflow_dispatch:
 
 # Sin permisos por defecto; cada trabajo pide solo los suyos.
@@ -51,10 +42,6 @@ concurrency:
 jobs:
   build:
     name: Validar, probar y generar
-    # Tras un build lanzado por un pull request (p. ej. desde un fork) no se regenera nada:
-    # solo cuentan los builds de produccion. Nunca se ejecuta código del PR (el checkout es
-    # produccion).
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
       contents: read # leer el repo y su historial (git log)
@@ -63,8 +50,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Fuera de los PR se genera SIEMPRE desde produccion (también tras workflow_run, que
-          # por defecto sacaría la rama por defecto, main).
+          # Fuera de los PR se genera SIEMPRE desde produccion.
           ref: ${{ github.event_name != 'pull_request' && 'produccion' || '' }}
           # Historial completo de TODAS las ramas: cambios recientes, commit de cada tarea y el
           # roadmap.yml de main y de cada rama personal (solo se leen como datos).

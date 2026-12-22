@@ -3,6 +3,7 @@
 Formato (las claves en español, como `roadmap.yml`; ver tools/README.md):
 
     nombre = "disk_usage"            # id en inglés, minúsculas y guiones bajos
+    titulo = "Espacio en el disco"   # opcional: cómo se la nombra a la persona
     descripcion = "Muestra el espacio libre de cada disco."   # es lo que lee el modelo
     permiso = "leer"                 # leer | usuario | sistema
     reversible = true                # obligatorio true salvo con permiso «sistema»
@@ -44,7 +45,7 @@ from pathlib import Path
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 ARG_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
 MANIFEST_KEYS = {"nombre", "descripcion", "permiso", "reversible", "red", "deshacer", "aviso"}
-MANIFEST_KEYS |= {"argumentos"}
+MANIFEST_KEYS |= {"argumentos", "titulo"}
 ARG_KEYS = {"tipo", "descripcion", "obligatorio", "opciones", "minimo", "maximo", "max_longitud"}
 ARG_KEYS |= {"solo_si", "de"}
 MAX_TEXT = 2000  # ningún argumento de texto puede ser más largo, aunque no lo limite el manifiesto
@@ -105,6 +106,7 @@ class Manifest:
     undo_text: str
     warning: str | None
     arguments: tuple[ArgSpec, ...]
+    title: str = ""  # su nombre para la persona; el modelo no lo lee
 
     def argument(self, name: str) -> ArgSpec | None:
         return next((a for a in self.arguments if a.name == name), None)
@@ -224,6 +226,9 @@ def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Man
         errors.append(f"{where}.nombre: obligatorio, en minúsculas, cifras y guiones bajos.")
     if not _text(data.get("descripcion")):
         errors.append(f"{where}.descripcion: obligatoria (es lo que lee el modelo).")
+    title = data.get("titulo", str(name).replace("_", " "))
+    if not _text(title):
+        errors.append(f"{where}.titulo: debe ser texto.")
     try:
         permission = Permission(data.get("permiso"))
     except ValueError:
@@ -273,6 +278,7 @@ def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Man
         undo_text=str(data["deshacer"]).strip(),
         warning=str(warning).strip() if _text(warning) else None,
         arguments=tuple(args),
+        title=str(title).strip(),
     )
 
 

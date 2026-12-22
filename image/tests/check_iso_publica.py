@@ -8,6 +8,8 @@ La ISO se genera con osbuild/image-builder a partir del contenedor instalador
 - algún archivo del contenedor instalador lleva una clave SSH, sudo sin contraseña o sshd;
 - alguna entrada del menú de la ISO (image/installer/iso.yaml) no lleva inst.geoloc=0
   (privacidad: Anaconda no consulta geoip.fedoraproject.org);
+- el contenedor instalador no exige la firma (enforce-container-sigpolicy): Anaconda ejecuta
+  `bootc install` desde él y no lee la configuración de la imagen que instala;
 - algún .toml de image/disk_config contiene una contraseña (regla del proyecto: nunca
   contraseñas en el repo, ni siquiera de prueba).
 
@@ -24,6 +26,7 @@ from pathlib import Path
 INSTALLER = Path("image/installer")
 KICKSTART = INSTALLER / "interactive-defaults.ks"
 ISO_MENU = INSTALLER / "iso.yaml"
+CONTAINERFILE = INSTALLER / "Containerfile"
 DISK_CONFIG = Path("image/disk_config")
 
 
@@ -70,6 +73,17 @@ def geoloc_problems(menu: str) -> list[str]:
     ]
 
 
+def signature_problems(containerfile: str) -> list[str]:
+    """El instalador debe dejar el sistema marcado para exigir nuestra firma (docs/firma.md)."""
+    orders = "\n".join(
+        line for line in containerfile.splitlines() if not line.lstrip().startswith("#")
+    )
+    wanted = r"enforce-container-sigpolicy = true.*> /usr/lib/bootc/install/\S+\.toml"
+    if re.search(wanted, orders):
+        return []
+    return ["no escribe enforce-container-sigpolicy = true en /usr/lib/bootc/install"]
+
+
 def passwords_in(folder: Path) -> list[str]:
     """Regla del proyecto: ninguna contraseña en el repo, ni siquiera de prueba."""
     found = []
@@ -97,6 +111,10 @@ def main() -> int:
         f"{ISO_MENU}: {e}"
         for e in geoloc_problems(ISO_MENU.read_text(encoding="utf-8"))
     ]
+    errors += [
+        f"{CONTAINERFILE}: {e}"
+        for e in signature_problems(CONTAINERFILE.read_text(encoding="utf-8"))
+    ]
     errors += passwords_in(DISK_CONFIG)
     for error in errors:
         print(f"FALLO ISO pública: {error}")
@@ -104,7 +122,7 @@ def main() -> int:
         print(
             "OK    ISO pública: sin usuarios, claves SSH, sshd ni sudo de pruebas; sin geolocalización;"
         )
-        print("      ningún .toml con contraseñas")
+        print("      exige la firma al instalar; ningún .toml con contraseñas")
     return 1 if errors else 0
 
 

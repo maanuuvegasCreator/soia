@@ -55,6 +55,14 @@ COPY interactive-defaults.ks /usr/share/anaconda/interactive-defaults.ks
 RUN sed -i "s|@SOIA_IMAGE_REPO@|${SOIA_IMAGE_REPO}|g" /usr/share/anaconda/interactive-defaults.ks && \
     ! grep -q '@SOIA_IMAGE_REPO@' /usr/share/anaconda/interactive-defaults.ks
 
+# --- Firma: el sistema instalado queda marcado para exigirla ------------------------------
+# Anaconda ejecuta `bootc install` desde ESTE contenedor, así que no lee el 20-soia.toml que va
+# dentro de la imagen que instala: sin este archivo, `bootc status` no muestra
+# «Signature: container-policy» (docs/firma.md). La última orden falla si bootc no lo reconoce.
+RUN mkdir -p /usr/lib/bootc/install && \
+    printf '[install]\nenforce-container-sigpolicy = true\n' > /usr/lib/bootc/install/20-soia.toml && \
+    bootc install print-configuration | jq -e '."enforce-container-sigpolicy" == true'
+
 # --- Marca SOIA en el instalador ----------------------------------------------------------
 COPY buildstamp /.buildstamp
 COPY generar_logo.py /tmp/generar_logo.py

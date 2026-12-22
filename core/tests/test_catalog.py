@@ -125,7 +125,9 @@ def test_catalog_loads_good_tools() -> None:
 
 def test_repo_catalog_is_valid() -> None:
     """El catálogo real de tools/ (vacío o no) siempre tiene que cargar."""
-    load_catalog(REPO_TOOLS)
+    for tool in load_catalog(REPO_TOOLS).tools:
+        # Sin `titulo`, la persona vería el id en inglés.
+        assert tool.manifest.title != tool.name.replace("_", " "), tool.name
 
 
 def _bad_tool(tmp_path: Path, tool_py: str, manifest_extra: str = "") -> Path:
