@@ -121,7 +121,7 @@ Kirigami.ScrollablePage {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: fila.esAviso ? i18n("Recordatorio: %1", fila.modelData.cuando) : fila.modelData.pausada ? i18n("%1. En pausa: no se hará hasta que la reactives.", fila.modelData.cuando) : i18n("%1. Próxima vez: %2", fila.modelData.cuando, Qt.formatDateTime(new Date(fila.modelData.proxima), Qt.DefaultLocaleShortDate))
+                        text: fila.esAviso ? i18n("Recordatorio: %1", fila.modelData.cuando) : fila.modelData.pausada ? i18n("Rutina: %1. En pausa: no se hará hasta que la reactives.", fila.modelData.cuando) : i18n("Rutina: %1. Próxima vez: %2", fila.modelData.cuando, Qt.formatDateTime(new Date(fila.modelData.proxima), Qt.DefaultLocaleShortDate))
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         opacity: 0.7
