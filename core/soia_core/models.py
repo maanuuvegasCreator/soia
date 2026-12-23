@@ -14,11 +14,13 @@ Si no cabe ninguno, no se elige modelo y la IA queda sin activar (el sistema sig
 
 from __future__ import annotations
 
+import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
 from .hardware import Hardware
+from .llm import DEFAULT_MODEL_LINK
 
 DEFAULT_CATALOG = Path("/usr/share/soia/modelos.toml")
 OVERHEAD = 1.3  # memoria que necesita = tamaño del modelo por 1,3
@@ -101,6 +103,17 @@ def load_tiers(path: Path = DEFAULT_CATALOG) -> list[Tier]:
     if len(set(ids)) != len(ids):
         raise ModelCatalogError(f"{path}: hay niveles repetidos.")
     return sorted(tiers, key=lambda t: t.size)
+
+
+def installed_level(
+    model_link: Path = DEFAULT_MODEL_LINK, catalog: Path = DEFAULT_CATALOG
+) -> str | None:
+    """El nivel del modelo que hay puesto, o None si no hay ninguno o no es de los nuestros."""
+    try:
+        file = Path(os.readlink(model_link)).name
+        return next((tier.id for tier in load_tiers(catalog) if tier.file == file), None)
+    except (OSError, ModelCatalogError):
+        return None
 
 
 def select(hw: Hardware, tiers: list[Tier], downloaded: frozenset[str] = frozenset()) -> Selection:

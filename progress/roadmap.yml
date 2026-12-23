@@ -207,7 +207,7 @@ fases:
     peso: 30
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f10-dos-pasos, titulo: "Elegir herramienta en dos pasos, para que el catálogo crezca sin perder acierto", estado: pendiente, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci]}
+      - {id: f10-dos-pasos, titulo: "Que el catálogo crezca sin que la IA se equivoque más", estado: en_curso, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci], nota: "Falta que el CI mida el acierto con las opciones definitivas. Elegir en dos pasos empeoraba y se descartó (decisión 67)."}
       - {id: f10-varios-cambios, titulo: "Varios cambios en una petición, que se aprueban y se deshacen juntos o por separado", estado: pendiente, responsable: Donovan, suplente: Alejandro}
       - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
       - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}

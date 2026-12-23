@@ -40,12 +40,17 @@ wait $!
 # skopeo ya comprueba el contenido; aquí, que sea el del catálogo.
 [[ -f "${WORK}/modelo/${sha}" ]] || { echo "El modelo publicado no es el del catálogo." >&2; exit 1; }
 
-echo "== $(date +%T) Arrancar el motor, sin red"
+# El contexto y el formato de la memoria, los del servicio de «después».
+UNIT="${AFTER}/image/system_files/usr/lib/systemd/system/soia-ia-llama.service"
+read -ra ENGINE < <(grep -oE '^ +--(ctx-size|cache-type-[kv]) [a-z0-9_]+' "${UNIT}" | tr -s '\n ' ' ')
+[[ "${ENGINE[*]}" == *--ctx-size* ]] || { echo "No encuentro las opciones del motor en ${UNIT}." >&2; exit 1; }
+
+echo "== $(date +%T) Arrancar el motor, sin red (${ENGINE[*]})"
 podman run -d --name "${NAME}" --network none --security-opt label=disable \
     -v "${WORK}/modelo/${sha}:/modelo.gguf:ro" -v "${WORK}/motor:/motor" \
     --entrypoint /usr/libexec/soia/llama-server "${REPO}:latest" \
-    --host /motor/llama.sock --model /modelo.gguf --no-webui --ctx-size 4096 --parallel 1 \
-    --threads "$(nproc)" >/dev/null
+    --host /motor/llama.sock --model /modelo.gguf --no-webui --parallel 1 \
+    "${ENGINE[@]}" --threads "$(nproc)" >/dev/null
 # Hasta que el modelo está cargado no hay a quién preguntar.
 for _ in $(seq 1 120); do
     curl -sf --unix-socket "${WORK}/motor/llama.sock" http://localhost/health >/dev/null && break
@@ -53,8 +58,11 @@ for _ in $(seq 1 120); do
 done
 
 evaluate() { # <árbol> <resultado>
+    local -a level=()
+    # Las versiones anteriores a la decisión 67 ofrecían todo a todos los modelos.
+    if grep -q '"--nivel"' "$1/core/soia_core/__main__.py"; then level=(--nivel "${LEVEL}"); fi
     PYTHONPATH="$1/core" python3 -P -m soia_core evaluar --json \
-        --motor "${WORK}/motor/llama.sock" --herramientas "$1/tools" >"$2" ||
+        --motor "${WORK}/motor/llama.sock" --herramientas "$1/tools" "${level[@]}" >"$2" ||
         { podman logs --tail 30 "${NAME}"; exit 1; }
 }
 echo "== $(date +%T) Antes del cambio"

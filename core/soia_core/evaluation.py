@@ -18,7 +18,7 @@ from __future__ import annotations
 import time
 import tomllib
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -226,6 +226,23 @@ def uncovered_tools(cases: tuple[Case, ...], catalog: Catalog) -> list[str]:
     return [name for name in catalog.names if name not in expected]
 
 
+def for_level(cases: tuple[Case, ...], catalog: Catalog, level: str) -> tuple[Case, ...]:
+    """Los casos para un modelo de ese nivel. Si no se le ofrece ninguna de las herramientas que
+    se esperan, lo correcto es que conteste con texto y no que use una parecida."""
+    offered = set(catalog.for_level(level).names)
+    missing = set(catalog.names) - offered
+
+    def possible(option: Expected) -> bool:
+        # En una rutina, la herramienta que se repite también tiene que estar.
+        return option.tool not in missing and option.arguments.get("herramienta") not in missing
+
+    fitting = []
+    for case in cases:
+        accepted = tuple(filter(possible, case.accepted)) or (Expected(RESPOND, {}, {}),)
+        fitting.append(replace(case, accepted=accepted))
+    return tuple(fitting)
+
+
 def system_prompt(catalog: Catalog) -> str:
     """El mismo prompt del sistema que usa el agente, sin la memoria de la persona."""
     return SYSTEM_PROMPT.format(tools=tools_description(catalog))
@@ -382,13 +399,21 @@ def describe(outcome: Outcome) -> str:
     return f"{mark} {outcome.seconds:5.1f} s  {outcome.case.request} → {chosen}{args}"
 
 
-def evaluate_command(catalog: Catalog, cases_path: Path, model: ChatModel, as_json: bool) -> int:
+def evaluate_command(
+    catalog: Catalog,
+    cases_path: Path,
+    model: ChatModel,
+    as_json: bool,
+    level: str | None = None,
+) -> int:
     """`python -m soia_core evaluar`: pasa los casos contra el modelo real y da la nota."""
     import json
     import sys
 
     try:
         cases = load_cases(cases_path, catalog)
+        if level is not None:
+            cases, catalog = for_level(cases, catalog, level), catalog.for_level(level)
     except EvaluationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
