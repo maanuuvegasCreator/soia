@@ -1,0 +1,19 @@
+nombre = "volume"
+titulo = "Volumen"
+descripcion = "Cambia el volumen del sonido: subir, bajar, silenciar, quitar el silencio o poner un porcentaje. Úsala cuando la persona quiera oír más alto, más bajo o nada."
+permiso = "usuario"
+reversible = true
+deshacer = "Se vuelve a poner el volumen que había antes."
+
+[argumentos.accion]
+tipo = "texto"
+descripcion = "Qué hacer con el volumen."
+obligatorio = true
+opciones = ["subir", "bajar", "silenciar", "quitar_silencio", "poner"]
+
+[argumentos.porcentaje]
+tipo = "entero"
+descripcion = "El volumen que se quiere, de 0 a 100."
+minimo = 0
+maximo = 100
+solo_si = { accion = "poner" }

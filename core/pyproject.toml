@@ -29,6 +29,8 @@ python_version = "3.11"
 platform = "linux"  # SOIA es Linux (en Windows, mypy revisaría con la API de Windows)
 files = ["soia_core", "tests"]
 exclude = ["tests/fixtures/"]
+# Las pruebas comparten `tests/fake_sound.py`.
+explicit_package_bases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "../tools"]
