@@ -20,17 +20,14 @@
 
 ## 1. Descargar la ISO
 
-Mientras S.O.I.A. está en desarrollo, la ISO se descarga de GitHub (necesitas una cuenta
-gratuita e iniciar sesión):
+Está en la **[página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest)**, gratis y sin
+cuenta. La ISO ocupa casi 5 GB y va en varios trozos, porque GitHub no admite archivos tan grandes.
+Necesitas unos 10 GB libres.
 
-1. Entra en [Construir imagen](https://github.com/maanuuvegasCreator/soia/actions/workflows/build.yml?query=branch%3Aproduccion+is%3Asuccess)
-   y abre la ejecución más reciente (arriba del todo).
-2. Baja hasta **Artifacts** y descarga `soia-iso-…`. Es un `.zip` con la ISO y un archivo
-   `SHA256SUMS`. Descomprímelo.
-3. **Comprueba que la descarga está bien** (recomendado):
-   - Windows (PowerShell): `Get-FileHash .\soia-*.iso -Algorithm SHA256` y compara el
-     resultado con el número que hay en `SHA256SUMS`.
-   - Linux: `sha256sum -c SHA256SUMS` debe decir `La suma coincide` (o `OK`).
+1. Descarga todos los trozos (`.iso.001`, `.iso.002`…) en la misma carpeta.
+2. Únelos y comprueba el resultado con las órdenes que trae esa misma página: ya están escritas
+   para tu versión, solo hay que copiarlas y pegarlas.
+3. Borra los trozos y quédate con el archivo que acaba en `.iso`.
 
 ## 2a. Probarlo en una máquina virtual (lo más seguro)
 
