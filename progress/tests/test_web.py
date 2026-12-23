@@ -67,7 +67,7 @@ def test_web_shows_published_progress_by_phase() -> None:
     html = web_page()
     assert "{{" not in html
     # f0 al 100 % (peso 40) y f1 al 50 % (peso 60) → 70 %
-    assert "En desarrollo · 70 % hecho" in html
+    assert "Beta · 70 % hecho" in html
     assert html.count('<li class="fase">') == 2
     assert '<rect class="relleno" width="50" height="10"/>' in html
     assert "En curso · 50 %" in html and ">Hecha · en pruebas<" in html  # sin validar
