@@ -20,9 +20,11 @@ Al recibir cada informe:
 
 ## Lo que falta antes de anunciarla
 
+La primera versión, la 0.1.0 beta, está publicada desde el 23/12/2026 en la
+[página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest), y se descarga sin cuenta.
+
 | Qué | Por qué | Quién |
 |---|---|---|
-| **Publicar la primera versión** | Manu eligió el 23/12/2026 publicar la ISO en las versiones de GitHub, en trozos (decisión 59). La automatización la deja en borrador; falta revisarla y pulsar *Publish release* ([cómo se hace](../ramas.md#publicar-una-versión)). | Manu o Jorge |
 | Probar en un ordenador real (`f1-prueba-hardware-real`) | Hasta ahora todo se ha probado en máquinas virtuales. Conviene al menos una instalación real antes de llamar a 100 personas. | Jorge |
 
 Si la beta crece y unir los trozos resulta una barrera, el siguiente paso es un espejo de descargas con

@@ -33,8 +33,9 @@ git merge origin/main
 
 ### Detalle
 
-- **`f1-prueba-hardware-real`:** la ISO es el artefacto `soia-iso-<versión>` del último CI
-  en verde de `produccion`. Grábala con Fedora Media Writer o con Rufus en **modo Imagen
+- **`f1-prueba-hardware-real`:** la ISO es la de la
+  [página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest): va en
+  trozos y se unen con la orden que trae la página. Grábala con Fedora Media Writer o con Rufus en **modo Imagen
   DD**, que **borra el USB entero**. En el equipo ejecuta `soia-informe-hardware` y adjunta
   `~/informe-hardware-soia.txt`. Cuando esté hecha, márcala `hecho` y avisa a Manu para
   validar la fase 1.

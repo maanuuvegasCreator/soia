@@ -115,7 +115,7 @@ El proyecto avanza por fases. La fuente única de verdad es
 | **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | **Hecha** (17/12/2026), pendiente de validar por Manu o Jorge: permisos, confirmar/deshacer, historial, memoria, interruptor, apariencia, energía e instalar aplicaciones de Flathub (nivel sistema, con punto de restauración) probados en VM |
 | **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | **En curso**: zram con zstd y perfil del equipo hechos y probados ([docs/hardware.md](docs/hardware.md)); modos juego/batería probados con la imagen publicada; faltan los drivers de NVIDIA y la medición en un PC antiguo |
 | **6 · Extras** | Voz, búsqueda semántica, automatizaciones | En curso: rutinas (decisión 45) y sugerencias del uso (decisión 49) hechas; falta voz y búsqueda semántica |
-| **7 · Beta pública** | Web, documentación para usuarios, primeros 100 usuarios | Sin empezar |
+| **7 · Beta pública** | Web, documentación para usuarios, primeros 100 usuarios | **En curso**: web y guías publicadas, y la 0.1.0 beta se descarga sin cuenta desde el 23/12/2026; falta anunciarla |
 
 **Lo que ya funciona hoy (fase 1):** una ISO que instala un Fedora KDE 45 renombrado a
 SOIA, en español con teclado español, escritorio con disposición tipo Windows, Firefox

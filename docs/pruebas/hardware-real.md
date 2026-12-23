@@ -15,13 +15,10 @@ valide la Fase 1. Tiempo estimado: 1 hora.
 
 ## 1. Descargar y comprobar la ISO
 
-1. En GitHub: pestaña **Actions** → workflow **"Construir imagen"** → última ejecución en
-   verde de `produccion` → sección **Artifacts** → `soia-iso-<versión>`. Es un `.zip` con la ISO y
-   `SHA256SUMS`. Descomprímelo.
-2. Comprueba la suma de control:
-   - Linux: `sha256sum -c SHA256SUMS`
-   - Windows (PowerShell): `Get-FileHash .\soia-*.iso -Algorithm SHA256` y compara con el
-     valor de `SHA256SUMS`.
+1. Abre la [página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest) y baja
+   todos los trozos (`.iso.001`, `.iso.002`…) en la misma carpeta. No hace falta cuenta.
+2. Únelos y comprueba la suma con las órdenes que trae esa página, ya escritas para esa versión.
+   Si la suma no coincide, no sigas: vuelve a bajar los trozos.
 
 ## 2. Grabar la ISO en un USB (8 GB o más; se borra entero)
 
