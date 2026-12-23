@@ -2,7 +2,7 @@
 
 **Fecha:** 17 de diciembre de 2026 · **Fuente de las tareas:** [progress/roadmap.yml](../../progress/roadmap.yml)
 
-Este documento reparte **todo** el trabajo que queda (las 38 tareas pendientes del roadmap y
+Este documento reparte **todo** el trabajo que queda (las 37 tareas pendientes del roadmap y
 5 asuntos que no son tareas) entre las cinco personas del equipo. Cada persona tiene además
 su documento con el detalle de lo suyo:
 
@@ -27,11 +27,10 @@ su documento con el detalle de lo suyo:
 - Antes de empezar una tarea: *issue* con el id en el título (`f2-app-chat: …`), asignada a
   quien la hace. Al terminarla: estado `hecho` en `roadmap.yml` **en el mismo commit**.
 
-## Las 38 tareas: responsable y suplente
+## Las 37 tareas: responsable y suplente
 
 | Fase | Tarea | Responsable | Suplente | Depende de |
 |---|---|---|---|---|
-| 1 | `f1-prueba-hardware-real` — Prueba en hardware real | Jorge | Manu | — |
 | 2 | `f2-llamacpp-servicio` — llama.cpp como servicio sin red | Ramirazo | Jorge | — |
 | 2 | `f2-detector-hardware` — Detector de hardware | Jorge | Ramirazo | — |
 | 2 | `f2-selector-modelo` — Selector de modelo por niveles | Ramirazo | Jorge | detector |
@@ -58,7 +57,7 @@ su documento con el detalle de lo suyo:
 | 5 | `f5-zram` — zram | Jorge | Ramirazo | perfiles |
 | 5 | `f5-drivers-gpu` — Drivers de GPU | Jorge | Ramirazo | detector |
 | 5 | `f5-modos` — Modo juego y modo batería | Jorge | Alejandro | perfiles |
-| 5 | `f5-medicion-pc-antiguo` — Medición en un PC antiguo real | Jorge | Manu | perfiles, zram, modos |
+| 5 | `f5-medicion-pc-antiguo` — Medición en un equipo modesto (VM) | Jorge | Manu | perfiles, zram, modos |
 | 6 | `f6-voz-entrada` — Voz de entrada | Ramirazo | Alejandro | servicio llama.cpp (mismo patrón) |
 | 6 | `f6-voz-salida` — Voz de salida | Ramirazo | Alejandro | — |
 | 6 | `f6-busqueda-semantica` — Búsqueda semántica local | Alejandro | Ramirazo | servicio de IA (embeddings) |
@@ -70,7 +69,7 @@ su documento con el detalle de lo suyo:
 | 7 | `f7-comunidad` — Canal de comunidad | Manu | Jorge | — |
 | 7 | `f7-primeros-usuarios` — Primeros 100 usuarios | Manu | Jorge | fases 2 a 4 publicadas |
 
-Recuento: Manu 5 · Jorge 8 · Ramirazo 8 · Donovan 9 · Alejandro 8 = **38 de 38**.
+Recuento: Manu 5 · Jorge 7 · Ramirazo 8 · Donovan 9 · Alejandro 8 = **37 de 37**.
 
 **Objetivo de personalización** (decisión 33): que la IA se adapte a cada usuario por capas, de menos a más: memoria de preferencias, sus documentos, sugerencias del uso y, como experimento opcional, reentrenamiento ligero local. Todo en el equipo, visible y borrable.
 
@@ -91,7 +90,7 @@ Tres frentes empiezan **ya y en paralelo**, sin esperar a nadie:
 1. **Ramirazo:** `f2-llamacpp-servicio`. Es lo que más cosas desbloquea.
 2. **Donovan:** `f3-formato-herramientas` y el esqueleto de `core/`. Se puede programar
    contra un `llama-server` local, sin construir la imagen.
-3. **Jorge:** `f1-prueba-hardware-real` y `f2-detector-hardware`, y en paralelo
+3. **Jorge:** `f2-detector-hardware`, y en paralelo
    `f4-snapshot` (no depende de nadie).
 
 Mientras tanto:

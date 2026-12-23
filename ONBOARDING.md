@@ -109,11 +109,11 @@ El proyecto avanza por fases. La fuente única de verdad es
 | Fase | Qué es | Estado |
 |---|---|---|
 | **0 · Cimientos** | Repositorio, CI, imagen mínima, documentación | Hecha (salvo cerrar la organización de ramas) |
-| **1 · ISO base SOIA** | Imagen firmada, sin conexiones sin documentar, en español, instalable | **Casi cerrada**: probada en VM (17/12/2026); solo falta la prueba en hardware real (Jorge) |
+| **1 · ISO base SOIA** | Imagen firmada, sin conexiones sin documentar, en español, instalable | **Hecha**, pendiente de validar por Manu o Jorge: probada en VM con la ISO publicada (23/12/2026). Los equipos físicos quedan fuera de alcance (decisión 60) |
 | **2 · IA local** | llama.cpp como servicio sin red, modelo elegido según el hardware, app de chat | **Hecha** (17/12/2026), pendiente de validar por Manu o Jorge: motor sin red, modelo firmado según el hardware, carga bajo demanda y app Asistente (Meta+I), probados en VM también sin internet |
 | **3 · Agente de solo lectura** | El asistente consulta el equipo con herramientas de solo lectura | **Hecha** (17/12/2026): «¿por qué va lento?», disco y hardware funcionan en VM con el modelo real |
 | **4 · Agente con acciones** | Permisos, confirmación, deshacer, historial | **Hecha** (17/12/2026), pendiente de validar por Manu o Jorge: permisos, confirmar/deshacer, historial, memoria, interruptor, apariencia, energía e instalar aplicaciones de Flathub (nivel sistema, con punto de restauración) probados en VM |
-| **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | **En curso**: zram con zstd y perfil del equipo hechos y probados ([docs/hardware.md](docs/hardware.md)); modos juego/batería probados con la imagen publicada; faltan los drivers de NVIDIA y la medición en un PC antiguo |
+| **5 · Optimización de hardware** | Perfiles, zram, drivers, modos juego/batería | **En curso**: zram con zstd y perfil del equipo hechos y probados ([docs/hardware.md](docs/hardware.md)); modos juego/batería probados con la imagen publicada; gráficas con Mesa y medición en una VM modesta, hechas. Sin comprobar en equipos físicos (decisión 60) |
 | **6 · Extras** | Voz, búsqueda semántica, automatizaciones | En curso: rutinas (decisión 45) y sugerencias del uso (decisión 49) hechas; falta voz y búsqueda semántica |
 | **7 · Beta pública** | Web, documentación para usuarios, primeros 100 usuarios | **En curso**: web y guías publicadas, y la 0.1.0 beta se descarga sin cuenta desde el 23/12/2026; falta anunciarla |
 
@@ -284,8 +284,7 @@ Lo que queda para dar la fase 1 por terminada.
 
 | Tarea | Qué hay que hacer |
 |---|---|
-| `f1-prueba-hardware-real` | Instalar en un PC real con [docs/pruebas/hardware-real.md](docs/pruebas/hardware-real.md) (Jorge). Es lo único que falta: el resto está hecho y probado en VM ([informe](docs/pruebas/2026-12-17-cierre-fase1.md)). |
-| (sin tarea) | Averiguar por qué `toolbox create` congela la VM del disco de pruebas (punto H.13 de la guía de hardware real) y decidir el aviso de primer inicio de Firefox (Manu; sección 4 del informe). |
+| (sin tarea) | Averiguar por qué `toolbox create` congela la VM del disco de pruebas y decidir el aviso de primer inicio de Firefox (Manu; sección 4 del [informe](docs/pruebas/2026-12-17-cierre-fase1.md)). |
 
 **Perfil:** cuidado en las pruebas, paciencia con VMs. **Se toca:** `docs/pruebas/`,
 `progress/roadmap.yml` y, si aparece un fallo, `image/`.
@@ -367,7 +366,7 @@ con una herramienta de ejemplo y su prueba.
 ### Dónde preguntar
 
 - Dudas de producto, prioridades y reparto de tareas: **Manu**.
-- Pruebas en hardware real y revisión técnica: **Jorge**.
+- Hardware y revisión técnica: **Jorge**.
 - Un fallo o una propuesta concreta: una *issue* en GitHub.
 - Una vulnerabilidad: en privado, *Security → Report a vulnerability*. Nunca en una issue pública.
 

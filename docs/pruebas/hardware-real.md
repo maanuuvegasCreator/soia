@@ -1,7 +1,8 @@
 # Prueba de S.O.I.A. en hardware real
 
-Para: **Jorge** (y quien pruebe en un equipo físico). Es el último paso antes de que Manu
-valide la Fase 1. Tiempo estimado: 1 hora.
+Para quien quiera probar S.O.I.A. en un ordenador físico. Es **opcional**: el equipo no tiene uno
+libre y esta prueba quedó fuera de alcance ([decisión 60](../arquitectura.md)), así que cualquier
+resultado es información nueva. Tiempo estimado: 1 hora.
 
 > ## ⚠️ AVISO: LA INSTALACIÓN BORRA EL DISCO QUE ELIJAS
 >
@@ -68,7 +69,7 @@ Marca cada punto y anota en la *issue* "Prueba hardware real <modelo>" lo que fa
 
 ## 5. Al terminar
 
-- Si todo está bien, avisa a Manu: él marca la Fase 1 como validada en
-  `progress/roadmap.yml` (qué hay que comprobar: sección 7 de [`2026-12-16-informe.md`](2026-12-16-informe.md)).
+- Si todo está bien, cuéntalo en
+  [Lo he probado](https://github.com/maanuuvegasCreator/soia/issues/new?template=beta.yml) con el modelo del equipo.
 - Si algo falla, la *issue* con el informe de hardware y el número del punto basta para
   investigarlo.
