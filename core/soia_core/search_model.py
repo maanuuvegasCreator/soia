@@ -25,7 +25,7 @@ MODEL_DIR = Path("/var/lib/soia/busqueda")  # <nivel>/modelo.gguf y el enlace «
 ACTIVATED = Path("/var/lib/soia/busqueda-activada")  # la deja «soia-ia busqueda activar»
 HOW_TO_ENABLE = (
     "La búsqueda de documentos no está activada en este equipo: se activa en el Asistente, "
-    "en la página «Búsqueda» "
+    "en Ajustes, «Búsqueda» "
     "(o con «soia-ia busqueda activar»), que descarga su modelo después de enseñar cuánto "
     "ocupa. Hasta entonces no se lee ningún documento."
 )
