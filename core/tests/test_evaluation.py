@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from soia_core.evaluation import (
     compare,
     describe,
     evaluate_command,
+    for_level,
     load_cases,
     run,
     system_prompt,
@@ -390,3 +392,21 @@ def test_evaluate_command_errors(
     assert evaluate_command(catalog, path, BrokenModel(), False) == 1
     assert "no se puede hablar" in capsys.readouterr().err
     assert evaluate_command(catalog, tmp_path / "no-existe.toml", BrokenModel(), False) == 1
+
+
+def test_cases_for_a_small_model(catalog: Catalog) -> None:
+    """Si no se le ofrece lo que se espera, acierta contestando y no con una parecida."""
+    tools = tuple(
+        replace(t, manifest=replace(t.manifest, min_level="medio"))
+        if t.name == "color_scheme"
+        else t
+        for t in catalog.tools
+    )
+    limited = Catalog(tools)
+    dark = Expected("color_scheme", {"modo": "oscuro"}, {})
+    routine = Expected("create_routine", {"herramienta": "color_scheme"}, {})
+    disk = Expected("disk_usage", {}, {})
+    cases = (Case("a", (dark,)), Case("b", (routine, disk)), Case("c", (routine,)))
+    accepted = [[o.tool for o in c.accepted] for c in for_level(cases, limited, "basico")]
+    assert accepted == [["responder"], ["disk_usage"], ["responder"]]
+    assert for_level(cases, limited, "medio") == cases

@@ -9,7 +9,8 @@ import pytest
 
 from soia_core.__main__ import main
 from soia_core.hardware import Cpu, Gpu, Hardware
-from soia_core.models import ModelCatalogError, load_tiers, select
+from soia_core.manifest import LEVELS
+from soia_core.models import ModelCatalogError, installed_level, load_tiers, select
 
 CATALOG = Path(__file__).resolve().parents[2] / "image/system_files/usr/share/soia/modelos.toml"
 CPU = Cpu("x", "x86_64", 8, 4, ("avx2",))
@@ -78,3 +79,22 @@ def test_cli_modelo(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["modelo", "--catalogo", str(CATALOG)]) == 0
     data = json.loads(capsys.readouterr().out)
     assert "nivel" in data and "motivo" in data
+
+
+def test_the_levels_a_tool_can_ask_for_are_the_ones_in_the_catalog() -> None:
+    assert tuple(tier.id for tier in load_tiers(CATALOG)) == LEVELS  # del menor al mayor
+
+
+def test_installed_level(monkeypatch: pytest.MonkeyPatch) -> None:
+    link = Path("/var/lib/soia/modelos/actual.gguf")
+    target = "Qwen3-1.7B-Q8_0.gguf"
+    monkeypatch.setattr("soia_core.models.os.readlink", lambda _: target)
+    assert installed_level(link, CATALOG) == "basico"
+    target = "otro.gguf"  # uno puesto a mano: no se sabe de qué es capaz
+    assert installed_level(link, CATALOG) is None
+
+    def missing(_: object) -> str:
+        raise FileNotFoundError
+
+    monkeypatch.setattr("soia_core.models.os.readlink", missing)
+    assert installed_level(link, CATALOG) is None  # recién instalado

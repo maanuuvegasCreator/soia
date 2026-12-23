@@ -54,7 +54,7 @@ jobs:
       - name: ShellCheck
         run: |
           command -v shellcheck >/dev/null || sudo apt-get install -y shellcheck
-          shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh .github/scripts/*.sh \
+          shellcheck image/build_files/*.sh image/tests/*.sh image/installer/*.sh image/llama/*.sh .github/scripts/*.sh \
             apps/asistente/*.sh apps/asistente/tests/*.sh \
             image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia image/system_files/usr/bin/soia-decir image/system_files/usr/bin/soia-escuchar \
             image/system_files/usr/libexec/soia/* image/system_files/etc/xdg/plasma-workspace/env/*.sh
@@ -341,48 +341,33 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/descargar-imagen-firmada.sh "${SOIA_IMAGE_REPO}" "${{ needs.build.outputs.digest }}" "${{ github.actor }}"
 
-      # La imagen ya se ha descargado VERIFICANDO su firma (paso anterior). Para meterla en la
-      # ISO hay que copiarla de almacén, y skopeo se niega a recomprimir capas de una imagen
-      # con firmas adjuntas ("Would invalidate signatures"). Se guarda una copia sin las
-      # firmas adjuntas; el sistema instalado vuelve a exigir nuestra firma al actualizar.
-      - name: Preparar la imagen para meterla en la ISO
-        run: |
-          sudo skopeo copy --remove-signatures \
-            "containers-storage:${SOIA_IMAGE_REPO}:latest" dir:/var/tmp/soia-payload
-          sudo podman rmi -f "${SOIA_IMAGE_REPO}:latest"
-          sudo skopeo copy dir:/var/tmp/soia-payload "containers-storage:${SOIA_IMAGE_REPO}:latest"
-          sudo rm -rf /var/tmp/soia-payload
-          sudo podman images
-
-      - name: Construir el contenedor instalador
-        run: |
-          sudo podman build --pull=newer \
-            --build-arg SOIA_IMAGE_REPO="${SOIA_IMAGE_REPO}" \
-            -t localhost/soia-instalador:latest image/installer
-
-      - name: Construir la ISO con image-builder
-        run: |
-          mkdir -p output
-          sudo podman run --rm --privileged --pull=newer \
-            --security-opt label=type:unconfined_t \
-            -v /var/lib/containers/storage:/var/lib/containers/storage \
-            -v "${PWD}/output:/output" \
-            "${IB_IMAGE}" \
-            build --output-dir /output \
-            --bootc-ref localhost/soia-instalador:latest \
-            --bootc-installer-payload-ref "${SOIA_IMAGE_REPO}:latest" \
-            --bootc-default-fs btrfs \
-            generic-iso
-          sudo chown -R "$(id -u):$(id -g)" output
-          find output -type f -printf '%s %p\n'
-
-      - name: Nombrar ISO y suma de control
+      - name: Construir la ISO
         env:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          mkdir -p iso
-          mv "$(find output -type f -name '*.iso' | head -1)" "iso/soia-${VERSION}-x86_64.iso"
+          bash .github/scripts/construir-iso.sh "iso/soia-${VERSION}-x86_64.iso"
           (cd iso && sha256sum ./*.iso > SHA256SUMS && cat SHA256SUMS)
+
+      # Se instala sola en una máquina virtual y se enciende lo instalado (decisión 65). Va antes
+      # de subirla: una ISO que no se instala no se puede descargar ni llegar a una versión.
+      - name: Prueba de la ISO
+        id: probar
+        timeout-minutes: 45
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf > /dev/null
+          sudo -E bash image/tests/iso.sh "iso/soia-${VERSION}-x86_64.iso" "${VERSION}" output/prueba-iso
+
+      - name: Guardar lo que se vio al instalar
+        if: ${{ !cancelled() && steps.probar.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: soia-prueba-iso-${{ needs.build.outputs.version }}
+          path: output/prueba-iso
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Subir ISO como artefacto
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

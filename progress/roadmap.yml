@@ -183,7 +183,7 @@ fases:
     tareas:
       - {id: f8-arranque-ci, titulo: "Arrancar la imagen en el CI antes de mover latest", estado: hecho, fecha: 2026-12-23, responsable: Manu, suplente: Jorge}
       - {id: f8-actualizar-ci, titulo: "Probar en el CI la actualización de la versión publicada a la nueva, y volver atrás", estado: hecho, fecha: 2026-12-23, responsable: Manu, suplente: Jorge, depende: [f8-arranque-ci]}
-      - {id: f8-iso-ci, titulo: "Instalar la ISO sola en cada promoción y comprobar que arranca", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f8-arranque-ci]}
+      - {id: f8-iso-ci, titulo: "Instalar la ISO sola en cada promoción y comprobar que arranca", estado: hecho, fecha: 2026-12-23, responsable: Jorge, suplente: Manu, depende: [f8-arranque-ci]}
       - {id: f8-volver-atras, titulo: "Volver a la versión anterior con un botón, sin terminal", estado: pendiente, responsable: Alejandro, suplente: Donovan}
       - {id: f8-acierto-ci, titulo: "Medir el acierto del asistente al cambiar el catálogo o sus instrucciones", estado: hecho, fecha: 2026-12-23, responsable: Ramirazo, suplente: Donovan}
 
@@ -207,7 +207,7 @@ fases:
     peso: 30
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f10-dos-pasos, titulo: "Elegir herramienta en dos pasos, para que el catálogo crezca sin perder acierto", estado: pendiente, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci]}
+      - {id: f10-dos-pasos, titulo: "Que el catálogo crezca sin que la IA se equivoque más", estado: en_curso, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci], nota: "Falta que el CI mida el acierto con las opciones definitivas. Elegir en dos pasos empeoraba y se descartó (decisión 67)."}
       - {id: f10-varios-cambios, titulo: "Varios cambios en una petición, que se aprueban y se deshacen juntos o por separado", estado: pendiente, responsable: Donovan, suplente: Alejandro}
       - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
       - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: en_curso, nota: "Escrita y con pruebas; falta medir el acierto con más herramientas y oírlo en la VM.", responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}

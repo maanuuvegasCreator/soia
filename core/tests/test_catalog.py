@@ -6,6 +6,7 @@ import json
 import re
 import shutil
 import textwrap
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,7 @@ import pytest
 from soia_core.__main__ import main
 from soia_core.catalog import (
     CallError,
+    Catalog,
     CatalogError,
     argument_schemas,
     load_catalog,
@@ -380,3 +382,22 @@ def test_core_does_not_import_network_libraries() -> None:
         if source.name not in socket_allowed:
             for name in ("socket", "http.client", "socketserver"):
                 assert f"import {name}" not in text, (source, name)
+
+
+# --- Herramientas según el modelo (decisión 67) ------------------------------------------------
+
+
+def test_a_small_model_is_offered_fewer_tools() -> None:
+    small, large = load_catalog(GOOD).tools
+    large = replace(large, manifest=replace(large.manifest, min_level="medio"))
+    catalog = Catalog((small, large))
+    assert catalog.for_level("basico").names == [small.name]
+    for level in ("medio", "maximo", None, "otro"):  # sin saber cuál es, todas
+        assert catalog.for_level(level).names == [small.name, large.name]
+
+
+def test_the_minimum_level_has_to_exist() -> None:
+    assert parse_manifest(BASE).min_level == "basico"
+    assert parse_manifest(BASE | {"nivel_minimo": "medio"}).min_level == "medio"
+    with pytest.raises(ManifestError, match="nivel_minimo"):
+        parse_manifest(BASE | {"nivel_minimo": "enorme"})

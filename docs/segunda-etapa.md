@@ -60,7 +60,7 @@ Va primero porque ya hay gente que puede instalar la beta.
 
 | Tarea | Está hecha cuando… |
 |---|---|
-| Elegir herramienta en dos pasos (primero el tema, luego la herramienta) | Con el catálogo doblado, ningún modelo baja de su nota de hoy ni tarda más. **Va antes que las demás.** |
+| Que el catálogo crezca sin perder acierto (en vez de elegir en dos pasos, que se midió y empeora: decisión 67) | Con el catálogo doblado, el 4B no baja de su nota. Lo que confunda al 1.7B no se le ofrece. **Va antes que las demás.** |
 | Varios cambios en una petición | Se proponen juntos, se aprueban de una vez y se deshacen juntos o por separado. |
 | Internet: qué falla y cómo arreglarlo | Distingue cable, router y DNS, y lo explica en palabras normales. |
 | Sonido: volumen, silencio y salida | Lo cambia y lo deshace. |

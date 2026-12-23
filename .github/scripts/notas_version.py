@@ -17,7 +17,7 @@ TEXT = """\
 
 ## Descargar
 
-GitHub no admite archivos tan grandes, así que la ISO va en **{total} trozos**. Necesitas unos {space} GB libres para bajarlos y unirlos.
+GitHub no admite archivos tan grandes, así que la ISO va en **{total} trozos**. Necesitas unos {space} GB libres para bajarlos y unirlos, y un ordenador de 64 bits con **4 GB de memoria** como mínimo (mejor 8).
 
 1. **Descarga los {total} trozos** en la misma carpeta. Están abajo, en *Assets*:
 {part_list}

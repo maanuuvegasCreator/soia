@@ -20,6 +20,7 @@ from itertools import product
 from pathlib import Path
 
 from .manifest import (
+    LEVELS,
     ArgType,
     Manifest,
     ManifestError,
@@ -83,6 +84,14 @@ class Catalog:
     @property
     def names(self) -> list[str]:
         return [t.name for t in self.tools]
+
+    def for_level(self, level: str | None) -> Catalog:
+        """Las herramientas que se le ofrecen a un modelo de ese nivel (decisión 67). Sin saber
+        cuál es, todas."""
+        if level not in LEVELS:
+            return self
+        fits = LEVELS.index(level)
+        return Catalog(tuple(t for t in self.tools if LEVELS.index(t.manifest.min_level) <= fits))
 
 
 @dataclass(frozen=True)
