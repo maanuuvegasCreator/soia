@@ -177,6 +177,8 @@ check() {
     echo "== Asistente (app de chat)"
     check "Asistente instalado y su interfaz carga" 'QT_QPA_PLATFORM=offscreen soia-asistente --comprobar'
     check "Asistente en el menú y con atajo Meta+I" 'grep -qx "Exec=soia-asistente" /usr/share/applications/org.soia.Asistente.desktop && grep -qx "X-KDE-Shortcuts=Meta+I" /usr/share/kglobalaccel/org.soia.Asistente.desktop'
+    check "Bienvenida: sale sola una vez por persona, en lugar de la de KDE" '[ "$(systemctl --global is-enabled soia-bienvenida.service)" = enabled ] && grep -qx "ConditionPathExists=!%E/soia/bienvenida-vista" /usr/lib/systemd/user/soia-bienvenida.service && grep -qx "ExecStart=/usr/bin/soia-asistente --bienvenida" /usr/lib/systemd/user/soia-bienvenida.service && grep -q "^LastSeenVersion=." /etc/xdg/plasma-welcomerc && grep -qx "ShowUpdatePage=false" /etc/xdg/plasma-welcomerc'
+    check "Bienvenida: se sabe cuánto falta para usar la IA (soia-ia preparacion)" 'soia-ia preparacion | jq -e "(.fase | IN(\"sin_internet\", \"no_cabe\", \"esperando\")) and .hecho == 0 and (.total | type == \"number\")"'
     check "Asistente: sin bibliotecas que falten" '! ldd /usr/bin/soia-asistente | grep -q "not found"'
 
     echo "== Aplicaciones"

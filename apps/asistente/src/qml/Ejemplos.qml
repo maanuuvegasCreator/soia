@@ -9,6 +9,8 @@ ColumnLayout {
     id: ejemplos
 
     property bool ocupado: false
+    // Solo los ejemplos: el título y la explicación los pone quien los enseña.
+    property bool breve: false
 
     signal elegido(string texto)
 
@@ -47,6 +49,7 @@ ColumnLayout {
     spacing: Kirigami.Units.largeSpacing
 
     Kirigami.Heading {
+        visible: !ejemplos.breve
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
@@ -80,6 +83,7 @@ ColumnLayout {
                 text: modelData.texto
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
+                opacity: enabled ? 1 : 0.5
                 padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
                 Accessible.role: Accessible.Button
                 Accessible.name: text
@@ -114,6 +118,7 @@ ColumnLayout {
     }
 
     QQC2.Label {
+        visible: !ejemplos.breve
         Layout.fillWidth: true
         Layout.topMargin: Kirigami.Units.largeSpacing
         horizontalAlignment: Text.AlignHCenter

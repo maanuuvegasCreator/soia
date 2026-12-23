@@ -8,7 +8,8 @@ import org.kde.kirigami as Kirigami
 Kirigami.ScrollablePage {
     id: page
 
-    // Lo que se puede abrir: [{titulo, explicacion, icono, pagina}], de la ventana.
+    // Lo que se puede abrir: [{titulo, explicacion, icono, pagina}], de la ventana. En lugar
+    // de la página puede llevar una acción.
     required property var apartados
 
     signal abrir(Component pagina)
@@ -29,7 +30,7 @@ Kirigami.ScrollablePage {
             width: ListView.view.width
             Accessible.name: modelData.titulo
             Accessible.description: modelData.explicacion
-            onClicked: page.abrir(modelData.pagina)
+            onClicked: modelData.accion ? modelData.accion() : page.abrir(modelData.pagina)
             Keys.onReturnPressed: clicked()
             Keys.onEnterPressed: clicked()
 
