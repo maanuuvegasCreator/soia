@@ -46,12 +46,13 @@ start_vm() {
     # Ubuntu trae los nombres con _4M; Fedora, también sin él.
     [[ ! -e "${fw}_CODE_4M.fd" ]] || fw_size=_4M
     [[ -e "${WORK}/vars.fd" ]] || cp "${fw}_VARS${fw_size}.fd" "${WORK}/vars.fd"
-    qemu-system-x86_64 -machine q35 "${accel[@]}" -smp "$(nproc)" -m 6G \
+    qemu-system-x86_64 -machine q35 "${accel[@]}" -smp "$(nproc)" -m "${SOIA_MEMORIA:-6G}" \
         -drive "if=pflash,format=raw,readonly=on,file=${fw}_CODE${fw_size}.fd" \
         -drive "if=pflash,format=raw,file=${WORK}/vars.fd" \
         -drive "file=${WORK}/disco.raw,if=virtio,format=raw,cache=unsafe" \
         -nic "${nic}" -device virtio-vga -display none \
-        -serial "file:${OUT}/consola.log" -qmp "unix:${WORK}/qmp,server=on,wait=off" \
+        -chardev "file,id=consola,path=${OUT}/consola.log,append=on" -serial chardev:consola \
+        -qmp "unix:${WORK}/qmp,server=on,wait=off" \
         "$@" &
     QEMU_PID=$!
 }
