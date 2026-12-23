@@ -126,7 +126,9 @@ El CI del PR **enciende la imagen** en una máquina virtual y comprueba que lleg
 inicio sin servicios fallidos (`image/tests/arranque.sh`). También actualiza desde la versión
 publicada y vuelve atrás (`image/tests/actualizacion.sh`, decisión 63). Si algo falla, el artefacto
 `soia-vm-…` trae la captura de pantalla, la consola y los avisos del sistema. Las mismas pruebas se
-repiten en `produccion` antes de publicar, también en la reconstrucción diaria.
+repiten en `produccion` antes de publicar, también en la reconstrucción diaria. La ISO se instala sola
+en una máquina virtual con 4 GB antes de guardarse (`image/tests/iso.sh`, decisión 65); si falla, no hay
+ISO y el artefacto `soia-prueba-iso-…` enseña dónde se paró.
 
 **Después:** comprueba en *Actions → Construir imagen* (rama `produccion`) que se publicó y
 firmó, y que la página de progreso se actualizó. En un equipo de pruebas,
@@ -180,7 +182,8 @@ Nadie, tampoco un administrador, puede hacer push directo a `produccion`.
 
 | Workflow | Rama personal / `main` | PR a `main` o `produccion` | `produccion` |
 |---|---|---|---|
-| Construir imagen (`build.yml`) | Lint + construir + prueba de humo | Además: pruebas de arranque y de actualización en VM | Además: pruebas en VM; publica en GHCR, firma, ISO pública y disco de pruebas |
+| Construir imagen (`build.yml`) | Lint + construir + prueba de humo | Además: pruebas de arranque y de actualización en VM | Además: pruebas en VM; publica en GHCR, firma, instala la ISO en una VM y la guarda, y disco de pruebas |
+| Instalador (`instalador.yml`) | — | Si cambia el instalador: construye la ISO y la instala sola en una VM | — |
 | Acierto del asistente (`acierto.yml`) | — | Si cambia lo que ve el modelo, lo mide antes y después | — |
 | Publicar versión (`publicar-version.yml`) | — | — | A mano: prepara en borrador la descarga pública de una ISO ya probada |
 | Página de progreso (`pages.yml`) | — | Valida y prueba si toca `progress/` | Genera y publica la página |

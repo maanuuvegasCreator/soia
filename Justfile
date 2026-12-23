@@ -102,6 +102,14 @@ build-iso: to-root
     sudo chown -R "$(id -u):$(id -g)" output
     find output -name '*.iso'
 
+# Instala sola la ISO de `just build-iso` en una VM y enciende lo instalado (pide sudo; ~10 min)
+test-iso:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="$(podman run --rm --entrypoint /usr/bin/bash {{ local_image }} -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"')"
+    sudo SOIA_IMAGE_REPO="{{ image_repo }}" bash image/tests/iso.sh \
+        "$(find output -name '*.iso' -print -quit)" "${version}" output/prueba-iso
+
 # Arrancar el qcow2 en QEMU. -snapshot: los cambios se descartan al apagar
 run-vm:
     qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -smp 4 -m 6G \
