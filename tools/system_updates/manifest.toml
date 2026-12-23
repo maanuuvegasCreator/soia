@@ -4,3 +4,14 @@ descripcion = "Dice qué versión del sistema hay puesta, si está actualizado, 
 permiso = "leer"
 reversible = true
 deshacer = "No cambia nada."
+nivel_minimo = "medio"
+
+[[atajos]]
+frases = [
+    "(tengo|esta) (el|este) (sistema|ordenador|equipo) [bien] (actualizado|al dia)",
+    "(hay|tengo) [alguna|algunas] (actualizacion|actualizaciones) [nueva|nuevas|pendiente|pendientes] [del sistema]",
+    "que (ha cambiado|cambia|cambio|hay de nuevo) (con|en) la [ultima|nueva] actualizacion [del sistema]",
+    "que (trae|traia) [de nuevo] la [ultima|nueva] actualizacion [del sistema]",
+    "(hace falta que reinicie|hace falta reiniciar|tengo que reiniciar|falta reiniciar|hay que reiniciar) [el (sistema|ordenador|equipo)]",
+    "que version (del sistema|de soia|de s o i a) (tengo|hay) [puesta|instalada]",
+]

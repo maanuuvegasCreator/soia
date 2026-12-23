@@ -53,6 +53,11 @@ def catalog() -> Catalog:
         ("Sube el volumen al máximo", "volume", {"accion": "poner", "porcentaje": 100}),
         ("Quiero que suene por los auriculares", "audio_output", {"salida": "auriculares"}),
         ("Pon el sonido en la tele", "audio_output", {"salida": "tele"}),
+        ("¿Tengo el sistema actualizado?", "system_updates", {}),
+        ("¿Hay actualizaciones pendientes?", "system_updates", {}),
+        ("¿Qué trae la última actualización?", "system_updates", {}),
+        ("¿Hace falta que reinicie el ordenador?", "system_updates", {}),
+        ("¿Qué versión de S.O.I.A. tengo?", "system_updates", {}),
     ],
 )
 def test_clear_requests(
@@ -80,6 +85,9 @@ def test_clear_requests(
         "Pon el volumen al 300",
         "Sube el brillo",
         "Pon la música en modo aleatorio",
+        "Actualiza el sistema",
+        "Reinicia el ordenador",
+        "¿Tengo Firefox actualizado?",
         "Limpia la carpeta de Documentos",
         "Quita de Descargas lo que tenga más de 0 días",  # el argumento no vale
         "Quita de Descargas lo que tenga más de -5 días",
