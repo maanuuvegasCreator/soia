@@ -12,7 +12,7 @@ nunca responde, mira los puntos siguientes.
 **Acabo de instalar y no responde nada.**
 Seguramente aún no tiene modelo: se descarga solo, con internet, unos minutos después de
 arrancar, y ocupa entre 1,8 y 9 GB. Conéctate a una red que no sea de datos móviles y
-espera. Si no había conexión, lo reintenta solo: a menudo al principio y luego cada 15 minutos.
+espera: el propio asistente te dice cuánto falta. Si no había conexión, lo reintenta solo: a menudo al principio y luego cada 15 minutos.
 
 **Dice que la IA está apagada o no abre.**
 Comprueba si la apagaste: clic derecho en «Asistente SOIA» en el menú → **Encender la IA**,
@@ -38,8 +38,8 @@ Se instalan solas unos minutos después del primer arranque **con internet**. Si
 sin conexión, se instalan cuando la haya (lo reintenta solo; como mucho, en 15 minutos).
 
 **Después de una actualización algo falla.**
-Vuelve a la versión anterior: Asistente → **Actualizaciones** → **Volver a la versión anterior**, y
-reinicia ([qué cambia y qué no](sistema.md#volver-a-la-versión-anterior)). Tus archivos no se tocan.
+Vuelve a la versión anterior: Asistente → **Ajustes** → **Actualizaciones** → **Volver a la versión
+anterior**, y reinicia ([qué cambia y qué no](sistema.md#volver-a-la-versión-anterior)). Tus archivos no se tocan.
 Avísanos para que lo arreglemos (abajo).
 
 **El teclado escribe mal la ñ o los símbolos.**
