@@ -9,21 +9,19 @@ from pathlib import Path
 
 GUIDE = "https://github.com/maanuuvegasCreator/soia/blob/produccion/docs/usuarios"
 
+# Cada párrafo va en una sola línea: en las versiones, GitHub dibuja cada salto de línea.
 TEXT = """\
-**S.O.I.A. es un sistema operativo libre con un asistente de IA que funciona dentro de tu ordenador.**
-Esta es una beta: pruébala en una máquina virtual o en un ordenador de pruebas.
+**S.O.I.A. es un sistema operativo libre con un asistente de IA que funciona dentro de tu ordenador.** Esta es una beta: pruébala en una máquina virtual o en un ordenador de pruebas.
 
 > ⚠️ **Instalarla borra el disco que elijas**, con todo lo que tenga.
 
 ## Descargar
 
-GitHub no admite archivos tan grandes, así que la ISO va en **{total} trozos**. Necesitas unos
-{space} GB libres para bajarlos y unirlos.
+GitHub no admite archivos tan grandes, así que la ISO va en **{total} trozos**. Necesitas unos {space} GB libres para bajarlos y unirlos.
 
 1. **Descarga los {total} trozos** en la misma carpeta. Están abajo, en *Assets*:
 {part_list}
-2. **Abre una terminal en esa carpeta.** En Windows 11: botón derecho en un hueco vacío de la
-   carpeta → *Abrir en Terminal*.
+2. **Abre una terminal en esa carpeta.** En Windows 11: botón derecho en un hueco vacío de la carpeta → *Abrir en Terminal*.
 3. **Únelos.** Copia la orden de tu sistema, pégala y pulsa Intro.
 
    Windows:
@@ -60,13 +58,11 @@ Ya puedes borrar los trozos. Ahora sigue la **[guía de instalación]({guide}/in
 
 - S.O.I.A. **se actualiza sola**: no hace falta descargar otra ISO para tener lo último.
 - [Cómo se usa el asistente]({guide}/asistente.md) · [Problemas frecuentes]({guide}/problemas.md)
-- **[Cuéntanos cómo te ha ido](https://github.com/maanuuvegasCreator/soia/issues/new?template=beta.yml)**
-  en 3 minutos. El sistema no nos envía nada, así que solo sabemos lo que nos cuentes.
+- **[Cuéntanos cómo te ha ido](https://github.com/maanuuvegasCreator/soia/issues/new?template=beta.yml)** en 3 minutos. El sistema no nos envía nada, así que solo sabemos lo que nos cuentes.
 
 <details><summary>Comprobar la firma (opcional)</summary>
 
-`SHA256SUMS` va firmado con la clave de S.O.I.A.,
-[`cosign.pub`](https://github.com/maanuuvegasCreator/soia/blob/produccion/cosign.pub):
+`SHA256SUMS` va firmado con la clave de S.O.I.A., [`cosign.pub`](https://github.com/maanuuvegasCreator/soia/blob/produccion/cosign.pub):
 
 ```
 openssl dgst -sha256 -verify cosign.pub -signature SHA256SUMS.sig SHA256SUMS
