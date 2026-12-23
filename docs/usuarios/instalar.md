@@ -13,8 +13,9 @@
 
 ## Lo que necesitas
 
-- Un ordenador de 64 bits (Intel o AMD). Con **8 GB de memoria** el asistente puede usar
-  un modelo mediano; con menos funciona igual, con uno más pequeño y algo menos listo.
+- Un ordenador de 64 bits (Intel o AMD) con **8 GB de memoria**. Con menos, la instalación de la
+  beta publicada ahora (la 0.1.0 del 22 de diciembre) se corta a medias; la próxima se podrá
+  instalar con 4 GB, y el asistente usará un modelo más pequeño y algo menos listo.
 - Unos **40 GB** de disco libres.
 - Un **USB de 8 GB** o más (se borra entero), o un programa de máquinas virtuales como
   VirtualBox.
