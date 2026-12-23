@@ -102,7 +102,7 @@ Kirigami.Page {
     }
 
     // Algo que se puede activar ahora o más tarde en el Centro.
-    component Opcion: QQC2.Frame {
+    component Opcion: Tarjeta {
         id: opcion
 
         property alias icono: idea.icono
@@ -117,39 +117,26 @@ Kirigami.Page {
 
         signal activar
 
-        Layout.fillWidth: true
-        padding: Kirigami.Units.largeSpacing * 1.5
-
-        background: Rectangle {
-            radius: Kirigami.Units.cornerRadius * 2
-            color: Kirigami.Theme.alternateBackgroundColor
-            border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.12)
+        Idea {
+            id: idea
         }
 
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.largeSpacing
+        QQC2.Button {
+            Layout.alignment: Qt.AlignRight
+            visible: !opcion.activada && opcion.posible
+            enabled: !opcion.ocupada
+            text: i18n("Activar")
+            Accessible.name: i18n("Activar: %1", opcion.titulo)
+            onClicked: opcion.activar()
+        }
 
-            Idea {
-                id: idea
-            }
-
-            QQC2.Button {
-                Layout.alignment: Qt.AlignRight
-                visible: !opcion.activada && opcion.posible
-                enabled: !opcion.ocupada
-                text: i18n("Activar")
-                Accessible.name: i18n("Activar: %1", opcion.titulo)
-                onClicked: opcion.activar()
-            }
-
-            QQC2.Label {
-                Layout.fillWidth: true
-                visible: opcion.activada || !opcion.posible
-                horizontalAlignment: Text.AlignRight
-                wrapMode: Text.Wrap
-                text: !opcion.posible ? i18n("No cabe en este equipo") : opcion.lista ? i18n("Activada") : i18n("Activada. Se descarga sola mientras usas el equipo.")
-                color: opcion.activada ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
-            }
+        QQC2.Label {
+            Layout.fillWidth: true
+            visible: opcion.activada || !opcion.posible
+            horizontalAlignment: Text.AlignRight
+            wrapMode: Text.Wrap
+            text: !opcion.posible ? i18n("No cabe en este equipo") : opcion.lista ? i18n("Activada") : i18n("Activada. Se descarga sola mientras usas el equipo.")
+            color: opcion.activada ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
         }
     }
 

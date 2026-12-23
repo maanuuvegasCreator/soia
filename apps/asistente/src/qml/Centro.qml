@@ -18,7 +18,8 @@ Kirigami.ScrollablePage {
 
     property string aviso: ""
 
-    readonly property bool encendida: ia.phase.length > 0 && ia.phase !== "apagada"
+    readonly property bool sabido: ia.phase.length > 0
+    readonly property bool encendida: sabido && ia.phase !== "apagada"
 
     signal abrir(Component pagina)
 
@@ -43,6 +44,9 @@ Kirigami.ScrollablePage {
         ia.refresh();
         Qt.callLater(() => interruptor.forceActiveFocus());
     }
+
+    // El interruptor no acepta el foco hasta que se sabe cómo está la IA.
+    onSabidoChanged: interruptor.forceActiveFocus()
 
     Connections {
         target: page.ia
@@ -110,7 +114,8 @@ Kirigami.ScrollablePage {
                     id: interruptor
 
                     visible: page.ia.phase !== "no_cabe"
-                    enabled: page.ia.phase.length > 0 && !page.ia.switching
+                    // Mientras cambia no se desactiva: perdería el foco de quien usa el teclado.
+                    enabled: page.sabido
                     checked: page.encendida
                     Accessible.name: i18n("IA encendida")
                     Accessible.description: i18n("Encender o apagar la IA. Pide la contraseña de administrador.")
@@ -167,6 +172,8 @@ Kirigami.ScrollablePage {
                         readonly property string estado: fila.modelData.estado ? fila.modelData.estado() : ""
 
                         Layout.fillWidth: true
+                        // Estas filas no aceptan el foco por defecto: están pensadas para listas.
+                        focusPolicy: Qt.StrongFocus
                         Accessible.name: fila.modelData.titulo
                         Accessible.description: estado.length > 0 ? i18nc("cómo está. qué es", "%1. %2", estado, fila.modelData.explicacion) : fila.modelData.explicacion
                         onClicked: fila.modelData.accion ? fila.modelData.accion() : page.abrir(fila.modelData.pagina)
