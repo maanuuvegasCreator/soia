@@ -460,12 +460,9 @@ Kirigami.ApplicationWindow {
             onActiveFocusChanged: {
                 if (!activeFocus)
                     return;
-                // Con la conversación vacía, Tab lleva a la primera sugerencia.
+                // Con la conversación vacía, Tab lleva al primer ejemplo.
                 if (conversation.count === 0) {
-                    if (suggestionCards.count > 0)
-                        suggestionCards.itemAt(0).enfocar();
-                    else
-                        examples.enfocar();
+                    list.headerItem.enfocar();
                     return;
                 }
                 for (let i = conversation.count - 1; i >= 0; --i) {
@@ -479,6 +476,10 @@ Kirigami.ApplicationWindow {
 
             header: ColumnLayout {
                 id: suggestionsBox
+
+                function enfocar() {
+                    examples.enfocar();
+                }
 
                 width: list.width
                 spacing: Kirigami.Units.smallSpacing
@@ -606,6 +607,7 @@ Kirigami.ApplicationWindow {
         }
 
         footer: QQC2.ToolBar {
+            padding: Kirigami.Units.largeSpacing
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 

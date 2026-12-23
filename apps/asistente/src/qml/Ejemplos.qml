@@ -23,11 +23,11 @@ ColumnLayout {
             texto: i18n("¿Por qué va lento el ordenador?")
         },
         {
-            icono: "drive-harddisk",
+            icono: "drive-harddisk-symbolic",
             texto: i18n("¿Cuánto espacio me queda?")
         },
         {
-            icono: "preferences-desktop-theme-global",
+            icono: "weather-clear-night-symbolic",
             texto: i18n("Pon el modo oscuro")
         },
         {
@@ -35,11 +35,11 @@ ColumnLayout {
             texto: i18n("Cada viernes a las 18:00, limpia Descargas")
         },
         {
-            icono: "install",
+            icono: "install-symbolic",
             texto: i18n("Instala GIMP para retocar fotos")
         },
         {
-            icono: "document-edit",
+            icono: "mail-message-new-symbolic",
             texto: i18n("Escríbeme un correo para cambiar una cita")
         }
     ]
@@ -68,7 +68,8 @@ ColumnLayout {
 
             model: ejemplos.peticiones
 
-            delegate: QQC2.Button {
+            // No es un QQC2.Button: el estilo de KDE pinta su texto en el fondo, en una sola línea.
+            delegate: QQC2.AbstractButton {
                 id: boton
 
                 required property var modelData
@@ -77,14 +78,27 @@ ColumnLayout {
                 Layout.fillHeight: true
                 enabled: !ejemplos.ocupado
                 text: modelData.texto
-                padding: Kirigami.Units.largeSpacing
+                hoverEnabled: true
+                focusPolicy: Qt.StrongFocus
+                padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+                Accessible.role: Accessible.Button
+                Accessible.name: text
                 onClicked: ejemplos.elegido(modelData.texto)
+
+                background: Rectangle {
+                    radius: Kirigami.Units.cornerRadius * 2
+                    color: boton.down || boton.hovered ? Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.alternateBackgroundColor, Kirigami.Theme.highlightColor, boton.down ? 0.25 : 0.12) : Kirigami.Theme.alternateBackgroundColor
+                    border.width: boton.visualFocus ? 2 : 1
+                    border.color: boton.visualFocus ? Kirigami.Theme.highlightColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.12)
+                }
 
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.largeSpacing
 
                     Kirigami.Icon {
                         source: boton.modelData.icono
+                        isMask: true
+                        color: Kirigami.Theme.highlightColor
                         implicitWidth: Kirigami.Units.iconSizes.smallMedium
                         implicitHeight: Kirigami.Units.iconSizes.smallMedium
                     }
