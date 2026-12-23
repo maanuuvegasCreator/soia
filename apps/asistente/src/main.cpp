@@ -69,7 +69,11 @@ int main(int argc, char *argv[])
     bool broken = false;
     QObject::connect(&engine, &QQmlEngine::warnings, &app, [&broken](const QList<QQmlError> &warnings) {
         for (const QQmlError &warning : warnings) {
-            broken = broken || warning.url().path().contains(QLatin1String("/org/soia/asistente/"));
+            if (warning.url().path().contains(QLatin1String("/org/soia/asistente/"))) {
+                broken = true;
+                // Qt lo manda al diario del sistema, que al construir no hay.
+                QTextStream(stderr) << warning.toString() << '\n';
+            }
         }
     });
     engine.loadFromModule("org.soia.asistente", "Main");

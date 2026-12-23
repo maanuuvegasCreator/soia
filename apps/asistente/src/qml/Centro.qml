@@ -22,6 +22,21 @@ Kirigami.ScrollablePage {
 
     signal abrir(Component pagina)
 
+    function tituloIa() {
+        switch (ia.phase) {
+        case "":
+            return i18n("Comprobando la IA…");
+        case "apagada":
+            return i18n("La IA está apagada");
+        case "lista":
+            return i18n("La IA está encendida");
+        case "no_cabe":
+            return i18n("La IA no cabe en este equipo");
+        default:
+            return i18n("La IA se está preparando");
+        }
+    }
+
     title: i18n("Centro de S.O.I.A.")
 
     Component.onCompleted: {
@@ -71,7 +86,7 @@ Kirigami.ScrollablePage {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         font.bold: true
-                        text: page.ia.phase.length === 0 ? i18n("Comprobando la IA…") : page.encendida ? i18n("La IA está encendida") : i18n("La IA está apagada")
+                        text: page.tituloIa()
                     }
 
                     QQC2.Label {
@@ -94,6 +109,7 @@ Kirigami.ScrollablePage {
                 QQC2.Switch {
                     id: interruptor
 
+                    visible: page.ia.phase !== "no_cabe"
                     enabled: page.ia.phase.length > 0 && !page.ia.switching
                     checked: page.encendida
                     Accessible.name: i18n("IA encendida")
