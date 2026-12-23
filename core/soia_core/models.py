@@ -66,6 +66,7 @@ class Selection:
             "modelo": self.tier.name if self.tier else None,
             "archivo": self.tier.file if self.tier else None,
             "sha256": self.tier.sha256 if self.tier else None,
+            "tamano": self.tier.size if self.tier else None,
             "presupuesto_mib": self.budget_mib,
             "en_gpu": self.on_gpu,
             "motivo": self.reason,

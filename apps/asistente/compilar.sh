@@ -17,6 +17,7 @@ cmake -S "${SRC}" -B /tmp/asistente -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build /tmp/asistente
+ctest --test-dir /tmp/asistente --output-on-failure
 DESTDIR=/out cmake --install /tmp/asistente
 
 # La interfaz QML tiene que cargar con los módulos del sistema (Kirigami, estilo de KDE).

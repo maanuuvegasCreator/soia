@@ -44,7 +44,8 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 - [ ] **1.8** Tras reiniciar (quitad la ISO), el gestor de arranque muestra "SOIA".
 - [ ] **1.9** El primer arranque va directo a la pantalla de inicio de sesión: **no** aparece
   ningún asistente que repita idioma, teclado o zona horaria (plasma-setup está desactivado).
-  Al entrar sale el "Centro de bienvenida" de KDE, que solo informa.
+  Al entrar sale la bienvenida de S.O.I.A. (tres pasos) y **no** el "Centro de bienvenida" de KDE.
+  Dice cuánto falta para que la IA esté lista. Al cerrar la sesión y volver a entrar, no sale.
 - [ ] **1.10** Con la sesión abierta **más de 2 minutos** (alguno se lanza entonces), ni
   `systemctl --failed` ni `systemctl --user --failed` muestran ningún servicio, y
   `systemctl is-system-running` dice `running`.

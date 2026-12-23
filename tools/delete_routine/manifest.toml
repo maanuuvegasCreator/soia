@@ -10,3 +10,6 @@ tipo = "texto"
 descripcion = "La rutina: su nombre o cómo la describe la persona, p. ej. «Limpiar Descargas» o «la del perfil de ahorro»."
 obligatorio = true
 max_longitud = 80
+
+[[atajos]]
+frases = ["(quita|quitame|quitar|borra|borrar|elimina|eliminar) la rutina [de|del|de la|de los|de las] {rutina}"]
