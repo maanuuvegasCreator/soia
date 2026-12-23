@@ -48,7 +48,7 @@ ColumnLayout {
 
         Kirigami.Icon {
             Layout.alignment: Qt.AlignTop
-            source: aviso.descargando || aviso.preparacion.phase === "esperando" ? "download-symbolic" : "data-information-symbolic"
+            source: aviso.descargando || aviso.preparacion.phase === "esperando" ? "download-symbolic" : "help-about-symbolic"
             isMask: true
             color: Kirigami.Theme.focusColor
             implicitWidth: Kirigami.Units.iconSizes.smallMedium

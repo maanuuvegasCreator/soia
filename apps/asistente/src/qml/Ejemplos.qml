@@ -83,7 +83,6 @@ ColumnLayout {
                 text: modelData.texto
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
-                opacity: enabled ? 1 : 0.5
                 padding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
                 Accessible.role: Accessible.Button
                 Accessible.name: text

@@ -29,6 +29,12 @@ Kirigami.Page {
         siguiente.forceActiveFocus();
     }
 
+    // «1,7 GB» o «330 MB», como lo diría una persona.
+    function tamano(mib) {
+        const mb = mib * 1.048576;
+        return mb >= 1000 ? i18n("%1 GB", Number(mb / 1000).toLocaleString(Qt.locale(), "f", 1)) : i18n("%1 MB", Math.round(mb));
+    }
+
     title: i18n("Te damos la bienvenida")
     globalToolBarStyle: Kirigami.ApplicationHeaderStyle.None
     padding: Kirigami.Units.gridUnit
@@ -181,7 +187,7 @@ Kirigami.Page {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: [i18n("Tu ordenador trae un asistente. Pídele las cosas con tus palabras y las hace por ti."), i18n("Puedes activarlas ahora o más tarde, en los Ajustes del asistente. Te pedirá tu contraseña."), i18n("El asistente se abre desde el menú de inicio o con la tecla Windows y la letra I.")][page.paso]
+                    text: [i18n("Tu ordenador trae un asistente. Pídele las cosas con tus palabras y las hace por ti."), i18n("Puedes activarlos ahora o más tarde, en los Ajustes del asistente. Te pedirá tu contraseña."), i18n("El asistente se abre desde el menú de inicio o con la tecla Windows y la letra I.")][page.paso]
                 }
 
                 // Paso 1: qué es.
@@ -213,7 +219,7 @@ Kirigami.Page {
                     titulo: i18n("Hablar con el asistente")
                     texto: {
                         const total = ((page.voz.status.voz || {}).tamano_mib || 0) + ((page.voz.status.escucha || {}).tamano_mib || 0);
-                        return total > 0 ? i18n("Le hablas y te lee las respuestas. El micrófono solo escucha cuando pulsas su botón. Descarga %1 MB.", total) : i18n("Le hablas y te lee las respuestas. El micrófono solo escucha cuando pulsas su botón.");
+                        return total > 0 ? i18n("Le hablas y te lee las respuestas. El micrófono solo escucha cuando pulsas su botón. Descarga %1.", page.tamano(total)) : i18n("Le hablas y te lee las respuestas. El micrófono solo escucha cuando pulsas su botón.");
                     }
                     activada: page.voz.status.activada === true
                     lista: page.voz.speechReady && page.voz.listenReady
@@ -229,7 +235,7 @@ Kirigami.Page {
                     texto: {
                         const total = (page.busqueda.status.busqueda || {}).tamano_mib || 0;
                         const que = i18n("Pregúntale cuándo acaba la garantía de la lavadora y lo busca en tus papeles. Tú eliges en qué carpetas, en Ajustes.");
-                        return total > 0 ? que + " " + i18n("Descarga %1 MB.", total) : que;
+                        return total > 0 ? que + " " + i18n("Descarga %1.", page.tamano(total)) : que;
                     }
                     activada: page.busqueda.status.activada === true
                     lista: (page.busqueda.status.busqueda || {}).instalada === true
