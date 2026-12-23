@@ -4,3 +4,9 @@ descripcion = "Lista las rutinas de la persona: qué hace cada una, cuándo y cu
 permiso = "leer"
 reversible = true
 deshacer = "No cambia nada."
+
+[[atajos]]
+frases = [
+    "que rutinas (tengo|hay|tienes) [puestas|activas|programadas]",
+    "[dime|muestrame|ensename|ver] [cuales son] (mis|las) rutinas",
+]

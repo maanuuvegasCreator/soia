@@ -1,0 +1,17 @@
+[Unit]
+Description=SOIA: bienvenida del primer inicio de sesión
+# Una sola vez por persona (f9-bienvenida). Se puede volver a ver en el Asistente, en Ajustes.
+ConditionPathExists=!%E/soia/bienvenida-vista
+# Con el escritorio ya puesto: si no, la ventana sale antes que la barra.
+After=graphical-session.target plasma-plasmashell.service
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+Slice=app.slice
+ExecStart=/usr/bin/soia-asistente --bienvenida
+# Se marca al abrirla y no al terminarla: quien la cierra no quiere que vuelva a salir.
+ExecStartPost=/usr/bin/install -D -m 0644 /dev/null %E/soia/bienvenida-vista
+
+[Install]
+WantedBy=graphical-session.target

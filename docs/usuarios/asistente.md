@@ -6,14 +6,23 @@ El asistente es una inteligencia artificial que **funciona dentro de tu ordenado
 necesita internet para responder y nada de lo que le escribes sale de tu equipo: el
 sistema le impide usar la red.
 
+## La primera vez
+
+Al entrar por primera vez sale una **bienvenida** de tres pasos: qué hace el asistente, dos extras
+que puedes activar (hablarle y buscar en tus documentos) y unos ejemplos para probar. Puedes
+saltarla y volver a verla cuando quieras en **Ajustes → Bienvenida**.
+
 ## Abrirlo
 
 - Tecla **Windows + I** (en Linux se llama tecla *Meta*), o
 - Menú de inicio → **Asistente SOIA**.
 
-Escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Verás qué está mirando («Medir el
+Pulsa uno de los ejemplos o escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Verás qué está mirando («Medir el
 espacio libre de los discos…») y la respuesta según la escribe. Si no te hace falta más,
 pulsa **Cancelar** y para al momento.
+
+Lo más corriente, dicho en pocas palabras («pon el modo oscuro», «¿cuánto espacio me queda?»), lo
+entiende al momento. Lo demás lo piensa la IA y tarda unos segundos.
 
 Puedes seguir la conversación: después de «¿cuánta memoria queda?», basta con «¿y el
 disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la ventana también.
@@ -28,7 +37,7 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 
 > **Recién instalado**, el asistente aún no tiene su modelo de IA (2,4 GB en un equipo con 8 GB de
 > memoria). Se descarga solo un minuto después de encender el equipo, si hay internet y la
-> conexión no es de uso medido. Mientras falte, te dirá que todavía no puede contestar. Después se
+> conexión no es de uso medido. Mientras tanto, la bienvenida y el propio asistente te dicen cuánto falta. Después se
 > prepara solo durante un par de minutos: si preguntas en ese rato, la primera respuesta tarda más.
 
 ## Qué le puedes pedir
@@ -84,7 +93,7 @@ o **Borrar historial**. El historial solo está en tu ordenador.
 ## Lo que recuerda de ti
 
 Si le pides que recuerde algo («prefiero respuestas cortas», «hablo con usted»), te pedirá
-permiso y lo tendrá en cuenta en las siguientes preguntas. En **Lo que recuerdo** ves todo
+permiso y lo tendrá en cuenta en las siguientes preguntas. En **Ajustes → Lo que recuerdo** ves todo
 lo que sabe de ti y puedes **olvidarlo**. Nunca sale de tu equipo.
 
 También puede aprender **cómo llamas tú a las cosas**: «Cuando diga "modo cueva" me refiero al
@@ -103,7 +112,7 @@ decir «busca»; si no lo entiende a la primera, dilo: «busca en mis documentos
 
 - **Primero hay que activarla**, como la voz: su modelo (unos 490 MiB) no viene con el
   sistema y solo se descarga si lo pides, firmado y comprobado. Mientras no esté, el
-  asistente te dice cómo activarla. Se activa en la página **Búsqueda** del Asistente, que
+  asistente te dice cómo activarla. Se activa en **Ajustes → Búsqueda**, que
   enseña antes cuánto ocupa; ahí mismo se desactiva y se borra el modelo. Desde la terminal:
   `soia-ia busqueda activar` y `soia-ia busqueda desactivar`.
 - **No mira nada hasta que tú se lo digas.** Después elige en qué carpetas buscar: con «Añadir

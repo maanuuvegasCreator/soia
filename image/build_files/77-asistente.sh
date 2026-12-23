@@ -12,3 +12,6 @@ if ldd /usr/bin/soia-asistente | grep "not found"; then
 fi
 # La interfaz tiene que cargar con los módulos QML de la imagen final.
 QT_QPA_PLATFORM=offscreen /usr/bin/soia-asistente --comprobar
+
+# Bienvenida del primer inicio de sesión (f9-bienvenida), en lugar de la de KDE.
+systemctl --global enable soia-bienvenida.service

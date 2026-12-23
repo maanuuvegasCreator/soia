@@ -27,7 +27,7 @@ def _choose(wanted: str) -> tuple[Output, Output | None]:
         others = [output for output in found if output != now]
         if len(others) != 1:
             raise ArgumentError(
-                f"«{wanted}» puede ser más de una salida. Hay: {names}. Pregunta cuál es"
+                f"«{wanted}» puede ser más de una salida. Hay: {names}. Falta saber cuál"
             )
         found = others
     return found[0], now

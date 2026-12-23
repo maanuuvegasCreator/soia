@@ -1,5 +1,7 @@
 """El ciclo del agente: petición → modelo (restringido) → llamada validada → herramienta.
 
+0. Si la petición es una de las frases del catálogo («sube el volumen»), no hace falta el
+   modelo: se atiende al momento, con la misma validación y la misma confirmación.
 1. Se pregunta al modelo con el JSON Schema del catálogo: solo puede contestar con una
    llamada a una herramienta o con texto (`responder`).
 2. La respuesta se lee como datos y se valida (`parse_call`). Si no es válida, se le dice al
@@ -27,6 +29,7 @@ from .catalog import (
     call_errors,
     parse_call,
     response_schema,
+    shortcut_call,
 )
 from .executor import Executor
 from .history import MAX_ENTRIES, History
@@ -39,7 +42,7 @@ from .llm import (
     StreamingModel,
 )
 from .manifest import ArgSpec, ArgType, Permission
-from .memory import Memory, apply_memory, prompt_section
+from .memory import Memory, apply_memory, prompt_section, translate
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
 from .tool import TOOL_FAILURES, ArgumentError
@@ -172,6 +175,16 @@ class Reply:
         }
 
 
+def _to_confirm(pending: Pending, actions: tuple[Action, ...] = ()) -> Reply:
+    text = f"Para hacerlo necesito que lo confirmes: {pending.summary}"
+    return Reply(text, actions, pending)
+
+
+def _said(text: str) -> dict[str, str]:
+    """Una respuesta con texto, como la escribe el modelo."""
+    return {"role": "assistant", "content": json.dumps({RESPOND: text}, ensure_ascii=False)}
+
+
 def _short_json(value: object, limit: int = 2000) -> str:
     return json.dumps(value, ensure_ascii=False)[:limit]
 
@@ -243,6 +256,11 @@ def tools_description(catalog: Catalog) -> str:
     return "\n".join(lines)
 
 
+def system_prompt(catalog: Catalog) -> str:
+    """Las instrucciones del modelo, sin la memoria de la persona."""
+    return SYSTEM_PROMPT.format(tools=tools_description(catalog))
+
+
 class Agent:
     def __init__(
         self,
@@ -269,7 +287,7 @@ class Agent:
         ofrecen las que piden uno mayor (decisión 67)."""
         self.offered = catalog
         self.schema = response_schema(catalog)
-        self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
+        self.system = system_prompt(catalog)
         if isinstance(self.model, LlamaClient):
             # La parte fija del prompt se guarda procesada en el motor (decisión 50). Lo que
             # recuerda de la persona va detrás y no entra en la caché.
@@ -312,10 +330,12 @@ class Agent:
         hasta ahora). Con `follow` sigue la conversación anterior («¿y el disco?»); si no,
         empieza otra."""
         self._match_model()
-        if isinstance(self.model, LlamaClient):
-            self.model.start()
         if not follow:
             self.new_conversation()
+        if (quick := self._shortcut(request, progress)) is not None:
+            return quick
+        if isinstance(self.model, LlamaClient):
+            self.model.start()
         # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
         # Las expresiones definidas se traducen en la petición y ya no se repiten en el sistema.
         asked, remembered = apply_memory(request, self.memory.texts())
@@ -334,6 +354,48 @@ class Agent:
         if said is not None:
             self._remember_turn([*messages[len(opening) :], {"role": "assistant", "content": said}])
         return reply
+
+    def _shortcut(self, request: str, progress: Progress | None) -> Reply | None:
+        """Atiende sin el modelo una frase clara del catálogo (decisión 72): al momento, sin
+        equivocarse y aunque el modelo sea pequeño o no haya llegado todavía. None si no lo es."""
+        asked = translate(request, self.memory.texts())[0]
+        call = shortcut_call(asked, self.catalog)
+        if call is None or call.tool is None:
+            return None
+        known = self.offered.get(call.tool.name) is not None
+        turn = [{"role": "user", "content": asked}]
+        if known:  # como si lo hubiera pedido el modelo, para que siga la conversación
+            told = json.dumps({call.tool.name: call.arguments}, ensure_ascii=False)
+            turn.append({"role": "assistant", "content": told})
+        try:
+            if call.tool.manifest.permission is Permission.READ:
+                action, brief = self._consult(call, progress)
+                if brief is None:
+                    return None  # sin un texto que enseñar, que lo cuente el modelo
+                reply = Reply(brief, (action,))
+                if known:
+                    result = {"role": "user", "content": f"Resultado de {action.tool}: {brief}"}
+                    turn += [result, _said(brief)]
+            else:
+                reply = _to_confirm(self._propose(call))
+        except TOOL_FAILURES as exc:
+            if not isinstance(exc, ArgumentError):
+                return Reply("No puedo hacerlo ahora mismo.", error=str(exc))
+            if known:
+                return None  # que el modelo lo corrija o lo explique
+            return Reply(f"No puedo hacerlo: {str(exc).rstrip('.')}.", error=str(exc))
+        self._remember_turn(turn if known else [*turn, _said(reply.text)])
+        return reply
+
+    def _consult(self, call: Call, progress: Progress | None) -> tuple[Action, str | None]:
+        """Ejecuta una herramienta de lectura. Devuelve lo que ha hecho y su texto corto."""
+        assert call.tool is not None
+        plan = call.tool.plan(call.arguments)
+        if progress is not None:
+            progress({"consultando": plan.summary})
+        outcome = call.tool.apply(call.arguments, plan)
+        action = Action(call.tool.name, call.arguments, outcome.result, plan.summary)
+        return action, outcome.brief
 
     def _remember_turn(self, turn: list[dict[str, str]]) -> None:
         """Guarda la pregunta con lo que consultó, pero sin los datos: si el modelo solo viera
@@ -455,33 +517,21 @@ class Agent:
                     return Reply(
                         "No puedo preparar ese cambio ahora mismo.", tuple(actions), error=str(exc)
                     ), None
-                return Reply(
-                    f"Para hacerlo necesito que lo confirmes: {pending.summary}",
-                    tuple(actions),
-                    pending,
-                ), raw
+                return _to_confirm(pending, tuple(actions)), raw
             if len(actions) >= MAX_STEPS:
                 return Reply(
                     "He hecho demasiadas consultas seguidas; para aquí.", tuple(actions)
                 ), None
-            summary = ""
             try:
-                plan = call.tool.plan(call.arguments)
-                summary = plan.summary
-                if progress is not None:
-                    progress({"consultando": summary})
-                outcome = call.tool.apply(call.arguments, plan)
+                action, brief = self._consult(call, progress)
             except TOOL_FAILURES as exc:
-                result: dict[str, object] = {"error": str(exc)}
-                told = _short_json(result)
-            else:
-                result = outcome.result
-                # Al modelo, lo justo: en CPU releer datos en bruto tarda más que contestar.
-                told = outcome.brief or _short_json(result)
-                if progress is not None and outcome.brief:
-                    # La persona ve ya los datos, sin esperar a que el modelo los redacte.
-                    progress({"consultado": outcome.brief})
-            actions.append(Action(call.tool.name, call.arguments, result, summary))
+                action, brief = Action(call.tool.name, call.arguments, {"error": str(exc)}), None
+            # Al modelo, lo justo: en CPU releer datos en bruto tarda más que contestar.
+            told = brief or _short_json(action.result)
+            if progress is not None and brief:
+                # La persona ve ya los datos, sin esperar a que el modelo los redacte.
+                progress({"consultado": brief})
+            actions.append(action)
             messages += [
                 {"role": "assistant", "content": raw},
                 {"role": "user", "content": f"Resultado de {call.tool.name}: {told}"},
@@ -515,7 +565,7 @@ class Agent:
             pending = self._propose(Call(tool, arguments))
         except TOOL_FAILURES as exc:
             return Reply("No puedo preparar esa rutina ahora mismo.", error=str(exc))
-        return Reply(f"Para hacerlo necesito que lo confirmes: {pending.summary}", (), pending)
+        return _to_confirm(pending)
 
     def _propose(self, call: Call) -> Pending:
         assert call.tool is not None

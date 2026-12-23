@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.soia.asistente
 
 Item {
     id: mensaje
@@ -22,7 +23,7 @@ Item {
 
     // Pone el foco en el primer botón visible (para teclado y lectores de pantalla).
     function enfocar() {
-        for (const boton of [hacerlo, deshacerBoton]) {
+        for (const boton of [hacerlo, deshacerBoton, copiar]) {
             if (boton.visible && boton.enabled) {
                 boton.forceActiveFocus(Qt.TabFocusReason);
                 return true;
@@ -32,9 +33,13 @@ Item {
     }
 
     readonly property bool propio: autor === "usuario"
+    // Solo las respuestas llevan formato (listas, negrita, código); el resto es texto tal cual.
+    readonly property bool conFormato: autor === "asistente"
+    readonly property string leido: conFormato ? RichText.plain(texto) : texto
     readonly property real margen: Kirigami.Units.largeSpacing
     readonly property real anchoMaximo: width * 0.8
-    readonly property bool conBotones: propuesta.length > 0 || entrada.length > 0
+    readonly property bool copiable: conFormato && texto.length > 0
+    readonly property bool conBotones: propuesta.length > 0 || entrada.length > 0 || copiable
 
     implicitHeight: burbuja.height
 
@@ -80,10 +85,11 @@ Item {
                 id: textoLabel
 
                 width: parent.width
-                text: mensaje.texto
-                textFormat: Text.PlainText
+                // RichText.html escapa el texto del modelo: no deja pasar enlaces ni imágenes.
+                text: mensaje.conFormato ? RichText.html(mensaje.texto) : mensaje.texto
+                textFormat: mensaje.conFormato ? Text.RichText : Text.PlainText
                 wrapMode: Text.Wrap
-                Accessible.name: (mensaje.propio ? i18n("Tú: ") : i18n("Asistente: ")) + mensaje.texto
+                Accessible.name: (mensaje.propio ? i18n("Tú: ") : i18n("Asistente: ")) + mensaje.leido
             }
 
             QQC2.Label {
@@ -129,6 +135,32 @@ Item {
                     icon.name: "edit-undo"
                     enabled: !mensaje.ocupado
                     onClicked: mensaje.deshacer()
+                }
+                QQC2.ToolButton {
+                    id: copiar
+
+                    visible: mensaje.copiable
+                    text: copiado.running ? i18n("Copiado") : i18n("Copiar")
+                    icon.name: copiado.running ? "dialog-ok-apply" : "edit-copy"
+                    icon.width: Kirigami.Units.iconSizes.small
+                    icon.height: Kirigami.Units.iconSizes.small
+                    display: QQC2.AbstractButton.IconOnly
+                    opacity: hovered || visualFocus || copiado.running ? 1 : 0.6
+                    enabled: !mensaje.ocupado
+                    Accessible.name: text
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered || visualFocus
+                    QQC2.ToolTip.delay: copiado.running ? 0 : Kirigami.Units.toolTipDelay
+                    onClicked: {
+                        RichText.copy(mensaje.texto);
+                        copiado.restart();
+                    }
+
+                    Timer {
+                        id: copiado
+
+                        interval: 2000
+                    }
                 }
             }
         }

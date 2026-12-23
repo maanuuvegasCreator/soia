@@ -10,3 +10,6 @@ tipo = "texto"
 descripcion = "Perfil de energía que se quiere."
 obligatorio = true
 opciones = ["ahorro", "equilibrado", "rendimiento"]
+
+[[atajos]]
+frases = ["[pon|ponme|poner|activa|activar|cambia a|cambiar a] [el] perfil [de energia] [de] {perfil}"]

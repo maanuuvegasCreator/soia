@@ -10,3 +10,6 @@ tipo = "texto"
 descripcion = "Modo que se quiere."
 obligatorio = true
 opciones = ["juego", "bateria"]
+
+[[atajos]]
+frases = ["[pon|ponme|poner|activa|activar|cambia a|cambiar a] [el] modo {modo}"]
