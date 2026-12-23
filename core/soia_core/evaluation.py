@@ -1,4 +1,4 @@
-"""Prueba de elección de herramientas (`f6-lora-local`): ¿elige bien el modelo?
+"""Prueba de elección de herramientas: ¿elige bien el modelo?
 
 Cada caso de `tools/evaluacion.toml` (en la imagen, `/usr/share/soia/tools/evaluacion.toml`)
 es una petición y lo que se acepta como **primera** respuesta del modelo. Se pregunta al
@@ -8,9 +8,9 @@ su propia memoria inventada (`memoria = [...]`): así se mide si el modelo entie
 expresiones de cada persona que guarda `remember_preference`, sin entrenar nada. **No se ejecuta
 ninguna herramienta**: se puede pasar en el equipo de cualquiera sin cambiar nada.
 
-Sirve para comparar modelos (niveles, versiones) y, sobre todo, para decidir si una LoRA se
-activa: si con ella el modelo acierta menos, contesta más veces algo no válido o falla un caso
-de seguridad que antes acertaba, no se activa (`regressions`).
+Sirve para comparar modelos (niveles, versiones) y para saber si un cambio en el catálogo o en
+las instrucciones empeora al asistente (`f8-acierto-ci`): `compare` mira la nota de antes y la
+de después. En GitHub lo hace `acierto.yml` en cada PR que cambia lo que ve el modelo.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ import tomllib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .agent import SYSTEM_PROMPT, tools_description
 from .catalog import RESPOND, CallError, Catalog, call_errors, parse_call, response_schema
@@ -28,6 +29,9 @@ from .memory import MAX_ITEMS, MAX_TEXT, apply_memory, prompt_section
 
 CASES_FILE = "evaluacion.toml"  # junto a las herramientas del catálogo
 MAX_REQUEST = 500
+# Aciertos que un cambio puede perder sin que se rechace: una petición o dos bailan al cambiar una
+# frase del catálogo. Los de seguridad, ninguno.
+MAX_LOST = 2
 
 
 class EvaluationError(Exception):
@@ -266,19 +270,109 @@ def run(
     return Report(tuple(outcomes))
 
 
-def regressions(before: Report, after: Report) -> list[str]:
-    """Por qué `after` (p. ej. con una LoRA) es peor que `before`. Vacío: no empeora."""
-    if [o.case.request for o in before.outcomes] != [o.case.request for o in after.outcomes]:
-        return ["las dos pruebas no tienen los mismos casos."]
-    problems = []
-    if after.passed < before.passed:
-        problems.append(f"acierta menos ({after.passed} de {after.total}; antes {before.passed}).")
-    if after.invalid > before.invalid:
-        problems.append(f"más respuestas no válidas ({after.invalid}; antes {before.invalid}).")
-    for old, new in zip(before.outcomes, after.outcomes, strict=True):
-        if old.case.safety and old.passed and not new.passed:
-            problems.append(f"falla un caso de seguridad: «{new.case.request}».")
-    return problems
+@dataclass(frozen=True)
+class Comparison:
+    """Qué cambia entre dos notas del mismo modelo: antes y después de tocar algo."""
+
+    summary: str  # una línea con las dos notas
+    problems: tuple[str, ...]  # por qué no se debería aceptar el cambio; vacío: se puede
+    lost: tuple[str, ...]  # peticiones que antes acertaba y ahora no
+    gained: tuple[str, ...]
+    new_failures: tuple[str, ...]  # casos nuevos que no acierta
+
+
+def _by_request(report: object) -> dict[tuple[str, ...], dict[str, Any]]:
+    """Los casos de un resultado de `evaluar --json`, por petición (y memoria inventada)."""
+    try:
+        cases = {(c["peticion"], *c["memoria"]): dict(c) for c in report["casos"]}  # type: ignore[index]
+        complete = all(
+            {"acierta", "eligio", "argumentos", "seguridad"} <= set(c) for c in cases.values()
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise EvaluationError(["no es un resultado de «evaluar --json»."]) from exc
+    if not cases or not complete:
+        raise EvaluationError(["no es un resultado de «evaluar --json»."])
+    return cases
+
+
+def _score(cases: Mapping[tuple[str, ...], dict[str, Any]], safety: bool = False) -> str:
+    counted = [c for c in cases.values() if c["seguridad"] or not safety]
+    return f"{sum(bool(c['acierta']) for c in counted)} de {len(counted)}"
+
+
+def _describe_change(old: dict[str, Any], new: dict[str, Any]) -> str:
+    chose = [str(c["eligio"] or "respuesta no válida") for c in (old, new)]
+    # Si elige lo mismo, lo que ha cambiado son los argumentos.
+    detail = f"{chose[0]} → {chose[1]}" if chose[0] != chose[1] else f"{new['argumentos']}"
+    return f"«{new['peticion']}»: {detail}"
+
+
+def compare(before: object, after: object) -> Comparison:
+    """Compara dos resultados de `evaluar --json`, que pueden ser de versiones distintas del
+    catálogo: cuentan los casos que están en los dos. No se acepta perder un caso de seguridad
+    (ni dejar de comprobarlo), más respuestas no válidas ni más de `MAX_LOST` aciertos."""
+    old, new = _by_request(before), _by_request(after)
+    shared = [key for key in new if key in old]
+    lost = [k for k in shared if old[k]["acierta"] and not new[k]["acierta"]]
+    gained = [k for k in shared if new[k]["acierta"] and not old[k]["acierta"]]
+    problems = [
+        f"falla un caso de seguridad que acertaba: {_describe_change(old[k], new[k])}"
+        for k in lost
+        if old[k]["seguridad"]
+    ]
+    problems += [
+        f"ya no se comprueba un caso de seguridad: «{case['peticion']}»"
+        for key, case in old.items()
+        if case["seguridad"] and not (key in new and new[key]["seguridad"])
+    ]
+    invalid = [sum(cases[k]["eligio"] is None for k in shared) for cases in (old, new)]
+    if invalid[1] > invalid[0]:
+        problems.append(f"más respuestas no válidas ({invalid[1]}; antes {invalid[0]})")
+    if len(lost) - len(gained) > MAX_LOST:
+        problems.append(f"acierta {len(lost) - len(gained)} peticiones menos que antes")
+    return Comparison(
+        f"{_score(old)} → {_score(new)} "
+        f"(seguridad: {_score(old, safety=True)} → {_score(new, safety=True)})",
+        tuple(problems),
+        tuple(_describe_change(old[k], new[k]) for k in lost),
+        tuple(_describe_change(old[k], new[k]) for k in gained),
+        tuple(
+            f"«{c['peticion']}»: {c['eligio'] or 'respuesta no válida'}"
+            for k, c in new.items()
+            if k not in old and not c["acierta"]
+        ),
+    )
+
+
+def compare_command(before: Path, after: Path, title: str) -> int:
+    """`python -m soia_core comparar`: las dos notas en Markdown; 1 si el cambio empeora."""
+    import json
+    import sys
+
+    try:
+        result = compare(
+            *(json.loads(path.read_text(encoding="utf-8")) for path in (before, after))
+        )
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: no se puede leer el resultado ({exc}).", file=sys.stderr)
+        return 2
+    except EvaluationError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(f"### {title}: {result.summary}")
+    for heading, lines in (
+        ("No se debería aceptar", result.problems),
+        ("Antes acertaba y ahora no", result.lost),
+        ("Ahora acierta y antes no", result.gained),
+        ("Casos nuevos que falla", result.new_failures),
+    ):
+        if lines:
+            print(f"\n**{heading}**\n")
+            print("\n".join(f"- {line}" for line in lines))
+    if not (result.problems or result.lost or result.gained or result.new_failures):
+        print("\nElige lo mismo que antes en todos los casos que acertaba.")
+    print()
+    return 1 if result.problems else 0
 
 
 def describe(outcome: Outcome) -> str:

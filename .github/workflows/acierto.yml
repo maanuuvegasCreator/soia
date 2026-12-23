@@ -1,0 +1,98 @@
+---
+# ¿Elige peor el asistente con este PR? (f8-acierto-ci, decisión 64)
+#
+# Si el PR cambia lo que ve el modelo (el catálogo, sus instrucciones o los casos), pasa
+# tools/evaluacion.toml antes y después del cambio con los dos modelos más pequeños, los que más
+# fallan. Falla si se pierde un caso de seguridad; el resto se ve en el resumen.
+# No ejecuta ninguna herramienta ni publica nada. Corre en todos los PR para poder ser una
+# comprobación obligatoria: si no hay nada que medir, termina en segundos.
+name: Acierto del asistente
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: acierto-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cambios:
+    name: ¿Cambia lo que ve el modelo?
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    outputs:
+      medir: ${{ steps.mirar.outputs.medir }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # el PR ya fusionado y, como primer padre, la rama a la que va
+
+      - name: Mirar los archivos del PR
+        id: mirar
+        run: |
+          cambia='^(core/soia_core/(agent|catalog|evaluation|llm|memory)\.py|tools/.+\.toml|image/system_files/usr/share/soia/modelos\.toml|\.github/(workflows/acierto\.yml|scripts/medir-acierto\.sh))$'
+          if git diff --name-only HEAD^1 HEAD | grep -E "${cambia}"; then
+            echo "medir=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "Este PR no cambia lo que ve el modelo: no hay nada que medir."
+            echo "medir=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+  medir:
+    name: Medir (${{ matrix.nivel }})
+    needs: cambios
+    if: needs.cambios.outputs.medir == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        nivel: [basico, medio]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Medir antes y después
+        env:
+          NIVEL: ${{ matrix.nivel }}
+        run: |
+          command -v skopeo >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq skopeo >/dev/null; }
+          git worktree add -q ../antes HEAD^1
+          bash .github/scripts/medir-acierto.sh "${NIVEL}" ../antes . output/acierto
+
+      - name: Resumen
+        if: ${{ !cancelled() }}
+        run: cat output/acierto/*.md >> "${GITHUB_STEP_SUMMARY}" || true
+
+      - name: Guardar las respuestas
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acierto-${{ matrix.nivel }}
+          path: output/acierto
+          if-no-files-found: warn
+          retention-days: 14
+
+  acierto:
+    name: Acierto del asistente
+    needs: [cambios, medir]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Resultado
+        env:
+          CAMBIOS: ${{ needs.cambios.result }}
+          MEDIR: ${{ needs.medir.result }}
+        run: |
+          echo "cambios: ${CAMBIOS} · medir: ${MEDIR}"
+          [ "${CAMBIOS}" = success ] && { [ "${MEDIR}" = success ] || [ "${MEDIR}" = skipped ]; }
