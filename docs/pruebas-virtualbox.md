@@ -45,8 +45,9 @@ Si algo falla, anotad el número del punto y adjuntad captura o salida de la ord
 - [ ] **1.9** El primer arranque va directo a la pantalla de inicio de sesión: **no** aparece
   ningún asistente que repita idioma, teclado o zona horaria (plasma-setup está desactivado).
   Al entrar sale el "Centro de bienvenida" de KDE, que solo informa.
-- [ ] **1.10** `systemctl --failed` no muestra ningún servicio y `systemctl is-system-running` dice
-  `running`.
+- [ ] **1.10** Con la sesión abierta **más de 2 minutos** (alguno se lanza entonces), ni
+  `systemctl --failed` ni `systemctl --user --failed` muestran ningún servicio, y
+  `systemctl is-system-running` dice `running`.
 
 ## 2. Idioma y teclado en el sistema instalado
 
