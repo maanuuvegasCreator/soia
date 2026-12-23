@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Funciones comunes de las pruebas que encienden la imagen (arranque.sh y actualizacion.sh).
+# Funciones comunes de las pruebas que encienden la imagen (arranque.sh, actualizacion.sh e iso.sh).
 # No se ejecuta: se carga con `source`. Necesita root, podman, QEMU, OVMF, ssh y python3.
 #
 # Se entra por SSH con una clave que se crea aquí, vale solo para este disco y se borra al
@@ -22,10 +22,11 @@ trap cleanup EXIT
 
 step() { echo "== $(date +%T) $*"; }
 
+ssh-keygen -q -t ed25519 -N "" -C soia-pruebas -f "${WORK}/clave"
+truncate -s 40G "${WORK}/disco.raw"
+
 # install_image <imagen>: la instala en ${WORK}/disco.raw como lo haría el instalador.
 install_image() {
-    ssh-keygen -q -t ed25519 -N "" -C soia-pruebas -f "${WORK}/clave"
-    truncate -s 40G "${WORK}/disco.raw"
     podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t \
         -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v "${WORK}:/trabajo" \
         "$1" \
@@ -36,22 +37,22 @@ install_image() {
         { tail -40 "${OUT}/instalar.log"; echo "FALLO la imagen no se puede instalar"; exit 1; }
 }
 
-# start_vm <disco extra de solo lectura, o vacío>
+# start_vm [opciones de QEMU…]
 start_vm() {
-    local accel=(-accel tcg -cpu max) extra=() nic fw=/usr/share/OVMF/OVMF fw_size=""
+    local accel=(-accel tcg -cpu max) nic fw=/usr/share/OVMF/OVMF fw_size=""
     [[ ! -w /dev/kvm ]] || accel=(-accel kvm -cpu host)
-    [[ -z "${1:-}" ]] || extra=(-drive "file=$1,if=virtio,format=raw,readonly=on")
     nic="user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:${PORT}-:22"
     [[ "${SOIA_RED:-no}" == si ]] || nic+=",restrict=on"
     # Ubuntu trae los nombres con _4M; Fedora, también sin él.
     [[ ! -e "${fw}_CODE_4M.fd" ]] || fw_size=_4M
-    cp "${fw}_VARS${fw_size}.fd" "${WORK}/vars.fd"
+    [[ -e "${WORK}/vars.fd" ]] || cp "${fw}_VARS${fw_size}.fd" "${WORK}/vars.fd"
     qemu-system-x86_64 -machine q35 "${accel[@]}" -smp "$(nproc)" -m 6G \
         -drive "if=pflash,format=raw,readonly=on,file=${fw}_CODE${fw_size}.fd" \
         -drive "if=pflash,format=raw,file=${WORK}/vars.fd" \
-        -drive "file=${WORK}/disco.raw,if=virtio,format=raw,cache=unsafe" "${extra[@]}" \
+        -drive "file=${WORK}/disco.raw,if=virtio,format=raw,cache=unsafe" \
         -nic "${nic}" -device virtio-vga -display none \
-        -serial "file:${OUT}/consola.log" -qmp "unix:${WORK}/qmp,server=on,wait=off" &
+        -serial "file:${OUT}/consola.log" -qmp "unix:${WORK}/qmp,server=on,wait=off" \
+        "$@" &
     QEMU_PID=$!
 }
 
@@ -61,8 +62,9 @@ vm() {
         -o LogLevel=ERROR root@127.0.0.1 "$@"
 }
 
+# photo [nombre]: guarda lo que se ve en la pantalla de la VM.
 photo() {
-    python3 - "${WORK}/qmp" "${OUT}/pantalla.png" <<'PY' || echo "(sin captura de pantalla)"
+    python3 - "${WORK}/qmp" "${OUT}/${1:-pantalla}.png" <<'PY' || echo "(sin captura de pantalla)"
 import json, socket, sys
 s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); f = s.makefile("rw")
 f.readline()
@@ -106,13 +108,17 @@ check() {
     if vm "$2" >/dev/null 2>&1; then echo "OK    $1"; else echo "FALLO $1"; fail=1; fi
 }
 
-# check_system <imagen>: lo que tiene que cumplir cualquier sistema recién encendido.
+# image_version <imagen>: la versión de S.O.I.A. que lleva dentro.
+image_version() {
+    podman run --rm --entrypoint /usr/bin/bash "$1" -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"'
+}
+
+# check_system <versión>: lo que tiene que cumplir cualquier sistema recién encendido.
 # shellcheck disable=SC2016  # las comillas simples son intencionadas: se evalúa en la VM
 check_system() {
-    local state expected
+    local state
     state="$(vm 'timeout 150 systemctl is-system-running --wait' || true)"
-    expected="$(podman run --rm --entrypoint /usr/bin/bash "$1" -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"')"
-    check "Arranca la versión construida (${expected})" ". /usr/lib/os-release && [ \"\${IMAGE_VERSION}\" = '${expected}' ]"
+    check "Arranca la versión esperada ($1)" ". /usr/lib/os-release && [ \"\${IMAGE_VERSION}\" = '$1' ]"
     check "Pantalla de inicio de sesión" 'for _ in $(seq 1 30); do loginctl list-sessions --no-legend | grep -q greeter && exit 0; sleep 1; done; exit 1'
     check "Sistema en marcha del todo (${state})" '[ "$(systemctl is-system-running)" = running ]'
     check "Ningún servicio fallido" '[ -z "$(systemctl --failed --no-legend)" ]'

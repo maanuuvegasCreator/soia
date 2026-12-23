@@ -16,8 +16,9 @@ source "$(dirname "$0")/vm.sh"
 step "Instalar la imagen en un disco virtual"
 install_image "${IMAGE}"
 step "Encender ($(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1))"
-start_vm ""
+# shellcheck disable=SC2119  # sin opciones extra
+start_vm
 wait_vm
 step "Comprobar"
-check_system "${IMAGE}"
+check_system "$(image_version "${IMAGE}")"
 finish arranque
