@@ -79,6 +79,8 @@ def test_cli_modelo(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["modelo", "--catalogo", str(CATALOG)]) == 0
     data = json.loads(capsys.readouterr().out)
     assert "nivel" in data and "motivo" in data
+    # Con esto dice el Asistente cuánto falta por descargar (soia-ia preparacion).
+    assert (data["tamano"] is None) == (data["nivel"] is None)
 
 
 def test_the_levels_a_tool_can_ask_for_are_the_ones_in_the_catalog() -> None:

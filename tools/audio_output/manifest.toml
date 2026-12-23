@@ -4,9 +4,18 @@ descripcion = "Elige por dónde suena el ordenador: altavoces, auriculares, la p
 permiso = "usuario"
 reversible = true
 deshacer = "Vuelve a sonar por donde sonaba antes."
+nivel_minimo = "medio"
 
 [argumentos.salida]
 tipo = "texto"
 descripcion = "Por dónde tiene que sonar, como lo dice la persona."
 obligatorio = true
 max_longitud = 80
+
+[[atajos]]
+frases = [
+    "[que] (suene|se oiga|se escuche|oirlo|escucharlo) (por|en) [el|la|los|las|mi|mis] {salida}",
+    "(pon|ponme|poner|saca|sacar) (el sonido|el audio) (por|en) [el|la|los|las|mi|mis] {salida}",
+    "(pon|ponme|poner|saca|sacar) la musica por [el|la|los|las|mi|mis] {salida}",
+    "(pasa|pasar|cambia|cambiar) (el sonido|el audio|la musica) (a|al) [el|la|los|las|mi|mis] {salida}",
+]

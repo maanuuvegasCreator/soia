@@ -155,7 +155,8 @@ cambiado=false
 if [[ ! -f "${DIR}/${archivo}" ]] || ! al_dia "${DIR}" "${sha}  ${archivo}"; then
     echo "Descargando ${REPO}:modelo-${nivel} (se verifica nuestra firma)…"
     rm -rf "${WORK}"
-    install -d -m 0700 "${WORK}"
+    # Se puede mirar cuánto ocupa (no escribir): así el Asistente enseña cuánto falta.
+    install -d -m 0755 "${WORK}"
     skopeo copy --retry-times 3 --remove-signatures \
         "docker://${REPO}:modelo-${nivel}" "oci:${WORK}/oci:${nivel}"
     # En el artefacto, el modelo es un blob sin comprimir: su digest ES su SHA256.

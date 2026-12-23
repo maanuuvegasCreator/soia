@@ -67,8 +67,12 @@ Kirigami.ApplicationWindow {
         const text = input.text.trim();
         if (text.length === 0 || agent.busy)
             return;
-        add("usuario", text);
         input.text = "";
+        ask(text);
+    }
+
+    function ask(text) {
+        add("usuario", text);
         preguntando = true;
         agent.ask(text, siguiendo);
     }
@@ -134,6 +138,19 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // La bienvenida ocupa la ventana entera, encima de la conversación (f9-bienvenida).
+    function showWelcome() {
+        if (root.pageStack.layers.depth === 1)
+            root.pageStack.layers.push(welcomePage);
+    }
+
+    function closeWelcome() {
+        root.pageStack.layers.clear();
+        while (root.pageStack.depth > 1)
+            root.pageStack.pop();
+        input.forceActiveFocus();
+    }
+
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
     function answered(index) {
         conversation.setProperty(index, "propuesta", "");
@@ -173,12 +190,43 @@ Kirigami.ApplicationWindow {
         preparer.prepare();
         suggestionClient.requestSuggestions();
         voice.refresh();
+        readiness.refresh();
         Qt.callLater(() => input.forceActiveFocus());
     }
 
     // Solo para avisar de que se va a usar la IA; su respuesta no se enseña.
     AgentClient {
         id: preparer
+    }
+
+    // Cuánto falta para poder usar la IA en un equipo recién instalado (f9-bienvenida).
+    PreparationControl {
+        id: readiness
+
+        property bool eraPendiente: false
+
+        // Al terminar la descarga, el agente se entera sin esperar a la primera pregunta.
+        onChanged: {
+            if (eraPendiente && !pending)
+                preparer.prepare();
+            eraPendiente = pending;
+        }
+    }
+
+    Component {
+        id: welcomePage
+
+        Bienvenida {
+            preparacion: readiness
+            voz: voice
+            busqueda: search
+            ocupado: agent.busy
+            onTerminada: root.closeWelcome()
+            onPedida: texto => {
+                root.closeWelcome();
+                root.ask(texto);
+            }
+        }
     }
 
     AgentClient {
@@ -292,6 +340,46 @@ Kirigami.ApplicationWindow {
     }
 
     Component {
+        id: settingsPage
+
+        Ajustes {
+            apartados: [
+                {
+                    titulo: i18n("Voz"),
+                    explicacion: i18n("Hablarle al asistente y oír sus respuestas"),
+                    icono: "audio-speakers-symbolic",
+                    pagina: voicePage
+                },
+                {
+                    titulo: i18n("Búsqueda"),
+                    explicacion: i18n("Buscar en tus documentos y elegir en qué carpetas"),
+                    icono: "search",
+                    pagina: searchPage
+                },
+                {
+                    titulo: i18n("Lo que recuerdo"),
+                    explicacion: i18n("Lo que el asistente sabe de ti: verlo y borrarlo"),
+                    icono: "user-identity",
+                    pagina: memoryPage
+                },
+                {
+                    titulo: i18n("Actualizaciones"),
+                    explicacion: i18n("Qué versión tienes y cómo volver a la anterior"),
+                    icono: "system-software-update",
+                    pagina: updatesPage
+                },
+                {
+                    titulo: i18n("Bienvenida"),
+                    explicacion: i18n("Volver a ver lo que puede hacer el asistente"),
+                    icono: "help-about-symbolic",
+                    accion: () => root.showWelcome()
+                }
+            ]
+            onAbrir: pagina => root.pageStack.push(pagina)
+        }
+    }
+
+    Component {
         id: routinesPage
 
         Rutinas {
@@ -331,45 +419,6 @@ Kirigami.ApplicationWindow {
         // Intro (f2-menu-teclado; bugs.kde.org 453591 y 464160), así que no se usa.
         actions: [
             Kirigami.Action {
-                text: i18n("Historial")
-                icon.name: "view-history"
-                displayHint: Kirigami.DisplayHint.KeepVisible
-                onTriggered: root.pageStack.push(historyPage)
-            },
-            Kirigami.Action {
-                text: i18n("Lo que recuerdo")
-                icon.name: "user-identity"
-                displayHint: Kirigami.DisplayHint.KeepVisible
-                onTriggered: root.pageStack.push(memoryPage)
-            },
-            Kirigami.Action {
-                text: i18n("Rutinas")
-                icon.name: "view-calendar-tasks"
-                displayHint: Kirigami.DisplayHint.KeepVisible
-                onTriggered: root.pageStack.push(routinesPage)
-            },
-            Kirigami.Action {
-                text: i18n("Voz")
-                icon.name: "audio-speakers-symbolic"
-                displayHint: Kirigami.DisplayHint.KeepVisible
-                tooltip: i18n("Hablarle al asistente y oír sus respuestas")
-                onTriggered: root.pageStack.push(voicePage)
-            },
-            Kirigami.Action {
-                text: i18n("Búsqueda")
-                icon.name: "search"
-                displayHint: Kirigami.DisplayHint.KeepVisible
-                tooltip: i18n("Buscar en tus documentos y elegir en qué carpetas")
-                onTriggered: root.pageStack.push(searchPage)
-            },
-            Kirigami.Action {
-                text: i18n("Actualizaciones")
-                icon.name: "system-software-update"
-                displayHint: Kirigami.DisplayHint.KeepVisible
-                tooltip: i18n("Qué versión tienes y cómo volver a la anterior")
-                onTriggered: root.pageStack.push(updatesPage)
-            },
-            Kirigami.Action {
                 id: newConversationAction
 
                 text: i18n("Nueva conversación")
@@ -383,6 +432,27 @@ Kirigami.ApplicationWindow {
                     suggestionClient.requestSuggestions();
                     input.forceActiveFocus();
                 }
+            },
+            Kirigami.Action {
+                text: i18n("Historial")
+                icon.name: "view-history"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Lo que ha cambiado el asistente, y deshacerlo")
+                onTriggered: root.pageStack.push(historyPage)
+            },
+            Kirigami.Action {
+                text: i18n("Rutinas")
+                icon.name: "view-calendar-tasks"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Lo que se hace solo cada día, semana o mes")
+                onTriggered: root.pageStack.push(routinesPage)
+            },
+            Kirigami.Action {
+                text: i18n("Ajustes")
+                icon.name: "settings-configure"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Voz, búsqueda de documentos, lo que recuerdo y actualizaciones")
+                onTriggered: root.pageStack.push(settingsPage)
             }
         ]
 
@@ -440,9 +510,9 @@ Kirigami.ApplicationWindow {
             onActiveFocusChanged: {
                 if (!activeFocus)
                     return;
-                // Con la conversación vacía, Tab lleva a la primera sugerencia.
-                if (conversation.count === 0 && list.headerItem && suggestionCards.count > 0) {
-                    suggestionCards.itemAt(0).enfocar();
+                // Con la conversación vacía, Tab lleva al primer ejemplo.
+                if (conversation.count === 0) {
+                    list.headerItem.enfocar();
                     return;
                 }
                 for (let i = conversation.count - 1; i >= 0; --i) {
@@ -457,9 +527,38 @@ Kirigami.ApplicationWindow {
             header: ColumnLayout {
                 id: suggestionsBox
 
+                function enfocar() {
+                    examples.enfocar();
+                }
+
                 width: list.width
                 spacing: Kirigami.Units.smallSpacing
-                visible: conversation.count === 0 && root.sugerencias.length > 0
+                visible: conversation.count === 0
+
+                Preparacion {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.margins: Kirigami.Units.gridUnit
+                    visible: conversation.count === 0 && readiness.pending
+                    preparacion: readiness
+                }
+
+                Ejemplos {
+                    id: examples
+
+                    visible: conversation.count === 0
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+                    Layout.alignment: Qt.AlignHCenter
+                    // Centrados en el hueco cuando no hay nada más que enseñar.
+                    Layout.topMargin: Math.max(Kirigami.Units.gridUnit, root.sugerencias.length > 0 || readiness.pending ? 0 : (list.height - implicitHeight) / 3)
+                    Layout.bottomMargin: Kirigami.Units.gridUnit
+                    Layout.leftMargin: Kirigami.Units.gridUnit
+                    Layout.rightMargin: Kirigami.Units.gridUnit
+                    ocupado: agent.busy || readiness.pending
+                    onElegido: texto => root.ask(texto)
+                }
 
                 Repeater {
                     id: suggestionCards
@@ -486,8 +585,8 @@ Kirigami.ApplicationWindow {
                         Accessible.description: sugerencia.modelData.texto
                         background: Rectangle {
                             radius: Kirigami.Units.cornerRadius
-                            color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12)
-                            border.color: Kirigami.Theme.highlightColor
+                            color: Qt.rgba(Kirigami.Theme.focusColor.r, Kirigami.Theme.focusColor.g, Kirigami.Theme.focusColor.b, 0.12)
+                            border.color: Kirigami.Theme.focusColor
                         }
 
                         contentItem: ColumnLayout {
@@ -558,14 +657,6 @@ Kirigami.ApplicationWindow {
                 }
             }
 
-            Kirigami.PlaceholderMessage {
-                anchors.centerIn: parent
-                width: parent.width - Kirigami.Units.gridUnit * 4
-                visible: list.count === 0 && root.sugerencias.length === 0
-                icon.name: "dialog-messages"
-                text: i18n("Pregunta lo que quieras sobre tu equipo")
-                explanation: i18n("Por ejemplo: «¿Por qué va lento?» o «¿Cuánto espacio me queda?». La IA funciona en este equipo: nada de lo que escribes sale de él. Si propone un cambio, no se hace hasta que lo confirmes, y se puede deshacer.")
-            }
         }
 
         header: Kirigami.InlineMessage {
@@ -575,6 +666,7 @@ Kirigami.ApplicationWindow {
         }
 
         footer: QQC2.ToolBar {
+            padding: Kirigami.Units.largeSpacing
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 

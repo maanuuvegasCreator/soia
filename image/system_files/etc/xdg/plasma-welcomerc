@@ -1,0 +1,6 @@
+# El «Centro de bienvenida» de KDE no sale solo, ni la primera vez ni tras actualizar Plasma: la
+# bienvenida es la de S.O.I.A. (soia-bienvenida.service). Sigue en el menú, y sigue saliendo si
+# Plasma arranca en modo seguro.
+[General]
+LastSeenVersion=6.0.0
+ShowUpdatePage=false

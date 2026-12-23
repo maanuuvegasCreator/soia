@@ -39,7 +39,7 @@ No tienes que hacer nada:
 
 El sistema guarda siempre la versión de antes. Si después de una actualización algo va mal:
 
-1. Abre el **Asistente SOIA** (**Meta + I**) y pulsa **Actualizaciones**, arriba. Ahí ves qué
+1. Abre el **Asistente SOIA** (**Meta + I**) y pulsa **Ajustes** → **Actualizaciones**. Ahí ves qué
    versión tienes y cuál es la anterior, con su fecha.
 2. Pulsa **Volver a la versión anterior** y escribe tu contraseña.
 3. Pulsa **Reiniciar…** cuando te venga bien. Hasta entonces puedes cancelarlo.
