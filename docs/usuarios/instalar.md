@@ -58,7 +58,9 @@ necesitas otro idioma o zona, cámbialo en la primera pantalla.
    tamaño: es el que se va a borrar.
 2. **Creación de usuario:** escribe tu nombre y una contraseña, y deja marcada la opción de
    **administrador** (la necesitarás para instalar aplicaciones o apagar la IA).
-3. Pulsa **Comenzar la instalación**. Tarda unos minutos.
+3. Pulsa **Comenzar la instalación**. Suele tardar entre 10 y 25 minutos. La **barra se queda quieta
+   cerca del principio casi todo ese tiempo**, mientras copia el sistema, y al final avanza de golpe. Es
+   normal: no lo apagues.
 4. Al terminar, **Reiniciar sistema** y quita el USB (o la ISO de la máquina virtual).
 
 ## 4. El primer arranque
@@ -67,7 +69,7 @@ necesitas otro idioma o zona, cámbialo en la primera pantalla.
   instalador.
 - Con internet, en unos **minutos** aparecen solas **Firefox**, **LibreOffice** y **VLC**.
   Si no había conexión, se instalan cuando la haya.
-- El **modelo del asistente** se descarga solo, también a los pocos minutos y solo en redes
+- El **modelo del asistente** empieza a descargarse solo al minuto de encender, y solo en redes
   que no sean de datos móviles. Ocupa entre 1,8 y 9 GB según tu equipo, así que la primera
   vez puede tardar. Mientras tanto, el asistente aún no puede responder.
 

@@ -3,7 +3,7 @@
 Buscamos a las **100 primeras personas** que instalen S.O.I.A. y nos cuenten cómo les va.
 No hace falta saber de informática: con probarlo y contarlo nos ayudas muchísimo.
 
-> Es una versión **en desarrollo**. Pruébala en una máquina virtual o en un ordenador de
+> Es una **beta**. Pruébala en una máquina virtual o en un ordenador de
 > pruebas: instalarla **borra el disco que elijas**.
 
 ## Qué te pedimos
