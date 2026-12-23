@@ -18,12 +18,14 @@ Al recibir cada informe:
 2. Lo que pidan, como tarea en `progress/roadmap.yml`, en la fase que toque.
 3. Cerrar el informe cuando esté respondido. Cerrado sigue contando: la etiqueta se queda.
 
-## Lo que falta antes de anunciarla
+## Antes de anunciarla
 
-| Qué | Por qué | Quién |
-|---|---|---|
-| **Publicar la primera versión** | Manu eligió el 23/12/2026 publicar la ISO en las versiones de GitHub, en trozos (decisión 59). La automatización la deja en borrador; falta revisarla y pulsar *Publish release* ([cómo se hace](../ramas.md#publicar-una-versión)). | Manu o Jorge |
-| Probar en un ordenador real (`f1-prueba-hardware-real`) | Hasta ahora todo se ha probado en máquinas virtuales. Conviene al menos una instalación real antes de llamar a 100 personas. | Jorge |
+La primera versión, la 0.1.0 beta, está publicada desde el 23/12/2026 en la
+[página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest), y se descarga sin cuenta.
+
+No falta nada más. La instalación en un ordenador físico queda fuera de alcance (decisión 60), así
+que **los anuncios tienen que decir que solo se ha probado en máquinas virtuales**: los textos de
+abajo ya lo dicen.
 
 Si la beta crece y unir los trozos resulta una barrera, el siguiente paso es un espejo de descargas con
 un solo archivo.
@@ -38,8 +40,8 @@ funciona antes de anunciar nada.
 
 > Estamos haciendo S.O.I.A., un sistema operativo libre (Fedora + KDE) con un asistente de
 > IA que funciona **dentro de tu ordenador**: nada sale de él, propone los cambios antes de
-> hacerlos y todo se puede deshacer. Buscamos a las 100 primeras personas que lo prueben y
-> nos cuenten cómo les va 👉 https://maanuuvegascreator.github.io/soia/#probar
+> hacerlos y todo se puede deshacer. Es una beta, probada solo en máquinas virtuales. Buscamos
+> a las 100 primeras personas que la prueben 👉 https://maanuuvegascreator.github.io/soia/#probar
 
 ### Medio (foros y Reddit en español)
 
@@ -58,7 +60,8 @@ funciona antes de anunciar nada.
 >   automáticas. Sin telemetría.
 > - Se puede apagar por completo, y queda un Fedora KDE normal.
 >
-> Está en beta: pruébalo en una máquina virtual o en un ordenador de pruebas. Si lo
+> Está en beta y nosotros solo lo hemos probado en máquinas virtuales: pruébalo en una, o en
+> un ordenador que no te importe borrar. Si lo
 > pruebas, cuéntanos cómo te ha ido en un formulario de 3 minutos, aunque todo vaya bien.
 > El sistema no nos manda nada, así que solo sabemos lo que nos contéis.
 >
@@ -73,6 +76,7 @@ funciona antes de anunciar nada.
 > el control ni con los datos. Por eso el modelo solo propone; los cambios se ejecutan con
 > herramientas cerradas, la persona los aprueba y siempre se pueden deshacer.
 >
-> Ahora buscamos a las 100 primeras personas que lo prueben y nos den su opinión. Si te
+> Está en beta y, de momento, probado solo en máquinas virtuales. Ahora buscamos a las 100
+> primeras personas que lo prueben y nos den su opinión. Si te
 > interesa la privacidad, el software libre o la IA local, nos ayudaría mucho:
 > https://maanuuvegascreator.github.io/soia/#probar

@@ -1,7 +1,8 @@
 # Prueba de S.O.I.A. en hardware real
 
-Para: **Jorge** (y quien pruebe en un equipo físico). Es el último paso antes de que Manu
-valide la Fase 1. Tiempo estimado: 1 hora.
+Para quien quiera probar S.O.I.A. en un ordenador físico. Es **opcional**: el equipo no tiene uno
+libre y esta prueba quedó fuera de alcance ([decisión 60](../arquitectura.md)), así que cualquier
+resultado es información nueva. Tiempo estimado: 1 hora.
 
 > ## ⚠️ AVISO: LA INSTALACIÓN BORRA EL DISCO QUE ELIJAS
 >
@@ -15,13 +16,10 @@ valide la Fase 1. Tiempo estimado: 1 hora.
 
 ## 1. Descargar y comprobar la ISO
 
-1. En GitHub: pestaña **Actions** → workflow **"Construir imagen"** → última ejecución en
-   verde de `produccion` → sección **Artifacts** → `soia-iso-<versión>`. Es un `.zip` con la ISO y
-   `SHA256SUMS`. Descomprímelo.
-2. Comprueba la suma de control:
-   - Linux: `sha256sum -c SHA256SUMS`
-   - Windows (PowerShell): `Get-FileHash .\soia-*.iso -Algorithm SHA256` y compara con el
-     valor de `SHA256SUMS`.
+1. Abre la [página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest) y baja
+   todos los trozos (`.iso.001`, `.iso.002`…) en la misma carpeta. No hace falta cuenta.
+2. Únelos y comprueba la suma con las órdenes que trae esa página, ya escritas para esa versión.
+   Si la suma no coincide, no sigas: vuelve a bajar los trozos.
 
 ## 2. Grabar la ISO en un USB (8 GB o más; se borra entero)
 
@@ -71,7 +69,7 @@ Marca cada punto y anota en la *issue* "Prueba hardware real <modelo>" lo que fa
 
 ## 5. Al terminar
 
-- Si todo está bien, avisa a Manu: él marca la Fase 1 como validada en
-  `progress/roadmap.yml` (qué hay que comprobar: sección 7 de [`2026-12-16-informe.md`](2026-12-16-informe.md)).
+- Si todo está bien, cuéntalo en
+  [Lo he probado](https://github.com/maanuuvegasCreator/soia/issues/new?template=beta.yml) con el modelo del equipo.
 - Si algo falla, la *issue* con el informe de hardware y el número del punto basta para
   investigarlo.

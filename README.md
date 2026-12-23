@@ -192,7 +192,7 @@ S.O.I.A. está en **beta** y en desarrollo activo.
 | Fase | | Estado |
 |---|---|:---:|
 | 0 · Cimientos | Repositorio, CI, imagen firmada | ✅ |
-| 1 · ISO base | Sistema instalable, privado, en español | ✅ <sub>falta la prueba en hardware real</sub> |
+| 1 · ISO base | Sistema instalable, privado, en español | ✅ <sub>probado en máquinas virtuales</sub> |
 | 2 · IA local | llama.cpp sin red, modelo según el hardware | ✅ <sub>en pruebas</sub> |
 | 3 · Agente de solo lectura | «¿Por qué va lento?», disco, hardware | ✅ <sub>en pruebas</sub> |
 | 4 · Agente con acciones | Permisos, confirmación, deshacer, historial | ✅ <sub>en pruebas</sub> |
@@ -221,7 +221,8 @@ algo falla.
    probarlo a fondo: [docs/pruebas-virtualbox.md](docs/pruebas-virtualbox.md)).
 
 > ⚠️ Es una beta. Instálala en una máquina virtual o en un equipo de
-> pruebas: la instalación borra el disco que elijas.
+> pruebas: la instalación borra el disco que elijas. Solo la hemos probado en máquinas
+> virtuales, todavía no en un ordenador físico.
 
 </details>
 
