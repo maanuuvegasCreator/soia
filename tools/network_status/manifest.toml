@@ -1,0 +1,7 @@
+nombre = "network_status"
+titulo = "Conexión a internet"
+descripcion = "Dice si el ordenador tiene internet y, si no, qué falla (el cable, la wifi, el router o el DNS) y cómo arreglarlo. Úsala cuando no va internet, no cargan las páginas, la wifi va mal o preguntan a qué red está conectado."
+permiso = "leer"
+reversible = true
+red = true
+deshacer = "No cambia nada."
