@@ -11,3 +11,9 @@ descripcion = "Solo lo que tenga más de estos días (por defecto, 30)."
 obligatorio = false
 minimo = 1
 maximo = 3650
+
+[[atajos]]
+frases = [
+    "(limpia|limpiame|limpiar) [la carpeta] [de] [mis] descargas",
+    "(limpia|limpiar|quita|quitar) de descargas lo que (lleve|tenga) [alli] mas de {dias} dias",
+]

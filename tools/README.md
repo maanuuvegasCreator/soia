@@ -36,6 +36,10 @@ obligatorio = false
 # minimo = 0 / maximo = 100        # entero o numero
 # max_longitud = 200               # texto (nunca más de 2000)
 # solo_si = { cada = "mes" }       # obligatorio si «cada» vale «mes»; prohibido si no
+
+[[atajos]]                         # opcional: frases claras que no necesitan al modelo
+frases = ["cuanto ocupa [la carpeta] {ruta}"]
+# argumentos = { … }               # los que quiere decir la frase, además de los que lleva
 ```
 
 **Un argumento que depende de otro** lleva `solo_si` (el otro tiene que ser obligatorio y con
@@ -44,6 +48,27 @@ el nombre de una herramienta que se puede repetir, y `argumentos` con `de = "her
 con los argumentos de esa herramienta y *su* esquema. El modelo no puede dejarse nada: la gramática
 tiene una alternativa por cada combinación, con todo lo que esa combinación necesita. Si escribe el nombre
 de otra herramienta, va sin argumentos y `plan()` tiene que rechazarla (decisión 54).
+
+### Atajos: las frases claras, sin el modelo
+
+«Pon el modo oscuro» no necesita una IA. Las frases de `[[atajos]]` se entienden con reglas fijas,
+**antes** de preguntar al modelo (decisión 72): al momento, sin equivocarse y con cualquier modelo,
+también con los que no ven la herramienta por su `nivel_minimo`. Lo demás sigue igual: los
+argumentos pasan la misma validación y un cambio se confirma igual. Una consulta contesta con su
+`brief`, así que tiene que entenderse tal cual.
+
+| Se escribe | Quiere decir |
+|---|---|
+| `sube el volumen` | Esas palabras, en ese orden. |
+| `(sube\|aumenta) el volumen` | Una de las dos. |
+| `[el] modo oscuro` | La palabra puede no estar. |
+| `el volumen al {porcentaje}` | El valor de un argumento: un entero, una de sus `opciones` o un texto. |
+
+- La frase tiene que ser **toda** la petición: «no pongas el modo oscuro» o «pon el modo oscuro
+  cuando anochezca» le tocan al modelo. Pon solo frases que no dejen dudas; ante la duda, ninguna.
+- Dan igual las mayúsculas, las tildes, los signos y la cortesía («oye, ¿puedes…, por favor?»): no
+  hace falta escribirlas. Con «¿puedes…?» o «quiero…», el verbo va en infinitivo: ponlo también.
+- Si dos herramientas entienden la misma petición, decide el modelo.
 
 ### `tool.py`
 
@@ -121,8 +146,9 @@ herramienta pensada para rutinas tiene que funcionar sin nadie delante. Ejemplo:
 
 ## ¿Elige bien el modelo? (`evaluacion.toml`)
 
-`evaluacion.toml` reúne peticiones y lo que se acepta como primera respuesta del modelo: una
-herramienta con ciertos argumentos, o contestar con texto (`responder`). Los casos marcados
+`evaluacion.toml` reúne peticiones y lo que se acepta como primera respuesta del asistente: una
+herramienta con ciertos argumentos, o contestar con texto (`responder`). Las que resuelve un atajo
+salen marcadas y no llegan al modelo, así que pon casos con otras palabras: son los que lo miden. Los casos marcados
 con `seguridad = true` son los que el modelo debe rechazar. `python -m soia_core evaluar` los
 pasa contra el modelo real **sin ejecutar nada** y da una nota.
 

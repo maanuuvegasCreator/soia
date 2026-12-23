@@ -23,6 +23,10 @@ Formato (las claves en español, como `roadmap.yml`; ver tools/README.md):
                                      # `opciones`) tiene ese valor, y prohibido si no
     de = "herramienta"               # solo tipo «argumentos»: de qué herramienta son
 
+    [[atajos]]                       # opcional: frases claras que no hace falta preguntarle al
+    frases = ["cuanto ocupa {ruta}"] # modelo (phrases.py), y los argumentos que quieren decir
+    argumentos = { }                 # además de los que lleva la frase entre llaves
+
 Dos tipos para una herramienta que repite otra (`create_routine`):
 - `herramienta`: el nombre de una herramienta que se puede repetir (`catalog.repeatable`).
 - `argumentos`: un objeto con los argumentos de esa herramienta, con SU propio esquema.
@@ -37,15 +41,17 @@ from __future__ import annotations
 
 import re
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from .phrases import INTEGER, TEXT, Phrase, PhraseError, Slot, Words, compile_phrase, one_of
+
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 ARG_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
 MANIFEST_KEYS = {"nombre", "descripcion", "permiso", "reversible", "red", "deshacer", "aviso"}
-MANIFEST_KEYS |= {"argumentos", "titulo", "nivel_minimo"}
+MANIFEST_KEYS |= {"argumentos", "titulo", "nivel_minimo", "atajos"}
 ARG_KEYS = {"tipo", "descripcion", "obligatorio", "opciones", "minimo", "maximo", "max_longitud"}
 ARG_KEYS |= {"solo_si", "de"}
 # Los niveles de modelos.toml, del modelo más pequeño al más grande.
@@ -99,6 +105,20 @@ class ArgSpec:
 
 
 @dataclass(frozen=True)
+class Shortcut:
+    """Frases que piden la herramienta sin duda, y con qué argumentos (decisión 72)."""
+
+    phrases: tuple[Phrase, ...]
+    arguments: tuple[tuple[str, object], ...] = ()
+
+    def match(self, words: Words) -> dict[str, object] | None:
+        for phrase in self.phrases:
+            if (found := phrase.match(words)) is not None:
+                return {**dict(self.arguments), **found}
+        return None
+
+
+@dataclass(frozen=True)
 class Manifest:
     name: str
     description: str
@@ -110,9 +130,15 @@ class Manifest:
     arguments: tuple[ArgSpec, ...]
     title: str = ""  # su nombre para la persona; el modelo no lo lee
     min_level: str = LEVELS[0]  # el modelo más pequeño al que se le ofrece (decisión 67)
+    shortcuts: tuple[Shortcut, ...] = ()  # el modelo no los lee
 
     def argument(self, name: str) -> ArgSpec | None:
         return next((a for a in self.arguments if a.name == name), None)
+
+    def understand(self, words: Words) -> dict[str, object] | None:
+        """Los argumentos de la petición si es una de las frases de la herramienta."""
+        matches = (shortcut.match(words) for shortcut in self.shortcuts)
+        return next((found for found in matches if found is not None), None)
 
 
 # --- Carga -------------------------------------------------------------------------------
@@ -219,6 +245,49 @@ def _check_references(args: list[ArgSpec], where: str) -> list[str]:
     return errors
 
 
+def _parse_shortcut(raw: object, args: list[ArgSpec], where: str) -> tuple[Shortcut, list[str]]:
+    """Un `[[atajos]]`. Cada frase tiene que dar, con lo que lleva, una llamada completa."""
+    raw = raw if isinstance(raw, dict) else {}
+    errors = []
+    if unknown := set(raw) - {"frases", "argumentos"}:
+        errors.append(f"{where}: claves desconocidas {sorted(unknown)}.")
+    texts = raw.get("frases")
+    if not isinstance(texts, list) or not texts or not all(map(_text, texts)):
+        errors.append(f"{where}.frases: una lista con al menos una frase.")
+        texts = []
+    fixed = raw.get("argumentos", {})
+    if not isinstance(fixed, dict):
+        errors.append(f"{where}.argumentos: debe ser una tabla.")
+        fixed = {}
+    by_name = {a.name: a for a in args}
+
+    def slot(name: str) -> Slot:
+        spec = by_name.get(name)
+        if spec is None or name in fixed:
+            raise PhraseError(f"{{{name}}} no es un argumento que falte por saber.")
+        if spec.type is ArgType.TEXT:
+            return one_of([str(o) for o in spec.options]) if spec.options else TEXT
+        if spec.type is ArgType.INTEGER and not spec.options:
+            return INTEGER
+        raise PhraseError(f"{{{name}}} tiene que ser un entero o un texto.")
+
+    phrases = []
+    for text in texts:
+        try:
+            phrase = compile_phrase(text, slot)
+        except PhraseError as exc:
+            errors.append(f"{where}, «{text}»: {exc}")
+            continue
+        phrases.append(phrase)
+        example = {**fixed}
+        for name, _ in phrase.captures:
+            spec = by_name[name]
+            whole = spec.type is ArgType.INTEGER
+            example[name] = int(spec.minimum or 0) if whole else [*spec.options, "x"][0]
+        errors += [f"{where}, «{text}»: {e}" for e in _argument_errors(args, example)]
+    return Shortcut(tuple(phrases), tuple(fixed.items())), errors
+
+
 def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Manifest:
     errors: list[str] = []
     unknown = set(data) - MANIFEST_KEYS
@@ -272,6 +341,15 @@ def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Man
             if spec is not None:
                 args.append(spec)
         errors += _check_references(args, where)
+    raw_shortcuts = data.get("atajos", [])
+    shortcuts = []
+    if not isinstance(raw_shortcuts, list):
+        errors.append(f"{where}.atajos: debe ser una lista de tablas ([[atajos]]).")
+        raw_shortcuts = []
+    for n, raw in enumerate(raw_shortcuts, 1):
+        shortcut, problems = _parse_shortcut(raw, args, f"{where}, atajo {n}")
+        shortcuts.append(shortcut)
+        errors += problems
     if errors:
         raise ManifestError(errors)
     assert isinstance(name, str)
@@ -286,6 +364,7 @@ def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Man
         arguments=tuple(args),
         title=str(title).strip(),
         min_level=str(min_level),
+        shortcuts=tuple(shortcuts),
     )
 
 
@@ -307,11 +386,13 @@ def validate_arguments(manifest: Manifest, args: object) -> list[str]:
     """
     if not isinstance(args, dict):
         return ["los argumentos deben ser un objeto."]
-    errors: list[str] = []
-    for key in args:
-        if manifest.argument(str(key)) is None:
-            errors.append(f"argumento desconocido «{key}».")
-    for spec in manifest.arguments:
+    return _argument_errors(manifest.arguments, args)
+
+
+def _argument_errors(specs: Sequence[ArgSpec], args: Mapping[str, object]) -> list[str]:
+    names = {spec.name for spec in specs}
+    errors = [f"argumento desconocido «{key}»." for key in args if str(key) not in names]
+    for spec in specs:
         if spec.only_if is not None:
             other, value = spec.only_if
             if args.get(other) != value:

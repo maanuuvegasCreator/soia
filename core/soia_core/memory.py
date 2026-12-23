@@ -244,9 +244,9 @@ def request_with_memory(request: str, texts: list[str]) -> str:
     return apply_memory(request, texts)[0]
 
 
-def apply_memory(request: str, texts: list[str]) -> tuple[str, list[str]]:
-    """La petición para el modelo y lo recordado que va en el prompt de sistema: todo menos las
-    definiciones ya traducidas, que repetidas allí confunden a los modelos pequeños."""
+def translate(request: str, texts: list[str]) -> tuple[str, list[str]]:
+    """La petición con las expresiones de la persona cambiadas por lo que quieren decir («pon el
+    modo cueva» → «pon el modo oscuro»), y lo recordado que se ha usado para eso."""
     request = unicodedata.normalize("NFC", request)  # «café» con la tilde aparte, también
     plain, origin = _plain_with_map(request)
     about = ABOUT_EXPRESSIONS.search(plain) is not None
@@ -281,10 +281,17 @@ def apply_memory(request: str, texts: list[str]) -> tuple[str, list[str]]:
         spans.append((begin, finish, replacement))
         if text not in used:
             used.append(text)
-    # Las definiciones nunca van como nota: o se traducen o se quedan en el sistema.
-    notes = [t for t in relevant(request, texts) if DEFINITION.match(t) is None]
     for begin, finish, replacement in sorted(spans, reverse=True):
         request = request[:begin] + replacement + request[finish:]
+    return request, used
+
+
+def apply_memory(request: str, texts: list[str]) -> tuple[str, list[str]]:
+    """La petición para el modelo y lo recordado que va en el prompt de sistema: todo menos las
+    definiciones ya traducidas, que repetidas allí confunden a los modelos pequeños."""
+    # Las definiciones nunca van como nota: o se traducen o se quedan en el sistema.
+    notes = [t for t in relevant(request, texts) if DEFINITION.match(t) is None]
+    request, used = translate(request, texts)
     rest = [t for t in texts if t not in used]
     if not notes:
         return request, rest

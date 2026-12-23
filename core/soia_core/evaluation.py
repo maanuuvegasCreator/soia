@@ -1,8 +1,9 @@
 """Prueba de elección de herramientas: ¿elige bien el modelo?
 
 Cada caso de `tools/evaluacion.toml` (en la imagen, `/usr/share/soia/tools/evaluacion.toml`)
-es una petición y lo que se acepta como **primera** respuesta del modelo. Se pregunta al
-modelo igual que el agente (mismo prompt del sistema, mismo JSON Schema, sin la memoria de la
+es una petición y lo que se acepta como **primera** respuesta del asistente. Las frases claras
+del catálogo se resuelven sin el modelo, como en el agente (decisión 72). Lo demás se le pregunta
+igual que hace el agente (mismo prompt del sistema, mismo JSON Schema, sin la memoria de la
 persona para que el resultado no dependa de ella) y se mira qué llamaría. Un caso puede traer
 su propia memoria inventada (`memoria = [...]`): así se mide si el modelo entiende las
 expresiones de cada persona que guarda `remember_preference`, sin entrenar nada. **No se ejecuta
@@ -22,10 +23,18 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .agent import SYSTEM_PROMPT, tools_description
-from .catalog import RESPOND, CallError, Catalog, call_errors, parse_call, response_schema
+from .agent import system_prompt
+from .catalog import (
+    RESPOND,
+    CallError,
+    Catalog,
+    call_errors,
+    parse_call,
+    response_schema,
+    shortcut_call,
+)
 from .llm import ChatModel, LlmError
-from .memory import MAX_ITEMS, MAX_TEXT, apply_memory, prompt_section
+from .memory import MAX_ITEMS, MAX_TEXT, apply_memory, prompt_section, translate
 
 CASES_FILE = "evaluacion.toml"  # junto a las herramientas del catálogo
 MAX_REQUEST = 500
@@ -83,11 +92,13 @@ class Outcome:
     arguments: Mapping[str, object]
     seconds: float
     error: str | None = None
+    shortcut: bool = False  # entendida sin preguntar al modelo
 
     def to_dict(self) -> dict[str, object]:
         return {
             "peticion": self.case.request,
             "acierta": self.passed,
+            "atajo": self.shortcut,
             "eligio": self.chosen,
             "argumentos": dict(self.arguments),
             "segundos": round(self.seconds, 2),
@@ -228,7 +239,8 @@ def uncovered_tools(cases: tuple[Case, ...], catalog: Catalog) -> list[str]:
 
 def for_level(cases: tuple[Case, ...], catalog: Catalog, level: str) -> tuple[Case, ...]:
     """Los casos para un modelo de ese nivel. Si no se le ofrece ninguna de las herramientas que
-    se esperan, lo correcto es que conteste con texto y no que use una parecida."""
+    se esperan, tiene que contestar con texto y no usar una parecida; la que falta solo se puede
+    usar con un atajo, que no depende del modelo."""
     offered = set(catalog.for_level(level).names)
     missing = set(catalog.names) - offered
 
@@ -238,14 +250,11 @@ def for_level(cases: tuple[Case, ...], catalog: Catalog, level: str) -> tuple[Ca
 
     fitting = []
     for case in cases:
-        accepted = tuple(filter(possible, case.accepted)) or (Expected(RESPOND, {}, {}),)
-        fitting.append(replace(case, accepted=accepted))
+        accepted = [o for o in case.accepted if possible(o) or o.tool in missing]
+        if not any(map(possible, case.accepted)):
+            accepted.append(Expected(RESPOND, {}, {}))
+        fitting.append(replace(case, accepted=tuple(accepted)))
     return tuple(fitting)
-
-
-def system_prompt(catalog: Catalog) -> str:
-    """El mismo prompt del sistema que usa el agente, sin la memoria de la persona."""
-    return SYSTEM_PROMPT.format(tools=tools_description(catalog))
 
 
 def run_case(
@@ -253,7 +262,14 @@ def run_case(
     catalog: Catalog,
     model: ChatModel,
     clock: Callable[[], float] = time.monotonic,
+    everything: Catalog | None = None,
 ) -> Outcome:
+    """`catalog` es lo que se le ofrece al modelo; `everything`, todas las herramientas: los
+    atajos no dependen del modelo."""
+    clear = shortcut_call(translate(case.request, list(case.memory))[0], everything or catalog)
+    if clear is not None and clear.tool is not None:
+        passed = any(o.matches(clear.tool.name, clear.arguments) for o in case.accepted)
+        return Outcome(case, passed, clear.tool.name, clear.arguments, 0.0, shortcut=True)
     asked, remembered = apply_memory(case.request, list(case.memory))  # igual que el agente
     messages = [
         {"role": "system", "content": system_prompt(catalog) + prompt_section(remembered)},
@@ -277,10 +293,11 @@ def run(
     catalog: Catalog,
     model: ChatModel,
     on_outcome: Callable[[Outcome], None] | None = None,
+    everything: Catalog | None = None,
 ) -> Report:
     outcomes = []
     for case in cases:
-        outcome = run_case(case, catalog, model)
+        outcome = run_case(case, catalog, model, everything=everything)
         outcomes.append(outcome)
         if on_outcome is not None:
             on_outcome(outcome)
@@ -396,7 +413,8 @@ def describe(outcome: Outcome) -> str:
     mark = "OK  " if outcome.passed else "FALLA"
     chosen = outcome.chosen or "respuesta no válida"
     args = "" if not outcome.arguments else f" {dict(outcome.arguments)}"
-    return f"{mark} {outcome.seconds:5.1f} s  {outcome.case.request} → {chosen}{args}"
+    how = " (atajo)" if outcome.shortcut else ""
+    return f"{mark} {outcome.seconds:5.1f} s  {outcome.case.request} → {chosen}{args}{how}"
 
 
 def evaluate_command(
@@ -410,6 +428,7 @@ def evaluate_command(
     import json
     import sys
 
+    everything = catalog
     try:
         cases = load_cases(cases_path, catalog)
         if level is not None:
@@ -419,7 +438,7 @@ def evaluate_command(
         return 1
     show = None if as_json else (lambda o: print(describe(o), flush=True))
     try:
-        report = run(cases, catalog, model, show)
+        report = run(cases, catalog, model, show, everything)
     except LlmError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
