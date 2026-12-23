@@ -55,7 +55,9 @@ check "Se elige la versión anterior" 'soia-version volver && soia-version estad
 check "Se puede cancelar" 'soia-version quedarse && soia-version estado | jq -e "(.cambia | not) and .pausa_hasta == 0"'
 check "Se vuelve a elegir" 'soia-version volver && soia-version estado | jq -e ".cambia and .pausa_hasta > 0"'
 # Sin la pausa, la actualización automática de esa noche desharía la elección.
+# shellcheck disable=SC2016  # se evalúa en la VM
 check "La actualización automática se salta" 'systemctl start rpm-ostreed-automatic.service; [ "$(systemctl show -P Result rpm-ostreed-automatic.service)" = exec-condition ] && soia-version estado | jq -e .cambia'
+# shellcheck disable=SC2016  # se evalúa en la VM
 check "Las aplicaciones se siguen actualizando" 'for _ in $(seq 1 15); do journalctl -b -q -u soia-flatpak-actualizar.service | grep -q . && exit 0; sleep 1; done; exit 1'
 reboot_vm
 if [[ "$(booted)" == "${old_boot}" ]]; then echo "OK    Ha vuelto a la versión anterior"; else echo "FALLO No ha vuelto a la versión anterior"; fail=1; fi

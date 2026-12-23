@@ -160,7 +160,7 @@ deshacerlo y lo anota en un historial local.
   **firma con cosign**.
 - El equipo descarga la versión nueva en segundo plano, **verifica la firma** (rechaza
   cualquier imagen que no sea la nuestra) y la aplica al reiniciar.
-- Si algo va mal: `sudo bootc rollback` y estás en la versión anterior.
+- Si algo va mal: Asistente → **Actualizaciones** → **Volver a la versión anterior**, y reinicias.
 
 Más detalle: [docs/firma.md](docs/firma.md) y [docs/arquitectura.md](docs/arquitectura.md).
 
