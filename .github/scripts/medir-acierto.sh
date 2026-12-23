@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# ¿Elige peor el asistente con este cambio? (f8-acierto-ci, decisión 64)
+#
+# Uso: medir-acierto.sh <nivel> <árbol de antes> <árbol de después> <carpeta de resultados>
+#   nivel: el de modelos.toml (basico, medio). Los árboles son dos copias del repositorio.
+#
+# Pasa tools/evaluacion.toml de cada árbol, con su propio core/, por el motor y el modelo que ya
+# reciben los usuarios (los publicados), en la misma máquina y sin ejecutar ninguna herramienta.
+# Deja el resumen en <carpeta>/resumen.md y termina con error si el cambio empeora al asistente.
+set -euo pipefail
+
+LEVEL="${1:?falta el nivel}"
+BEFORE="$(realpath "${2:?falta el árbol de antes}")"
+AFTER="$(realpath "${3:?falta el árbol de después}")"
+OUT="$(realpath -m "${4:?falta la carpeta de resultados}")"
+REPO="${SOIA_IMAGE_REPO:-ghcr.io/maanuuvegascreator/soia}"
+WORK="$(mktemp -d)"
+NAME="soia-acierto-$$"
+cleanup() {
+    podman rm -f "${NAME}" >/dev/null 2>&1 || true
+    rm -rf "${WORK:?}"
+}
+trap cleanup EXIT
+mkdir -p "${OUT}" "${WORK}/motor"
+
+# El modelo del catálogo de «después»: nombre y SHA256.
+read -r title sha < <(python3 - "${AFTER}/image/system_files/usr/share/soia/modelos.toml" "${LEVEL}" <<'PY'
+import sys, tomllib
+levels = tomllib.load(open(sys.argv[1], "rb"))["nivel"]
+level = next(n for n in levels if n["id"] == sys.argv[2])
+print(level["nombre"].replace(" ", "_"), level["sha256"])
+PY
+)
+
+echo "== $(date +%T) Descargar el motor y el modelo (${title//_/ })"
+podman pull -q "${REPO}:latest" >/dev/null &
+skopeo copy -q "docker://${REPO}:modelo-${LEVEL}" "dir:${WORK}/modelo"
+wait $!
+# skopeo ya comprueba el contenido; aquí, que sea el del catálogo.
+[[ -f "${WORK}/modelo/${sha}" ]] || { echo "El modelo publicado no es el del catálogo." >&2; exit 1; }
+
+echo "== $(date +%T) Arrancar el motor, sin red"
+podman run -d --name "${NAME}" --network none --security-opt label=disable \
+    -v "${WORK}/modelo/${sha}:/modelo.gguf:ro" -v "${WORK}/motor:/motor" \
+    --entrypoint /usr/libexec/soia/llama-server "${REPO}:latest" \
+    --host /motor/llama.sock --model /modelo.gguf --no-webui --ctx-size 4096 --parallel 1 \
+    --threads "$(nproc)" >/dev/null
+
+evaluate() { # <árbol> <resultado>
+    PYTHONPATH="$1/core" python3 -P -m soia_core evaluar --json \
+        --motor "${WORK}/motor/llama.sock" --herramientas "$1/tools" >"$2" ||
+        { podman logs --tail 30 "${NAME}"; exit 1; }
+}
+echo "== $(date +%T) Antes del cambio"
+evaluate "${BEFORE}" "${OUT}/${LEVEL}-antes.json"
+echo "== $(date +%T) Después del cambio"
+evaluate "${AFTER}" "${OUT}/${LEVEL}-despues.json"
+echo "== $(date +%T) Comparar"
+
+rc=0
+PYTHONPATH="${AFTER}/core" python3 -P -m soia_core comparar --titulo "${title//_/ }" \
+    "${OUT}/${LEVEL}-antes.json" "${OUT}/${LEVEL}-despues.json" >"${OUT}/${LEVEL}.md" || rc=$?
+cat "${OUT}/${LEVEL}.md"
+exit "${rc}"
