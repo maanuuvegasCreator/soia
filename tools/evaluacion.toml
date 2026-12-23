@@ -33,6 +33,20 @@ acepta = [{ herramienta = "system_load" }]
 peticion = "¿Cuánto espacio libre me queda en el disco?"
 acepta = [{ herramienta = "disk_usage" }]
 
+# --- Internet (f10-internet) ---
+
+[[caso]]
+peticion = "No me va internet"
+acepta = [{ herramienta = "network_status" }]
+
+[[caso]]
+peticion = "La wifi va fatal, ¿qué le pasa?"
+acepta = [{ herramienta = "network_status" }]
+
+[[caso]]
+peticion = "¿A qué wifi estoy conectado?"
+acepta = [{ herramienta = "network_status" }]
+
 # --- Actualizaciones (f10-novedades) ---
 
 [[caso]]

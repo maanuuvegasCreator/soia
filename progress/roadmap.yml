@@ -209,7 +209,7 @@ fases:
     tareas:
       - {id: f10-dos-pasos, titulo: "Que el catálogo crezca sin que la IA se equivoque más", estado: en_curso, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci], nota: "Falta que el CI mida el acierto con las opciones definitivas. Elegir en dos pasos empeoraba y se descartó (decisión 67)."}
       - {id: f10-varios-cambios, titulo: "Varios cambios en una petición, que se aprueban y se deshacen juntos o por separado", estado: pendiente, responsable: Donovan, suplente: Alejandro}
-      - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
+      - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: en_curso, nota: "Escrita y con pruebas; falta medir el acierto y la revisión de privacidad.", responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
       - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: en_curso, nota: "Escrita y con pruebas; falta medir el acierto con más herramientas y oírlo en la VM.", responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-programas, titulo: "Programas: abrir, actualizar y quitar", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
       - {id: f10-archivos, titulo: "Archivos: encontrar, mover, renombrar y ordenar, sin borrar nunca", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f10-dos-pasos]}
