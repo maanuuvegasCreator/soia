@@ -1,0 +1,27 @@
+# TEMPORAL (rama de ensayo): ¿qué herramientas nuevas aguanta el modelo pequeño?
+name: Ensayo nivel
+on: {push: {branches: [manu-ensayo-nivel]}}
+permissions: {contents: read}
+concurrency: {group: ensayo-nivel, cancel-in-progress: true}
+jobs:
+  medir:
+    name: ${{ matrix.variante }} (${{ matrix.vez }})
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        vez: [1, 2]
+        variante: [todo, sin-salida, sin-salida-ni-novedades, sin-salida-prompt, sin-salida-ni-novedades-prompt, ninguna, ninguna-prompt]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, fetch-depth: 0}
+      - run: |
+          grep -m1 "model name" /proc/cpuinfo
+          command -v skopeo >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq skopeo >/dev/null; }
+          git worktree add -q ../antes origin/main
+          python3 variante.py ${{ matrix.variante }}
+          bash .github/scripts/medir-acierto.sh basico ../antes . output/acierto || true
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: "nivel-${{ matrix.variante }}-${{ matrix.vez }}", path: output/acierto, retention-days: 7}
