@@ -5,7 +5,8 @@
 #
 # Uso: sudo bash image/tests/arranque.sh <imagen> [carpeta de resultados]
 #   La imagen tiene que estar en el almacén de podman de root. Necesita podman, QEMU, OVMF,
-#   ssh y python3. SOIA_RED=no arranca sin salida a internet.
+#   ssh y python3. Arranca sin salida a internet, para que el resultado no dependa de nadie de
+#   fuera ni se descargue el modelo; con SOIA_RED=si, con ella.
 #
 # Se entra por SSH con una clave que se crea aquí, vale solo para este disco y se borra al
 # terminar. La imagen es la misma que se publica: sshd se enciende con un argumento del kernel.
@@ -43,7 +44,7 @@ step "Encender"
 accel=(-accel tcg -cpu max)
 [[ ! -w /dev/kvm ]] || accel=(-accel kvm -cpu host)
 nic="user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:${PORT}-:22"
-[[ "${SOIA_RED:-si}" == si ]] || nic+=",restrict=on"
+[[ "${SOIA_RED:-no}" == si ]] || nic+=",restrict=on"
 cp /usr/share/OVMF/OVMF_VARS_4M.fd "${WORK}/vars.fd"
 qemu-system-x86_64 -machine q35 "${accel[@]}" -smp "$(nproc)" -m 6G \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
@@ -88,27 +89,31 @@ if [[ "${ready}" != si ]]; then
 fi
 
 step "Comprobar"
-fail=0
-check() {
-    if vm "$2" >/dev/null 2>&1; then echo "OK    $1"; else echo "FALLO $1"; fail=1; fi
-}
-state="$(vm 'timeout 150 systemctl is-system-running --wait' || true)"
-expected="$(podman run --rm --entrypoint /usr/bin/bash "${IMAGE}" -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"')"
-check "Arranca la versión construida (${expected})" ". /usr/lib/os-release && [ \"\${IMAGE_VERSION}\" = '${expected}' ]"
-check "Pantalla de inicio de sesión" 'for _ in $(seq 1 30); do loginctl list-sessions --no-legend | grep -q greeter && exit 0; sleep 1; done; exit 1'
-check "Sistema en marcha del todo (${state})" '[ "$(systemctl is-system-running)" = running ]'
-check "Ningún servicio fallido" '[ -z "$(systemctl --failed --no-legend)" ]'
-check "La IA está lista para arrancar cuando se use" 'systemctl is-active soia-ia-llama.socket'
-check "Sistema de solo lectura" '! touch /usr/prueba'
-sleep 5
-photo
+# shellcheck disable=SC2016  # las comillas simples son intencionadas: se evalúa en la VM
+{
+    fail=0
+    check() {
+        if vm "$2" >/dev/null 2>&1; then echo "OK    $1"; else echo "FALLO $1"; fail=1; fi
+    }
+    state="$(vm 'timeout 150 systemctl is-system-running --wait' || true)"
+    expected="$(podman run --rm --entrypoint /usr/bin/bash "${IMAGE}" -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"')"
+    check "Arranca la versión construida (${expected})" ". /usr/lib/os-release && [ \"\${IMAGE_VERSION}\" = '${expected}' ]"
+    check "Pantalla de inicio de sesión" 'for _ in $(seq 1 30); do loginctl list-sessions --no-legend | grep -q greeter && exit 0; sleep 1; done; exit 1'
+    check "Sistema en marcha del todo (${state})" '[ "$(systemctl is-system-running)" = running ]'
+    check "Ningún servicio fallido" '[ -z "$(systemctl --failed --no-legend)" ]'
+    # Recién instalado aún no hay modelo: lo que tiene que estar en marcha es lo que lo trae.
+    check "La IA está encendida y descargará su modelo" 'for u in soia-ia.target soia-modelos.timer soia-perfil.service soia-instalador.socket; do systemctl is-active "$u" || exit 1; done'
+    check "Sistema de solo lectura" '! touch /usr/prueba'
+    sleep 5
+    photo
 
-vm 'systemd-analyze; systemctl --failed --no-legend --plain; systemctl list-jobs --no-legend; loginctl list-sessions --no-legend; bootc status --format=json' >"${OUT}/estado.txt" 2>&1 || true
-vm 'journalctl -b -p warning --no-pager' >"${OUT}/avisos.log" 2>&1 || true
-if [[ ${fail} -ne 0 ]]; then
-    head -30 "${OUT}/estado.txt"
-    vm 'for u in $(systemctl --failed --no-legend --plain | cut -d" " -f1); do journalctl -b -u "$u" --no-pager | tail -15; done' || true
-    echo "La imagen NO supera la prueba de arranque."
-    exit 1
-fi
+    vm 'systemd-analyze; systemctl --failed --no-legend --plain; systemctl list-jobs --no-legend; loginctl list-sessions --no-legend; bootc status --format=json' >"${OUT}/estado.txt" 2>&1 || true
+    vm 'journalctl -b -p warning --no-pager' >"${OUT}/avisos.log" 2>&1 || true
+    if [[ ${fail} -ne 0 ]]; then
+        head -30 "${OUT}/estado.txt"
+        vm 'for u in $(systemctl --failed --no-legend --plain | cut -d" " -f1); do journalctl -b -u "$u" --no-pager | tail -15; done' || true
+        echo "La imagen NO supera la prueba de arranque."
+        exit 1
+    fi
+}
 step "La imagen arranca bien"
