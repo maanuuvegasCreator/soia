@@ -33,7 +33,7 @@
 <section class="portada">
   <div class="ancho portada-rejilla">
     <div>
-      <p class="etiqueta">En desarrollo · {{progreso}} % hecho</p>
+      <p class="etiqueta">Beta · {{progreso}} % hecho</p>
       <h1>Tu ordenador, con una IA que no sale de casa.</h1>
       <p class="entradilla">
         S.O.I.A. es un sistema operativo libre, basado en Fedora KDE, con un asistente que
@@ -151,7 +151,7 @@
 <section id="estado" class="seccion">
   <div class="ancho">
     <h2>Cómo vamos</h2>
-    <p class="intro">S.O.I.A. todavía no tiene versión para el público. Esto es lo que ya
+    <p class="intro">S.O.I.A. está en beta. Esto es lo que ya
       está hecho y publicado, por fases, a {{fecha}}.</p>
     <ol class="fases">
 {{fases}}
@@ -163,15 +163,14 @@
 <section id="probar" class="seccion alterna">
   <div class="ancho">
     <h2>Pruébalo</h2>
-    <p class="aviso"><strong>Es una versión de desarrollo.</strong> Pruébala en una máquina
+    <p class="aviso"><strong>Es una beta.</strong> Pruébala en una máquina
       virtual o en un equipo de pruebas: instalarla borra el disco que elijas.</p>
     <ol class="pasos">
-      <li><h3>Descarga la ISO</h3><p>En GitHub:
-        <a href="https://github.com/maanuuvegasCreator/soia/actions/workflows/build.yml?query=branch%3Aproduccion+is%3Asuccess">Construir imagen</a>
-        → la última ejecución en verde → <em>Artifacts</em> → <code>soia-iso-…</code>. Hace
-        falta una cuenta de GitHub.</p></li>
-      <li><h3>Comprueba que está bien</h3><p>El <code>.zip</code> trae <code>SHA256SUMS</code>
-        para verificar que la ISO no se ha dañado ni modificado.</p></li>
+      <li><h3>Descarga la ISO</h3><p>En la
+        <a href="https://github.com/maanuuvegasCreator/soia/releases/latest">página de descarga</a>, gratis y sin cuenta. Ocupa casi 5 GB, así que va
+        en varios trozos.</p></li>
+      <li><h3>Une los trozos</h3><p>Con una orden que se copia y se pega. La página de descarga
+        la trae ya escrita, y también cómo comprobar que la ISO ha salido bien.</p></li>
       <li><h3>Instálala</h3><p>En VirtualBox o en un USB, paso a paso, en la
         <a href="https://github.com/maanuuvegasCreator/soia/blob/produccion/docs/usuarios/instalar.md">guía de instalación</a>.</p></li>
       <li><h3>Úsala</h3><p>Todo lo demás (el asistente, deshacer, actualizaciones, problemas

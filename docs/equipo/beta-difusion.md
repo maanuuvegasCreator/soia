@@ -22,26 +22,17 @@ Al recibir cada informe:
 
 | Qué | Por qué | Quién |
 |---|---|---|
-| **Descarga pública de la ISO** | Ahora se baja de los artefactos de Actions: hace falta una cuenta de GitHub, caducan a los 14 días y la ISO comprimida ocupa 4,4 GB. Una *release* de GitHub admite como mucho 2 GiB por archivo. | Decide Manu (ver abajo) |
-| Una promoción reciente en `produccion` | La ISO que se anuncia tiene que ser la última probada en VM (`docs/pruebas-virtualbox.md`). | Manu o Jorge |
-| Probar la ISO de Jorge (`f1-iso-origen-firmado`) | Que el sistema instalado verifique siempre la firma. Mejor que los 100 primeros ya la tengan. | Jorge |
+| **Publicar la primera versión** | Manu eligió el 23/12/2026 publicar la ISO en las versiones de GitHub, en trozos (decisión 59). La automatización la deja en borrador; falta revisarla y pulsar *Publish release* ([cómo se hace](../ramas.md#publicar-una-versión)). | Manu o Jorge |
+| Probar en un ordenador real (`f1-prueba-hardware-real`) | Hasta ahora todo se ha probado en máquinas virtuales. Conviene al menos una instalación real antes de llamar a 100 personas. | Jorge |
 
-### Opciones para la descarga (decide Manu)
-
-| Opción | A favor | En contra |
-|---|---|---|
-| **A. Release de GitHub en trozos** (`.iso.001`, `.002`… de menos de 2 GiB, con `SHA256SUMS` y cómo unirlos) | Sin servicios nuevos ni cuentas. El CI de `produccion` lo puede publicar solo. | Unir los trozos es un paso más para alguien que no sabe de informática, y es distinto en Windows y en Linux. |
-| **B. Un espejo de descargas** (un servicio de alojamiento de proyectos libres, o almacenamiento propio) | Un solo archivo y un enlace directo. | Un servicio de terceros: hay que elegirlo, cuidar sus condiciones y apuntarlo en `docs/conexiones.md` (lo usa quien descarga, no el sistema). |
-| **C. Seguir con los artefactos de Actions**, conservándolos 90 días | No hay nada que hacer. | Pide una cuenta de GitHub, que es una barrera para el público general. |
-
-Recomendación: **A** para empezar, porque no depende de nadie más. Hay que acompañarla de
-una página que explique cómo unir los trozos en Windows (`copy /b`) y en Linux (`cat`). Si
-la beta crece, se pasa a **B**.
+Si la beta crece y unir los trozos resulta una barrera, el siguiente paso es un espejo de descargas con
+un solo archivo.
 
 ## Borradores de anuncio
 
-Antes de publicar, cambia el enlace de descarga por el definitivo. Los textos no prometen
-nada que no esté comprobado en `docs/pruebas/`.
+Los textos no prometen nada que no esté comprobado en `docs/pruebas/`. La web enlaza a la
+[página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest): comprueba que
+funciona antes de anunciar nada.
 
 ### Corto (Mastodon, X, Bluesky)
 

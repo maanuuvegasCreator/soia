@@ -3,7 +3,7 @@
 Bienvenida. Esta guía es para **quien usa** S.O.I.A., no hace falta saber de informática.
 Si quieres colaborar en el proyecto, lo tuyo es [ONBOARDING.md](../../ONBOARDING.md).
 
-> S.O.I.A. está **en desarrollo**: todavía no hay una versión para el público. Si lo
+> S.O.I.A. está en **beta**. Si lo
 > pruebas, hazlo en una máquina virtual o en un ordenador de pruebas.
 
 ## Qué es S.O.I.A. en un minuto

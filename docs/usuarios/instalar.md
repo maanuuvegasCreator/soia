@@ -20,17 +20,14 @@
 
 ## 1. Descargar la ISO
 
-Mientras S.O.I.A. está en desarrollo, la ISO se descarga de GitHub (necesitas una cuenta
-gratuita e iniciar sesión):
+Está en la **[página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest)**, gratis y sin
+cuenta. La ISO ocupa casi 5 GB y va en varios trozos, porque GitHub no admite archivos tan grandes.
+Necesitas unos 10 GB libres.
 
-1. Entra en [Construir imagen](https://github.com/maanuuvegasCreator/soia/actions/workflows/build.yml?query=branch%3Aproduccion+is%3Asuccess)
-   y abre la ejecución más reciente (arriba del todo).
-2. Baja hasta **Artifacts** y descarga `soia-iso-…`. Es un `.zip` con la ISO y un archivo
-   `SHA256SUMS`. Descomprímelo.
-3. **Comprueba que la descarga está bien** (recomendado):
-   - Windows (PowerShell): `Get-FileHash .\soia-*.iso -Algorithm SHA256` y compara el
-     resultado con el número que hay en `SHA256SUMS`.
-   - Linux: `sha256sum -c SHA256SUMS` debe decir `La suma coincide` (o `OK`).
+1. Descarga todos los trozos (`.iso.001`, `.iso.002`…) en la misma carpeta.
+2. Únelos y comprueba el resultado con las órdenes que trae esa misma página: ya están escritas
+   para tu versión, solo hay que copiarlas y pegarlas.
+3. Borra los trozos y quédate con el archivo que acaba en `.iso`.
 
 ## 2a. Probarlo en una máquina virtual (lo más seguro)
 
@@ -61,7 +58,9 @@ necesitas otro idioma o zona, cámbialo en la primera pantalla.
    tamaño: es el que se va a borrar.
 2. **Creación de usuario:** escribe tu nombre y una contraseña, y deja marcada la opción de
    **administrador** (la necesitarás para instalar aplicaciones o apagar la IA).
-3. Pulsa **Comenzar la instalación**. Tarda unos minutos.
+3. Pulsa **Comenzar la instalación**. Suele tardar entre 10 y 25 minutos. La **barra se queda quieta
+   cerca del principio casi todo ese tiempo**, mientras copia el sistema, y al final avanza de golpe. Es
+   normal: no lo apagues.
 4. Al terminar, **Reiniciar sistema** y quita el USB (o la ISO de la máquina virtual).
 
 ## 4. El primer arranque
@@ -70,7 +69,7 @@ necesitas otro idioma o zona, cámbialo en la primera pantalla.
   instalador.
 - Con internet, en unos **minutos** aparecen solas **Firefox**, **LibreOffice** y **VLC**.
   Si no había conexión, se instalan cuando la haya.
-- El **modelo del asistente** se descarga solo, también a los pocos minutos y solo en redes
+- El **modelo del asistente** empieza a descargarse solo al minuto de encender, y solo en redes
   que no sean de datos móviles. Ocupa entre 1,8 y 9 GB según tu equipo, así que la primera
   vez puede tardar. Mientras tanto, el asistente aún no puede responder.
 

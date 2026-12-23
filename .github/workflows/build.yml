@@ -75,6 +75,15 @@ jobs:
       - name: La ISO pública no lleva usuarios, claves SSH ni sshd
         run: python3 image/tests/check_iso_publica.py
 
+      # Lo que usa publicar-version.yml, con un archivo pequeño: si fallara, que se sepa aquí.
+      - name: La ISO se parte y se une sin cambiar
+        run: |
+          mkdir /tmp/iso
+          head -c 5000000 /dev/urandom > /tmp/iso/soia-0-x86_64.iso
+          (cd /tmp/iso && sha256sum ./*.iso > SHA256SUMS)
+          bash .github/scripts/partir-iso.sh /tmp/iso /tmp/version 2M
+          python3 .github/scripts/notas_version.py /tmp/version | grep -F "soia-0-x86_64.iso.003"
+
   build:
     name: Construir, probar, publicar y firmar
     needs: lint

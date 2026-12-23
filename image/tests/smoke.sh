@@ -42,6 +42,7 @@ check() {
     check "policy.json: la única regla sin firma es fedora-toolbox" '[ "$(jq -r ".transports.docker | to_entries[] | select(any(.value[]; .type == \"insecureAcceptAnything\")) | .key" /etc/containers/policy.json)" = registry.fedoraproject.org/fedora-toolbox ]'
     check "registries.d: adjuntos sigstore" 'grep -qF "$(cat /usr/share/soia/image-repo):" /etc/containers/registries.d/soia.yaml && grep -q "use-sigstore-attachments: true" /etc/containers/registries.d/soia.yaml'
     check "systemd-remount-fs no toca la raíz composefs (fallaba en lo instalado con la ISO)" 'grep -qx "ConditionPathExists=!/run/ostree-booted" /usr/lib/systemd/system/systemd-remount-fs.service.d/10-soia.conf'
+    check "grub-boot-success no se activa con /boot de solo lectura (fallaba en cada sesión)" 'grep -qx "ConditionPathIsReadWrite=/boot" /usr/lib/systemd/user/grub-boot-success.timer.d/10-soia.conf && test -f /usr/lib/systemd/user/grub-boot-success.timer'
     check "bootc install: enforce-container-sigpolicy" 'grep -qx "enforce-container-sigpolicy = true" /usr/lib/bootc/install/20-soia.toml'
 
     echo "== Privacidad"

@@ -37,7 +37,7 @@
 <p align="center"><sub>
   Recreación de conversaciones reales de la
   <a href="docs/pruebas/2026-12-17-ia-local-en-vm.md">prueba en VM del 17/12/2026</a>
-  con Qwen3-4B y sin conexión a internet. La app de chat está en desarrollo.
+  con Qwen3-4B y sin conexión a internet.
 </sub></p>
 
 Fíjate en tres cosas:
@@ -187,7 +187,7 @@ Todos con licencia Apache-2.0. Funciona sin gráfica dedicada, aunque más despa
 
 ## Estado
 
-S.O.I.A. está en **desarrollo activo** y todavía no hay versión para el público.
+S.O.I.A. está en **beta** y en desarrollo activo.
 
 | Fase | | Estado |
 |---|---|:---:|
@@ -214,15 +214,13 @@ algo falla.
 
 <br>
 
-1. Descarga la última ISO: *Actions →
-   [Construir imagen](https://github.com/maanuuvegasCreator/soia/actions/workflows/build.yml?query=branch%3Aproduccion+is%3Asuccess)
-   → última ejecución en verde → Artifacts → `soia-iso-…`* (necesitas haber iniciado
-   sesión en GitHub).
-2. Comprueba la suma `SHA256SUMS` que viene en el `.zip`.
+1. Descarga la ISO de la [página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest).
+   No hace falta cuenta. Va en varios trozos.
+2. Únelos y comprueba la suma con las órdenes que trae esa página.
 3. Sigue la guía paso a paso: [instalar S.O.I.A.](docs/usuarios/instalar.md) (para
    probarlo a fondo: [docs/pruebas-virtualbox.md](docs/pruebas-virtualbox.md)).
 
-> ⚠️ Es una versión de desarrollo. Instálala en una máquina virtual o en un equipo de
+> ⚠️ Es una beta. Instálala en una máquina virtual o en un equipo de
 > pruebas: la instalación borra el disco que elijas.
 
 </details>
