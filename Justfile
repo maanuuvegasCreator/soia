@@ -47,7 +47,7 @@ test-actualizacion publicada=(image_repo + ":latest"): to-root
 
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
-    shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh apps/asistente/*.sh apps/asistente/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia image/system_files/usr/bin/soia-decir image/system_files/usr/bin/soia-escuchar image/system_files/usr/libexec/soia/* image/system_files/etc/xdg/plasma-workspace/env/*.sh .github/scripts/*.sh
+    shellcheck image/build_files/*.sh image/tests/*.sh image/installer/*.sh image/llama/*.sh apps/asistente/*.sh apps/asistente/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia image/system_files/usr/bin/soia-decir image/system_files/usr/bin/soia-escuchar image/system_files/usr/libexec/soia/* image/system_files/etc/xdg/plasma-workspace/env/*.sh .github/scripts/*.sh
     bash image/tests/check-conexiones.sh
     bash apps/asistente/tests/sin-red.sh
     python3 image/tests/check_iso_publica.py
@@ -101,6 +101,14 @@ build-iso: to-root
         generic-iso
     sudo chown -R "$(id -u):$(id -g)" output
     find output -name '*.iso'
+
+# Instala sola la ISO de `just build-iso` en una VM y enciende lo instalado (pide sudo; ~10 min)
+test-iso:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    version="$(podman run --rm --entrypoint /usr/bin/bash {{ local_image }} -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"')"
+    sudo SOIA_IMAGE_REPO="{{ image_repo }}" bash image/tests/iso.sh \
+        "$(find output -name '*.iso' -print -quit)" "${version}" output/prueba-iso
 
 # Arrancar el qcow2 en QEMU. -snapshot: los cambios se descartan al apagar
 run-vm:

@@ -29,7 +29,7 @@ umount "${WORK}/montado"
 step "Instalar la versión publicada"
 install_image "${OLD}"
 step "Encender ($(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1))"
-start_vm "${WORK}/nueva.raw"
+start_vm -drive "file=${WORK}/nueva.raw,if=virtio,format=raw,readonly=on"
 wait_vm
 old_boot="$(booted)"
 # Lo que una actualización no puede perder: los archivos de la persona y sus ajustes del sistema.
@@ -43,7 +43,7 @@ reboot_vm
 step "Comprobar la versión nueva"
 new_boot="$(booted)"
 if [[ "${new_boot}" != "${old_boot}" ]]; then echo "OK    Ha arrancado otra versión"; else echo "FALLO Sigue en la versión anterior"; fail=1; fi
-check_system "${NEW}"
+check_system "$(image_version "${NEW}")"
 check "Conserva los archivos de la persona" 'grep -qx carta /var/home/prueba/carta.txt'
 check "Conserva los ajustes del sistema" 'grep -qx ajuste /etc/soia-prueba.conf'
 [[ ${fail} -eq 0 ]] || finish actualización
