@@ -7,6 +7,9 @@
 > Todo lo que haya en ese disco (documentos, fotos, Windows…) se pierde y no se puede
 > recuperar. Instala en una **máquina virtual**, en un ordenador de pruebas o en un disco
 > vacío, y haz antes una copia de seguridad de lo que te importe.
+>
+> Es una beta y **solo la hemos probado en máquinas virtuales**: en un ordenador físico puede que
+> algo no funcione.
 
 ## Lo que necesitas
 

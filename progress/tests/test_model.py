@@ -17,6 +17,7 @@ from soia_progress.model import (
     phase_percent,
     phase_status,
     project_percent,
+    stages,
     warnings_for,
 )
 
@@ -65,16 +66,50 @@ def test_weight_changes_total_not_task_count() -> None:
 
 def test_real_roadmap_percentages() -> None:
     roadmap = load_roadmap(REAL_ROADMAP)
-    expected = (
-        sum(
-            sum({"hecho": 100, "en_curso": 50, "pendiente": 0}[t.state] for t in p.tasks)
-            / len(p.tasks)
-            * p.weight
-            for p in roadmap.phases
+    for stage in stages(roadmap):
+        expected = (
+            sum(
+                sum({"hecho": 100, "en_curso": 50, "pendiente": 0}[t.state] for t in p.tasks)
+                / len(p.tasks)
+                * p.weight
+                for p in roadmap.phases
+                if p.stage == stage
+            )
+            / 100
         )
-        / 100
+        assert project_percent(roadmap, stage) == pytest.approx(expected)
+
+
+def test_each_stage_has_its_own_percentage() -> None:
+    roadmap = parse_roadmap(
+        make_yaml(
+            phase("a", 100, ["a1:hecho", "a2:en_curso"])
+            + phase("b", 60, ["b1:hecho"], stage=2)
+            + phase("c", 40, ["c1:pendiente"], stage=2)
+        )
     )
-    assert project_percent(roadmap) == pytest.approx(expected)
+    assert stages(roadmap) == (1, 2)
+    assert project_percent(roadmap, 1) == pytest.approx(75.0)
+    assert project_percent(roadmap) == pytest.approx(60.0)  # la última
+    assert project_percent(roadmap, 3) == 0.0
+    current = current_phase(roadmap)
+    assert current is not None and current.id == "c"  # lo suelto de la primera no la tapa
+
+
+@pytest.mark.parametrize(
+    ("phases", "message"),
+    [
+        ([("a", 100, 1), ("b", 90, 2)], "los pesos de la segunda etapa suman 90"),
+        ([("a", 100, 2)], "desde la 1"),
+        ([("a", 100, 1), ("b", 100, 3)], "sin saltos"),
+        ([("a", 100, 0)], "entero positivo"),
+    ],
+)
+def test_wrong_stages_are_rejected(phases: list[tuple[str, int, int]], message: str) -> None:
+    text = make_yaml("".join(phase(p, w, [f"{p}1:hecho"], stage=s) for p, w, s in phases))
+    with pytest.raises(RoadmapError) as excinfo:
+        parse_roadmap(text)
+    assert any(message in e for e in excinfo.value.errors)
 
 
 @pytest.mark.parametrize(

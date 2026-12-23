@@ -5,6 +5,9 @@ No hace falta saber de informática: con probarlo y contarlo nos ayudas muchísi
 
 > Es una **beta**. Pruébala en una máquina virtual o en un ordenador de
 > pruebas: instalarla **borra el disco que elijas**.
+>
+> Nosotros **solo la hemos probado en máquinas virtuales**. Si la instalas en un ordenador físico,
+> puede que algo no funcione (la wifi, el sonido, la suspensión…), y contárnoslo nos ayuda mucho.
 
 ## Qué te pedimos
 

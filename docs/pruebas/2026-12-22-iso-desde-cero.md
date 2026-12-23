@@ -104,6 +104,10 @@ servicios de la sesión.
 
 - Arreglo: el temporizador solo se activa si se puede escribir en `/boot`. Comprobado en la VM. Va en
   la imagen, así que llega a los equipos instalados al actualizar.
+- Comprobado el 23/12/2026 en esa misma instalación: con su versión, el servicio fallaba a los 2 min;
+  tras `bootc upgrade` a la imagen de la promoción #120 (`0.1.0.20261223`, bajó y se preparó en 3 min)
+  y reiniciar, ningún servicio fallido, ni del sistema ni de la sesión, pasado ese tiempo. La firma
+  sigue exigida (`containerPolicy`) y la IA respondió bien en 13,5 s.
 
 ### Un equipo ya instalado que se actualiza
 

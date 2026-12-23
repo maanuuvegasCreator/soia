@@ -42,6 +42,21 @@ def test_progress_history_skips_invalid_and_unchanged_versions() -> None:
     assert percent_at(points, T0 + dt.timedelta(days=5)) == 50.0
 
 
+def test_progress_history_starts_again_with_a_new_stage() -> None:
+    first = phase("a", 100, ["a1:hecho"])
+    second = phase("b", 100, ["b1:pendiente", "b2:pendiente"], stage=2)
+    snaps = [
+        RoadmapSnapshot("1", T0, make_yaml(first)),
+        RoadmapSnapshot("2", T0 + dt.timedelta(days=1), make_yaml(first + second)),
+        RoadmapSnapshot(
+            "3",
+            T0 + dt.timedelta(days=2),
+            make_yaml(first + second.replace("estado: pendiente", "estado: en_curso")),
+        ),
+    ]
+    assert [(p.sha, p.percent) for p in progress_history(snaps)] == [("2", 0.0), ("3", 50.0)]
+
+
 def test_parse_log_with_bodies() -> None:
     out = (
         "aaa\x1f2026-12-16T10:00:00+01:00\x1fimagen: algo\x1fCuerpo\nlínea 2\n\x1e\n"

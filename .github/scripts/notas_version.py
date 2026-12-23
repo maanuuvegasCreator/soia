@@ -13,7 +13,7 @@ GUIDE = "https://github.com/maanuuvegasCreator/soia/blob/produccion/docs/usuario
 TEXT = """\
 **S.O.I.A. es un sistema operativo libre con un asistente de IA que funciona dentro de tu ordenador.** Esta es una beta: pruébala en una máquina virtual o en un ordenador de pruebas.
 
-> ⚠️ **Instalarla borra el disco que elijas**, con todo lo que tenga.
+> ⚠️ **Instalarla borra el disco que elijas**, con todo lo que tenga. Solo la hemos probado en máquinas virtuales: en un ordenador físico puede que algo no funcione.
 
 ## Descargar
 

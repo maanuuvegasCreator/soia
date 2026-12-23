@@ -24,7 +24,7 @@ from .branches import (
     people,
     where_label,
 )
-from .model import display_percent
+from .model import display_percent, last_stage, project_percent, stage_name, stages
 
 SCHEMA_VERSION = 1
 
@@ -34,6 +34,7 @@ def _task_dict(task: TaskView, view: TeamView) -> dict[str, object]:
         "id": task.id,
         "titulo": task.task.title,
         "fase": task.phase.id,
+        "etapa": task.phase.stage,
         "responsable": task.task.owner,
         "suplente": task.task.backup,
         "depende": list(task.task.depends),
@@ -76,6 +77,11 @@ def to_json(view: TeamView, generated_at: dt.datetime) -> str:
             "integrado": display_percent(integrated),
             "con_ramas": display_percent(every),
         },
+        # «progreso» es el de la última etapa; aquí están todas, según el plan.
+        "etapas": [
+            {"etapa": s, "integrado": display_percent(project_percent(view.plan, s))}
+            for s in stages(view.plan)
+        ],
         "ramas": [
             {
                 "rama": b.name,
@@ -109,10 +115,12 @@ def _line(task: TaskView, view: TeamView) -> str:
 
 def to_markdown(view: TeamView, generated_at: dt.datetime, person: str | None = None) -> str:
     published, integrated, every = level_percents(view)
+    stage = last_stage(view.plan)
+    subject = stage_name(stage).capitalize() if stage > 1 else "Producto"
     out = [
         f"# Estado del equipo · {generated_at.strftime('%Y-%m-%d %H:%M')} UTC",
         "",
-        f"Producto: **{display_percent(published)} %** publicado · "
+        f"{subject}: **{display_percent(published)} %** publicado · "
         f"**{display_percent(integrated)} %** integrado en main · "
         f"**{display_percent(every)} %** contando las ramas personales.",
         "",

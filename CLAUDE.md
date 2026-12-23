@@ -171,6 +171,7 @@ Requisitos en el equipo de desarrollo (recomendado: un Linux, idealmente Fedora)
 just check      # shellcheck + coherencia de conexiones.md (sin construir)
 just build      # construye localhost/soia:latest (necesita cosign.pub)
 just test       # prueba de humo: identidad, firma, privacidad, idioma, escritorio, apps
+just test-arranque  # enciende la imagen en una VM y comprueba que arranca sin fallos (pide sudo)
 just shell      # shell dentro de la imagen (como contenedor)
 just build-iso  # ISO pública (image-builder) en output/
 ```

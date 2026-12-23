@@ -64,7 +64,7 @@ con Vulkan (34), modelos como artefactos firmados aparte (35) e interfaz Kirigam
 - **Promocionar** `main` → `produccion` cuando haya algo probado que merezca llegar a los
   usuarios ([ramas.md](../ramas.md#promoción-a-produccion)).
 - **Validar fases** a mano en `roadmap.yml` cuando estén al 100 % y probadas. Ninguna IA lo
-  hace. Fase 1: falta solo `f1-prueba-hardware-real` (Jorge).
+  hace.
 - **Coordinar:** si alguien se atasca o termina, recoloca tareas según el reparto (cada una
   tiene suplente).
 

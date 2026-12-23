@@ -5,8 +5,9 @@
 
 ## Tu misión en una frase
 
-Que SOIA funcione bien en equipos reales: lo pruebas en hardware de verdad, enseñas al
-sistema a reconocer el equipo y lo ajustas para que vaya rápido incluso en un PC antiguo.
+Que SOIA se adapte a cada equipo: enseñas al sistema a reconocerlo y lo ajustas para que vaya
+rápido incluso en uno modesto. Se mide en máquinas virtuales: los equipos físicos están fuera de
+alcance ([decisión 60](../arquitectura.md)).
 
 ## Antes de empezar
 
@@ -21,23 +22,17 @@ git merge origin/main
 
 | Orden | Tarea | Qué es | Está hecha cuando… | Suplente |
 |---|---|---|---|---|
-| 1 | `f1-prueba-hardware-real` | Instalar SOIA en un PC real | Pasa la guía [hardware-real.md](../pruebas/hardware-real.md) y su informe está en `docs/pruebas/`. **Es lo único que falta de la fase 1.** | Manu |
-| 2 | (sin tarea) | Por qué `toolbox create` congela la VM de pruebas | Sabes si pasa también en hardware real (punto H.13) y, si es nuestro, hay una corrección o una *issue* | Ramirazo |
-| 3 | `f2-detector-hardware` | Saber qué CPU, RAM, GPU y VRAM tiene el equipo | Hay un comando o módulo que devuelve esos datos en JSON, con pruebas, sin números de serie | Ramirazo |
-| 4 | `f4-snapshot` | Instantánea antes de cada cambio del agente | Antes de que una herramienta cambie algo se guarda el estado y se puede restaurar; con prueba de que se restaura | Donovan |
-| 5 | `f5-perfiles` | Perfiles por tipo de equipo (antiguo, portátil, sobremesa…) | Cada perfil está definido a partir del detector y se aplica solo | Ramirazo |
-| 6 | `f5-zram` | Ajustar la memoria comprimida | zram está ajustado por perfil y medido | Ramirazo |
-| 7 | `f5-drivers-gpu` | Drivers de GPU | Cada GPU detectada tiene su driver (o se explica por qué no) y la aceleración de la IA funciona | Ramirazo |
-| 8 | `f5-modos` | Modo juego y modo batería | Se pueden activar y desactivar, y se nota en las mediciones | Alejandro |
-| 9 | `f5-medicion-pc-antiguo` | Medir antes y después en un PC antiguo real | Hay un informe con arranque, memoria libre, respuesta de la IA y batería | Manu |
+| 1 | (sin tarea) | Por qué `toolbox create` congela la VM de pruebas | Sabes por qué pasa y, si es nuestro, hay una corrección o una *issue* | Ramirazo |
+| 2 | `f2-detector-hardware` | Saber qué CPU, RAM, GPU y VRAM tiene el equipo | Hay un comando o módulo que devuelve esos datos en JSON, con pruebas, sin números de serie | Ramirazo |
+| 3 | `f4-snapshot` | Instantánea antes de cada cambio del agente | Antes de que una herramienta cambie algo se guarda el estado y se puede restaurar; con prueba de que se restaura | Donovan |
+| 4 | `f5-perfiles` | Perfiles por tipo de equipo (antiguo, portátil, sobremesa…) | Cada perfil está definido a partir del detector y se aplica solo | Ramirazo |
+| 5 | `f5-zram` | Ajustar la memoria comprimida | zram está ajustado por perfil y medido | Ramirazo |
+| 6 | `f5-drivers-gpu` | Drivers de GPU | Cada GPU detectada tiene su driver (o se explica por qué no) y el sistema sabe si acelera la IA | Ramirazo |
+| 7 | `f5-modos` | Modo juego y modo batería | Se pueden activar y desactivar, y se nota en las mediciones | Alejandro |
+| 8 | `f5-medicion-pc-antiguo` | Medir antes y después en un equipo modesto (VM) | Hay un informe con arranque, memoria libre y respuesta de la IA | Manu |
 
 ### Detalle
 
-- **`f1-prueba-hardware-real`:** la ISO es el artefacto `soia-iso-<versión>` del último CI
-  en verde de `produccion`. Grábala con Fedora Media Writer o con Rufus en **modo Imagen
-  DD**, que **borra el USB entero**. En el equipo ejecuta `soia-informe-hardware` y adjunta
-  `~/informe-hardware-soia.txt`. Cuando esté hecha, márcala `hecho` y avisa a Manu para
-  validar la fase 1.
 - **`f2-detector-hardware`:** parte de [soia-informe-hardware](../../image/system_files/usr/bin/soia-informe-hardware),
   que ya recoge CPU (con AVX/AVX2/AVX-512), memoria, GPU y VRAM. Hace falta una salida que
   lean otros programas (JSON). La usarán el selector de modelo (Ramirazo), los perfiles y la

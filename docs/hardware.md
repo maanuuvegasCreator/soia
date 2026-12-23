@@ -95,7 +95,10 @@ herramienta de hardware del asistente («¿mi gráfica sirve para la IA?») y
 dispositivos que usa llama.cpp. llama.cpp descarta lavapipe (Vulkan por CPU): en una
 máquina virtual la IA va directamente con el procesador.
 
-## Pendiente
+## Sin comprobar
 
-- `f5-drivers-gpu`: comprobar la aceleración con gráficas reales (AMD, Intel, NVIDIA con NVK).
-- `f5-medicion-pc-antiguo`: medir antes y después en un PC antiguo real.
+Los equipos físicos están fuera de alcance ([decisión 60](arquitectura.md)), así que no se ha comprobado:
+
+- la aceleración con gráficas reales (AMD, Intel, NVIDIA con NVK);
+- la diferencia antes y después en un PC antiguo real (sí en una
+  [máquina virtual modesta](pruebas/2026-12-18-pc-antiguo-en-vm.md)).
