@@ -416,6 +416,15 @@ tbody td:nth-child(3) {
   gap: 12px;
 }
 
+.etapa {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.etapa:not(:first-child) {
+  margin-top: 16px;
+}
+
 .fase {
   display: grid;
   grid-template-columns: minmax(200px, 1.2fr) 2fr 9em;

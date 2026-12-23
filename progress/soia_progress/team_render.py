@@ -24,7 +24,7 @@ from .branches import (
     people,
     where_label,
 )
-from .model import display_percent
+from .model import display_percent, last_stage, project_percent, stage_name, stages
 
 PERSON_SLOTS = 8  # colores de identidad disponibles (p1…p8 en style.css)
 
@@ -192,17 +192,24 @@ def today_section(view: TeamView, generated_at: dt.datetime, build_html: str) ->
         '<span class="muted small">incluye lo que cada uno lleva en su rama</span></li>'
         "</ul>"
     )
+    stage = last_stage(view.plan)
+    subject = stage_name(stage).capitalize() if stage > 1 else "Producto completo"
+    earlier = "".join(
+        f" La {stage_name(s)} está al {display_percent(project_percent(view.plan, s))}&nbsp;%."
+        for s in stages(view.plan)
+        if s != stage
+    )
     return f"""
 <section id="hoy" class="section hero-section" aria-labelledby="hoy-t">
   <div class="hero card">
     <div class="hero-copy">
-      <p class="eyebrow">Producto completo</p>
+      <p class="eyebrow">{subject}</p>
       <h2 id="hoy-t" class="hero-title"><span
         class="hero-num">{display_percent(published)}</span><span class="hero-unit">%</span>
         <span class="hero-of">publicado</span></h2>
       <p class="hero-sub">El equipo ya lleva el <strong>{display_percent(every)} %</strong> contando
         el trabajo de todas las ramas. Faltan {len(ready) + len(blocked)} tareas por empezar y
-        {len(ongoing)} en curso.</p>
+        {len(ongoing)} en curso.{earlier}</p>
     </div>
     <div class="hero-bar">{levels_bar(published, integrated, every)}{legend}</div>
   </div>
