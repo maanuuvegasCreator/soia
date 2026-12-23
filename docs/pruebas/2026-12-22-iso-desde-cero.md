@@ -1,11 +1,13 @@
-# Instalación desde cero con la ISO (22/12/2026)
+# Instalación desde cero con la ISO (22 y 23/12/2026)
 
 **Tarea:** `f1-iso-desde-cero`. La hizo la IA de Manu, como lo haría una persona que instala
 S.O.I.A. por primera vez.
 
 **Resultado:** la ISO instala, arranca y la IA responde. Aparecieron **tres fallos** que solo se ven
-en un equipo recién instalado desde ella. Los tres están corregidos y comprobados en la VM; falta
-verlos en la ISO de la próxima promoción.
+en un equipo recién instalado desde ella. **La ISO de la promoción siguiente (#115), instalada desde
+cero el 23/12, ya no tiene ninguno de los tres** ([segunda vuelta](#segunda-vuelta-la-iso-de-la-promoción-115)).
+
+Las tablas y los fallos de abajo son de la primera ISO.
 
 **Entorno**
 
@@ -75,6 +77,48 @@ pregunta («¿Cuánto espacio me queda?») acabó en 11 s, frente a los 85 de la
 
 La descarga tardó 6 min porque la red de la VM se cortó a mitad; `skopeo` la reanudó sola donde iba.
 
+## Segunda vuelta: la ISO de la promoción #115
+
+ISO de la ejecución 51175788413 (`a5c5c62`), suma SHA256 comprobada, instalada a mano en una
+`SOIA-iso` nueva con el disco vacío y sin tocar nada antes de medir.
+
+| Qué | | Resultado |
+|---|---|---|
+| Instalación | ✅ | Sin errores, en 26 min (la VM iba más lenta que el día anterior). |
+| Marca de firma | ✅ | `signature: containerPolicy`, origen `ostree-image-signed`. |
+| Servicios del sistema | ✅ | Ninguno fallido, `is-system-running` dice `running`. |
+| Servicios de la sesión | ❌ → ✅ | `grub-boot-success` fallaba a los 2 min de entrar (fallo 4). |
+| Preguntar antes de tener el modelo | ✅ | Explica que falta el modelo y que se descarga solo. |
+| Modelo | ✅ | Empezó a bajar 1 min después de encender y estaba activo a los 3 min 38 s. |
+| IA preparada sola | ✅ | Sin preguntar nada, 9 min 35 s después de encender. Fue lento por la VM, no por el sistema (ver abajo). |
+| Preguntar | ✅ | Respuesta correcta las dos veces: unos 40 s con la ventana de la VM detrás y 15 s con ella delante. |
+| Imagen ajena | ✅ | `bootc switch quay.io/fedora/fedora-bootc:45` → «rejected by policy», y sigue apuntando a la nuestra. |
+| Aplicaciones | ✅ | Firefox, LibreOffice y VLC, instaladas solas. |
+
+**Fallo 4: `grub-boot-success` fallaba en cada sesión.** Es un servicio de Fedora que, a los 2 minutos
+de entrar, apunta en `/boot` que el arranque fue bien. En un sistema bootc `/boot` es de solo lectura.
+No afecta a nada, porque nuestro `grub.cfg` no usa ese dato, pero dejaba un servicio en rojo. En la
+primera vuelta no se vio por mirar demasiado pronto; el punto 1.10 de
+[pruebas-virtualbox.md](../pruebas-virtualbox.md) pide ahora esperar 2 minutos y mirar también los
+servicios de la sesión.
+
+- Arreglo: el temporizador solo se activa si se puede escribir en `/boot`. Comprobado en la VM. Va en
+  la imagen, así que llega a los equipos instalados al actualizar.
+
+### Un equipo ya instalado que se actualiza
+
+Se partió de la instalación hecha con la primera ISO, sin ningún arreglo puesto a mano.
+
+| | Antes | Después de `bootc upgrade` |
+|---|---|---|
+| `is-system-running` | `degraded` | `running` |
+| Empieza a bajar el modelo | 5 min tras arrancar | 1 min |
+| `signature` | vacío | vacío: solo lo cambia la orden manual de [firma.md](../firma.md) |
+
+Bajó 89,5 MB en 1 min 18 s, con la firma aceptada. La primera pregunta en el Asistente se contestó en
+unos 10 s. Después se borraron el modelo y la preparación guardada, y se reinició sin preguntar nada: la
+IA quedó lista sola 3 min 43 s después de encender (sin aplicaciones instalándose a la vez).
+
 ## Detalles sin arreglar
 
 - La barra del instalador se queda en el 11 % casi toda la instalación, mientras copia la imagen, y
@@ -86,3 +130,8 @@ La descarga tardó 6 min porque la red de la VM se cortó a mitad; `skopeo` la r
 La segunda instalación tardó unos 30 min porque la VM se quedaba dormida: `VBox.log` anotó hasta
 8 minutos seguidos sin latido. Una pulsación de Mayúsculas por segundo la despierta (`VBoxManage
 controlvm <vm> keyboardputscancode 2a aa`): pasó de 0 a 1,5 GB copiados en 2 minutos.
+
+**La ventana de la VM tiene que estar delante para medir tiempos.** Windows frena lo que está en segundo
+plano: el motor leía 8-9 tokens por segundo con la ventana detrás y 29 al traerla al frente, en la misma
+VM y con dos minutos de diferencia. La instalación del 23/12 y la preparación de la IA se hicieron con la
+ventana detrás, así que esos dos tiempos no valen para comparar.
