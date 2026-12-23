@@ -25,11 +25,11 @@ Kirigami.ScrollablePage {
     readonly property bool enPausa: (estado.pausa_hasta || 0) > 0
 
     function dia(segundos) {
-        return new Date(segundos * 1000).toLocaleDateString(Qt.locale(), Locale.LongFormat);
+        return new Date(segundos * 1000).toLocaleDateString(Qt.locale(), i18nc("formato de fecha de Qt", "d 'de' MMMM 'de' yyyy"));
     }
 
     function nombre(ficha) {
-        return i18nc("versión, fecha", "%1, del %2", ficha.version, dia(ficha.fecha));
+        return i18nc("fecha (número de versión)", "%1 (%2)", dia(ficha.fecha), ficha.version);
     }
 
     title: i18n("Actualizaciones")

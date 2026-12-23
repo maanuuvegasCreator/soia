@@ -87,13 +87,14 @@ void UpdateControl::change(const QString &action)
     }
     auto *process = new QProcess(this);
     m_changeProcess = process;
-    connect(process, &QProcess::finished, this, [this, process](int code, QProcess::ExitStatus exit) {
+    connect(process, &QProcess::finished, this, [this, process, action](int code, QProcess::ExitStatus exit) {
         const QString done = QString::fromUtf8(process->read(MaxOutput)).trimmed();
         process->deleteLater();
         m_changeProcess.clear();
         Q_EMIT changingChanged();
         if (exit == QProcess::NormalExit && code == 0) {
-            Q_EMIT notice(done, false);
+            // Al elegir versión, la página ya enseña cuál arrancará: basta con quitar el aviso.
+            Q_EMIT notice(action == QLatin1String("reanudar") ? done : QString(), false);
         } else if (code == 126 || code == 127) {
             // pkexec: la persona ha cancelado la contraseña o no tiene permiso.
             Q_EMIT notice(i18n("No se ha cambiado nada: hace falta permiso de administrador."), true);
