@@ -34,6 +34,9 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   `src/richtext.cpp` lo escapa entero y solo convierte listas, negrita, cursiva, títulos y código.
   No se usa el Markdown de Qt: una imagen o un enlace en la respuesta harían que la app se conectara
   fuera. `tests/richtext_test.cpp` lo comprueba en cada construcción.
+- **Bienvenida del primer inicio** (decisión 68). `soia-asistente --bienvenida` la abre
+  (`soia-bienvenida.service`, una vez por persona) y se puede volver a ver en Ajustes. Cuánto falta
+  para usar la IA lo dice `soia-ia preparacion` (`src/preparationcontrol.cpp`), que no descarga nada.
 - **Ajustes** reúne lo que se toca de vez en cuando: voz, búsqueda, lo que recuerda y actualizaciones.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
@@ -53,6 +56,6 @@ podman run --rm -v "$PWD/apps/asistente:/src:ro,Z" ghcr.io/ublue-os/kinoite-main
 ```
 
 `soia-asistente --comprobar` carga la interfaz sin mostrarla y sale: lo usan la
-construcción y la prueba de humo para detectar errores de QML.
+construcción y la prueba de humo, y falla si nuestro QML da algún error.
 
 Para probarla contra otro agente (p. ej. uno de pruebas): `SOIA_AGENTE_SOCKET=/ruta/al.sock`.
