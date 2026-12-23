@@ -181,8 +181,8 @@ fases:
     peso: 20
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f8-arranque-ci, titulo: "Arrancar la imagen en el CI antes de mover latest", estado: en_curso, nota: "Hasta ahora el CI solo la mira como contenedor.", responsable: Manu, suplente: Jorge}
-      - {id: f8-actualizar-ci, titulo: "Probar en el CI la actualización de la versión publicada a la nueva, y volver atrás", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f8-arranque-ci]}
+      - {id: f8-arranque-ci, titulo: "Arrancar la imagen en el CI antes de mover latest", estado: hecho, fecha: 2026-12-23, responsable: Manu, suplente: Jorge}
+      - {id: f8-actualizar-ci, titulo: "Probar en el CI la actualización de la versión publicada a la nueva, y volver atrás", estado: hecho, fecha: 2026-12-23, responsable: Manu, suplente: Jorge, depende: [f8-arranque-ci]}
       - {id: f8-iso-ci, titulo: "Instalar la ISO sola en cada promoción y comprobar que arranca", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f8-arranque-ci]}
       - {id: f8-volver-atras, titulo: "Volver a la versión anterior con un botón, sin terminal", estado: pendiente, responsable: Alejandro, suplente: Donovan}
       - {id: f8-acierto-ci, titulo: "Medir el acierto del asistente al cambiar el catálogo o sus instrucciones", estado: pendiente, responsable: Ramirazo, suplente: Donovan}
