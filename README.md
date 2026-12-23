@@ -214,11 +214,9 @@ algo falla.
 
 <br>
 
-1. Descarga la última ISO: *Actions →
-   [Construir imagen](https://github.com/maanuuvegasCreator/soia/actions/workflows/build.yml?query=branch%3Aproduccion+is%3Asuccess)
-   → última ejecución en verde → Artifacts → `soia-iso-…`* (necesitas haber iniciado
-   sesión en GitHub).
-2. Comprueba la suma `SHA256SUMS` que viene en el `.zip`.
+1. Descarga la ISO de la [página de descarga](https://github.com/maanuuvegasCreator/soia/releases/latest).
+   No hace falta cuenta. Va en varios trozos.
+2. Únelos y comprueba la suma con las órdenes que trae esa página.
 3. Sigue la guía paso a paso: [instalar S.O.I.A.](docs/usuarios/instalar.md) (para
    probarlo a fondo: [docs/pruebas-virtualbox.md](docs/pruebas-virtualbox.md)).
 

@@ -175,6 +175,7 @@ Nadie, tampoco un administrador, puede hacer push directo a `produccion`.
 | Workflow | Rama personal / `main` | PR a `main` o `produccion` | `produccion` |
 |---|---|---|---|
 | Construir imagen (`build.yml`) | Lint + construir + prueba de humo | Lint + construir + prueba de humo | Además: publica en GHCR, firma, ISO pública y disco de pruebas |
+| Publicar versión (`publicar-version.yml`) | — | — | A mano: prepara en borrador la descarga pública de una ISO ya probada |
 | Página de progreso (`pages.yml`) | — | Valida y prueba si toca `progress/` | Genera y publica la página |
 | Ramas (`ramas.yml`) | — | Solo en PR a `produccion`: comprueba el origen | — |
 | Reconstrucción diaria (`reconstruccion-diaria.yml`) | — | — | Cada día a las 10:05 UTC reconstruye y publica la imagen (sin ISO) para recoger los parches de seguridad de la base. Si ya se está construyendo `produccion`, no lanza nada |
@@ -183,6 +184,28 @@ Nadie, tampoco un administrador, puede hacer push directo a `produccion`.
 una ejecución de `produccion` falla o se cancela a medias, `latest` se queda en la última imagen
 firmada. Solo hay una construcción por rama a la vez: una promoción nueva cancela la anterior, y
 entonces la ISO es la de la nueva.
+
+### Publicar una versión
+
+La ISO de cada promoción es un artefacto de Actions: sirve para probarla, pero pide cuenta de GitHub
+y caduca a los 14 días. La **descarga pública** son las
+[versiones de GitHub](https://github.com/maanuuvegasCreator/soia/releases), y solo se publica una ISO
+que alguien haya instalado antes:
+
+1. Instala la ISO de la promoción siguiendo [pruebas-virtualbox.md](pruebas-virtualbox.md).
+2. Lanza el workflow [`publicar-version.yml`](../.github/workflows/publicar-version.yml) con el número
+   de la ejecución de «Construir imagen» de la que salió esa ISO:
+
+   ```bash
+   gh workflow run publicar-version.yml --ref produccion -f ejecucion=<número>
+   ```
+
+   Parte la ISO, firma las sumas y comprueba que lo subido es idéntico a lo probado.
+3. Queda **en borrador**, sin que nadie de fuera la vea. Manu o Jorge la revisan en *Releases* y
+   pulsan **Publish release**.
+
+No hace falta una versión nueva por cada promoción: los equipos se actualizan solos. Conviene cuando
+cambia el instalador o cuando la ISO publicada se queda muy atrás.
 
 La página de progreso muestra el estado de `produccion`: lo que sale en ella es lo que
 reciben los usuarios. Lo que está solo en `main` todavía no aparece.
