@@ -101,6 +101,8 @@ se descarga aparte**, firmado y elegido para cada equipo.
     (buscar en los documentos por lo que dicen, decisión 56).
   - `usuario`: `color_scheme` (tema claro u oscuro), `wallpaper` (fondo de pantalla: el de
     S.O.I.A. o un color liso), `power_profile` (perfil de energía),
+    `volume` y `audio_output` (volumen, silencio y por dónde suena, con PipeWire por su socket
+    local),
     `device_mode` (modo juego o batería), `remember_preference` (memoria de preferencias),
     `remember_expression` (expresiones propias de la persona, decisión 53),
     `clean_downloads` (Descargas a la papelera) y `create_routine` / `delete_routine`

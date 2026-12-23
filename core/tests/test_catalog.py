@@ -15,6 +15,7 @@ from soia_core.__main__ import main
 from soia_core.catalog import (
     CallError,
     CatalogError,
+    argument_schemas,
     load_catalog,
     parse_call,
     response_schema,
@@ -22,7 +23,6 @@ from soia_core.catalog import (
 from soia_core.manifest import (
     ManifestError,
     Permission,
-    json_schema_for,
     parse_manifest,
     validate_arguments,
 )
@@ -212,10 +212,30 @@ def test_routine_schema_has_the_arguments_of_the_repeated_tool() -> None:
             continue
         tool = catalog.get(name)
         assert tool is not None
-        assert properties["argumentos"] == json_schema_for(tool.manifest)
+        assert properties["argumentos"] in argument_schemas(tool.manifest, catalog)
         assert "argumentos" in option["required"]
         seen.add(name)
-    assert seen == {"clean_downloads", "color_scheme", "device_mode", "power_profile", "wallpaper"}
+    assert seen == {
+        "audio_output",
+        "clean_downloads",
+        "color_scheme",
+        "device_mode",
+        "power_profile",
+        "volume",
+        "wallpaper",
+    }
+
+
+def test_routine_schema_keeps_the_conditional_arguments() -> None:
+    """«Cada mañana, pon el volumen al 20»: el porcentaje va con «poner», y solo con él."""
+    volume = [
+        option["properties"]["argumentos"]
+        for option in _routine_options()
+        if option["properties"]["herramienta"].get("const") == "volume"
+    ]
+    by_action = {json.dumps(v["properties"]["accion"]): set(v["required"]) for v in volume}
+    assert by_action.pop('{"const": "poner"}') == {"accion", "porcentaje"}
+    assert list(by_action.values()) == [{"accion"}]
 
 
 def test_routine_schema_requires_the_day_of_the_month_only_every_month() -> None:
