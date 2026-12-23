@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Volver a la versión anterior y pausar las actualizaciones (f8-volver-atras, decisión 66).
+     Pide siempre la contraseña de administrador, también a un administrador en su sesión: volver
+     a una versión antigua quita arreglos de seguridad y no debe poder hacerlo un programa suelto. -->
+<policyconfig>
+  <vendor>S.O.I.A.</vendor>
+  <action id="org.soia.version.cambiar">
+    <description>Elegir la versión de S.O.I.A. que arranca</description>
+    <message>Para cambiar la versión de S.O.I.A. de este equipo hace falta la contraseña de administrador.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/soia-version</annotate>
+  </action>
+</policyconfig>

@@ -17,6 +17,9 @@ test -f /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/50-soia-flatpak.
 test -f /usr/lib/systemd/system/soia-flatpak-actualizar.service
 # Incluye los Flatpak de usuario (flatpak --user), ejecutados como cada usuario.
 chmod 0755 /usr/libexec/soia/soia-flatpak-actualizar
+# Volver a la versión anterior (decisión 66): al hacerlo, la actualización automática se salta.
+chmod 0755 /usr/bin/soia-version
+test -f /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/60-soia-pausa.conf
 
 # Nunca reiniciar por su cuenta: la política "stage" solo descarga y prepara; la nueva versión
 # se aplica en el siguiente arranque que haga el usuario. Se comprueba que la unidad no lleva
