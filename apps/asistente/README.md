@@ -25,6 +25,11 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   (`src/searchcontrol.cpp`, igual que la voz: `soia-ia busqueda estado|activar|desactivar` y
   `soia-ia busqueda anadir|quitar CARPETA`, que cambia el índice de la propia persona). La app
   no lee ningún documento: lo hace el agente.
+- **Actualizaciones y versión anterior** (decisión 66). La página «Actualizaciones» enseña qué
+  versión hay, si hay una nueva preparada y cuál es la anterior, y deja volver a ella
+  (`src/updatecontrol.cpp`: `soia-version estado|volver|quedarse|reanudar`; cambiar algo pide
+  siempre la contraseña). «Reiniciar…» abre la pantalla de reinicio de Plasma, que vuelve a
+  preguntar. Es solo para la persona: el agente no tiene ninguna herramienta para esto.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
 

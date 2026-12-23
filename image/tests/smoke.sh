@@ -65,6 +65,9 @@ check() {
     check "flatpak-user-update.timer deshabilitado (usuarios)" '[ "$(systemctl --global is-enabled flatpak-user-update.timer 2>/dev/null)" = disabled ]'
     check "Ningún enlace .wants a los timers de Flatpak de ublue" '[ -z "$(find /etc/systemd /usr/lib/systemd -path "*.wants/*" \( -name flatpak-system-update.timer -o -name flatpak-user-update.timer \))" ]'
     check "Flatpak de usuario incluidos (script ejecutable)" 'test -x /usr/libexec/soia/soia-flatpak-actualizar && bash -n /usr/libexec/soia/soia-flatpak-actualizar && grep -q "flatpak --user update" /usr/libexec/soia/soia-flatpak-actualizar && grep -qx "ExecStart=/usr/libexec/soia/soia-flatpak-actualizar" /usr/lib/systemd/system/soia-flatpak-actualizar.service'
+    check "Versión anterior: soia-version instalado y sin pausa por defecto" 'test -x /usr/bin/soia-version && soia-version toca && ! soia-version cualquier-cosa 2>/dev/null'
+    check "Versión anterior: siempre pide contraseña de administrador" '[ "$(grep -c ">auth_admin<" /usr/share/polkit-1/actions/org.soia.version.policy)" = 3 ] && ! grep -rqs "org.soia.version" /usr/share/polkit-1/rules.d /etc/polkit-1/rules.d'
+    check "Versión anterior: la pausa detiene la actualización automática" 'grep -qx "ExecCondition=/usr/bin/soia-version toca" /usr/lib/systemd/system/rpm-ostreed-automatic.service.d/60-soia-pausa.conf'
     check "Discover sin actualizaciones desatendidas" 'grep -qx "UseUnattendedUpdates=false" /etc/xdg/PlasmaDiscoverUpdates'
 
     echo "== Idioma y teclado"

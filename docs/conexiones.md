@@ -61,7 +61,8 @@ actualizaciones desatendidas de Discover (aplicaciones y firmware). Se elige
   el backend rpm-ostree de Discover, así que Discover no puede hacerlo.
 - La actualización es **atómica**: se prepara en segundo plano (`AutomaticUpdatePolicy=stage`),
   se aplica en el siguiente arranque que haga el usuario (**S.O.I.A. nunca reinicia por su
-  cuenta**) y se puede deshacer con `bootc rollback`. Verifica la firma con `policy.json` (ver [firma.md](firma.md)).
+  cuenta**) y se puede deshacer con un botón (`soia-version volver`), que
+  además la deja en pausa 7 días (decisión 66). Verifica la firma con `policy.json` (ver [firma.md](firma.md)).
 - Su timer se dispara 1 h después de cada arranque y a diario (4:00), es `Persistent=true`
   (si el equipo estaba apagado, se hace al arrancar) y respeta las redes medidas (condición
   que añade ublue).

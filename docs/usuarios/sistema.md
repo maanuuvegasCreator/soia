@@ -37,15 +37,25 @@ No tienes que hacer nada:
 
 ### Volver a la versión anterior
 
-Si después de una actualización algo va mal, puedes volver a la versión de antes. Abre la
-terminal (Konsole) y escribe:
+El sistema guarda siempre la versión de antes. Si después de una actualización algo va mal:
 
-```bash
-sudo bootc rollback
-```
+1. Abre el **Asistente SOIA** (**Meta + I**) y pulsa **Actualizaciones**, arriba. Ahí ves qué
+   versión tienes y cuál es la anterior, con su fecha.
+2. Pulsa **Volver a la versión anterior** y escribe tu contraseña.
+3. Pulsa **Reiniciar…** cuando te venga bien. Hasta entonces puedes cancelarlo.
 
-Te pedirá tu contraseña. Después, reinicia: arrancará la versión anterior, con tus archivos
-intactos.
+Qué cambia y qué no:
+
+- **Tus documentos, tus fotos y tus aplicaciones no se tocan.**
+- Los ajustes del sistema que hayas cambiado desde esa actualización vuelven a como estaban: por
+  ejemplo, una red wifi nueva, una impresora o tu contraseña. Si la cambiaste hace poco, entra con
+  la de antes.
+- Las actualizaciones del sistema quedan **en pausa una semana**, para no devolverte a la versión
+  que te daba problemas. Después siguen solas. Si quieres seguir antes, pulsa **Volver a actualizar
+  ya** en la misma página.
+
+Funciona aunque tengas la IA apagada. También se puede hacer en la terminal (Konsole), con
+`soia-version volver`, y reiniciando después.
 
 ## Rendimiento
 
