@@ -107,7 +107,7 @@ def choose(text: str, routines: list[Item]) -> Item:
 
 def plan(args: Mapping[str, object]) -> Plan:
     try:
-        found = [*Routines().items(), *Reminders().items()]
+        found: list[Item] = [*Routines().items(), *Reminders().items()]
     except (RoutineError, ReminderError) as exc:
         raise ValueError(str(exc)) from exc
     routine = choose(str(args["rutina"]), found)
