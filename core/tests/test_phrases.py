@@ -44,6 +44,15 @@ def catalog() -> Catalog:
         ("quita de descargas lo que tenga más de 60 días", "clean_downloads", {"dias": 60}),
         ("Cambia el fondo a gris oscuro", "wallpaper", {"fondo": "gris oscuro"}),
         ("Vuelve a poner el fondo de S.O.I.A.", "wallpaper", {"fondo": "soia"}),
+        ("Sube el volumen", "volume", {"accion": "subir"}),
+        ("baja un poco la música", "volume", {"accion": "bajar"}),
+        ("Quita el sonido", "volume", {"accion": "silenciar"}),
+        ("Pon el sonido en silencio", "volume", {"accion": "silenciar"}),  # no es una salida
+        ("vuelve a activar el sonido", "volume", {"accion": "quitar_silencio"}),
+        ("Pon el volumen al 30%", "volume", {"accion": "poner", "porcentaje": 30}),
+        ("Sube el volumen al máximo", "volume", {"accion": "poner", "porcentaje": 100}),
+        ("Quiero que suene por los auriculares", "audio_output", {"salida": "auriculares"}),
+        ("Pon el sonido en la tele", "audio_output", {"salida": "tele"}),
     ],
 )
 def test_clear_requests(
@@ -66,6 +75,11 @@ def test_clear_requests(
         "Ya no quiero que se ponga solo el modo oscuro",
         "Pon el modo cueva",
         "Pon el fondo en amarillo",
+        "No subas el volumen",
+        "Sube el volumen un 10 %",
+        "Pon el volumen al 300",
+        "Sube el brillo",
+        "Pon la música en modo aleatorio",
         "Limpia la carpeta de Documentos",
         "Quita de Descargas lo que tenga más de 0 días",  # el argumento no vale
         "Quita de Descargas lo que tenga más de -5 días",
