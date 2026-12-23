@@ -69,12 +69,13 @@ necesitas otro idioma o zona, cámbialo en la primera pantalla.
 
 ## 4. El primer arranque
 
-- Inicia sesión con el usuario que creaste. No hay más preguntas: todo se configuró en el
-  instalador.
+- Inicia sesión con el usuario que creaste. Sale una **bienvenida** de tres pasos que puedes
+  saltar; no hay más preguntas, porque todo se configuró en el instalador.
 - Con internet, en unos **minutos** aparecen solas **Firefox**, **LibreOffice** y **VLC**.
   Si no había conexión, se instalan cuando la haya.
 - El **modelo del asistente** empieza a descargarse solo al minuto de encender, y solo en redes
   que no sean de datos móviles. Ocupa entre 1,8 y 9 GB según tu equipo, así que la primera
-  vez puede tardar. Mientras tanto, el asistente aún no puede responder.
+  vez puede tardar. Mientras tanto, el asistente aún no puede
+  responder, y te dice cuánto falta.
 
 Siguiente: [el asistente](asistente.md).

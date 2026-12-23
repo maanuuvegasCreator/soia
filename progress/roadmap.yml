@@ -196,9 +196,9 @@ fases:
     tareas:
       - {id: f9-barra, titulo: "Barra definitiva: Dock o barra tipo Windows", estado: pendiente, nota: "La elige Manu viendo las dos en la VM.", responsable: Jorge, suplente: Manu}
       - {id: f9-logotipo, titulo: "Logotipo definitivo en el instalador, el arranque, el menú y la web", estado: pendiente, responsable: Manu, suplente: Alejandro}
-      - {id: f9-bienvenida, titulo: "Bienvenida del primer inicio", estado: pendiente, responsable: Alejandro, suplente: Manu}
+      - {id: f9-bienvenida, titulo: "Bienvenida del primer inicio", estado: en_curso, nota: "Hecha y vista en una pantalla virtual; falta verla salir sola en una instalación nueva (VM).", responsable: Alejandro, suplente: Manu}
       - {id: f9-centro, titulo: "Centro de S.O.I.A.: IA, voz, búsqueda, privacidad, actualizaciones y versión anterior", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f8-volver-atras]}
-      - {id: f9-asistente, titulo: "Rediseño del Asistente: ejemplos para empezar y respuestas con formato", estado: pendiente, responsable: Alejandro, suplente: Manu}
+      - {id: f9-asistente, titulo: "Rediseño del Asistente: ejemplos para empezar y respuestas con formato", estado: hecho, fecha: 2026-12-23, responsable: Alejandro, suplente: Manu}
 
   - id: f10
     nombre: "El asistente resuelve el día a día"
@@ -207,7 +207,7 @@ fases:
     peso: 30
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f10-dos-pasos, titulo: "Que el catálogo crezca sin que la IA se equivoque más", estado: en_curso, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci], nota: "Falta que el CI mida el acierto con las opciones definitivas. Elegir en dos pasos empeoraba y se descartó (decisión 67)."}
+      - {id: f10-dos-pasos, titulo: "Que el catálogo crezca sin que la IA se equivoque más", estado: hecho, fecha: 2026-12-23, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci], nota: "Elegir en dos pasos empeoraba y se descartó: cada herramienta dice desde qué modelo se ofrece (decisión 67)."}
       - {id: f10-varios-cambios, titulo: "Varios cambios en una petición, que se aprueban y se deshacen juntos o por separado", estado: pendiente, responsable: Donovan, suplente: Alejandro}
       - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
       - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
