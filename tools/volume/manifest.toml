@@ -7,7 +7,7 @@ deshacer = "Se vuelve a poner el volumen que había antes."
 
 [argumentos.accion]
 tipo = "texto"
-descripcion = "Qué hacer con el volumen."
+descripcion = "«subir» o «bajar» un poco; «silenciar» quita el sonido y «quitar_silencio» lo devuelve; «poner», solo si la persona dice un número."
 obligatorio = true
 opciones = ["subir", "bajar", "silenciar", "quitar_silencio", "poner"]
 
