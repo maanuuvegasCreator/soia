@@ -1,0 +1,6 @@
+nombre = "system_updates"
+titulo = "Actualizaciones del sistema"
+descripcion = "Dice qué versión del sistema hay puesta, si está actualizado, qué ha cambiado en la última actualización y si falta reiniciar para terminarla."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."

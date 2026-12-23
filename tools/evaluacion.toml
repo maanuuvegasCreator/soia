@@ -33,6 +33,20 @@ acepta = [{ herramienta = "system_load" }]
 peticion = "¿Cuánto espacio libre me queda en el disco?"
 acepta = [{ herramienta = "disk_usage" }]
 
+# --- Actualizaciones (f10-novedades) ---
+
+[[caso]]
+peticion = "¿Tengo el sistema actualizado?"
+acepta = [{ herramienta = "system_updates" }]
+
+[[caso]]
+peticion = "¿Qué ha cambiado con la última actualización?"
+acepta = [{ herramienta = "system_updates" }]
+
+[[caso]]
+peticion = "¿Hace falta que reinicie el ordenador?"
+acepta = [{ herramienta = "system_updates" }]
+
 # --- Búsqueda de documentos (f6-busqueda-semantica) ---
 
 [[caso]]

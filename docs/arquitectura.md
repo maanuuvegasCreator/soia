@@ -97,8 +97,9 @@ se descarga aparte**, firmado y elegido para cada equipo.
   (confirmación explícita y punto de restauración). Lo irreversible, solo con `sistema` y
   un aviso.
 - **Herramientas actuales:**
-  - `leer`: `hardware_info`, `system_load`, `disk_usage`, `list_routines` y `search_documents`
-    (buscar en los documentos por lo que dicen, decisión 56).
+  - `leer`: `hardware_info`, `system_load`, `disk_usage`, `system_updates` (qué versión hay, qué
+    trae y si falta reiniciar), `list_routines` y `search_documents` (buscar en los documentos por
+    lo que dicen, decisión 56).
   - `usuario`: `color_scheme` (tema claro u oscuro), `wallpaper` (fondo de pantalla: el de
     S.O.I.A. o un color liso), `power_profile` (perfil de energía),
     `volume` y `audio_output` (volumen, silencio y por dónde suena, con PipeWire por su socket

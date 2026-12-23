@@ -47,13 +47,16 @@ if [[ "${new_boot}" != "${old_boot}" ]]; then echo "OK    Ha arrancado otra vers
 check_system "$(image_version "${NEW}")"
 check "Conserva los archivos de la persona" 'grep -qx carta /var/home/prueba/carta.txt'
 check "Conserva los ajustes del sistema" 'grep -qx ajuste /etc/soia-prueba.conf'
+check_tool "El asistente sabe qué ha cambiado" system_updates '(.falta_reiniciar | not) and .anterior and .cambios and .texto'
 [[ ${fail} -eq 0 ]] || finish actualización
 
 step "Volver a la versión anterior"
 check "Cualquier persona puede ver las versiones" 'runuser -u nobody -- soia-version estado | jq -e ".otra != null and (.cambia | not) and .pausa_hasta == 0"'
 check "Se elige la versión anterior" 'soia-version volver && soia-version estado | jq -e .cambia'
 check "Se puede cancelar" 'soia-version quedarse && soia-version estado | jq -e "(.cambia | not) and .pausa_hasta == 0"'
+check_tool "El asistente no se confunde al volver atrás" system_updates '(.falta_reiniciar | not) and (.en_pausa_hasta == null)'
 check "Se vuelve a elegir" 'soia-version volver && soia-version estado | jq -e ".cambia and .pausa_hasta > 0"'
+check_tool "El asistente sabe que falta reiniciar" system_updates '.falta_reiniciar and .elegida and .en_pausa_hasta'
 # Sin la pausa, la actualización automática de esa noche desharía la elección.
 # shellcheck disable=SC2016  # se evalúa en la VM
 check "La actualización automática se salta" 'systemctl start rpm-ostreed-automatic.service; [ "$(systemctl show -P Result rpm-ostreed-automatic.service)" = exec-condition ] && soia-version estado | jq -e .cambia'
