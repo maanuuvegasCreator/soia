@@ -69,7 +69,9 @@ int main(int argc, char *argv[])
     bool broken = false;
     QObject::connect(&engine, &QQmlEngine::warnings, &app, [&broken](const QList<QQmlError> &warnings) {
         for (const QQmlError &warning : warnings) {
-            if (warning.url().path().contains(QLatin1String("/org/soia/asistente/"))) {
+            // Kirigami crea así las páginas y luego las coloca: no es un error.
+            const bool notPlacedYet = warning.description().contains(QLatin1String("was not placed in the graphics scene"));
+            if (!notPlacedYet && warning.url().path().contains(QLatin1String("/org/soia/asistente/"))) {
                 broken = true;
                 // Qt lo manda al diario del sistema, que al construir no hay.
                 QTextStream(stderr) << warning.toString() << '\n';
