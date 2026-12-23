@@ -87,9 +87,9 @@ ColumnLayout {
 
                 background: Rectangle {
                     radius: Kirigami.Units.cornerRadius * 2
-                    color: boton.down || boton.hovered ? Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.alternateBackgroundColor, Kirigami.Theme.highlightColor, boton.down ? 0.25 : 0.12) : Kirigami.Theme.alternateBackgroundColor
+                    color: boton.down || boton.hovered ? Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.alternateBackgroundColor, Kirigami.Theme.focusColor, boton.down ? 0.25 : 0.12) : Kirigami.Theme.alternateBackgroundColor
                     border.width: boton.visualFocus ? 2 : 1
-                    border.color: boton.visualFocus ? Kirigami.Theme.highlightColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.12)
+                    border.color: boton.visualFocus ? Kirigami.Theme.focusColor : Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.12)
                 }
 
                 contentItem: RowLayout {
@@ -98,7 +98,7 @@ ColumnLayout {
                     Kirigami.Icon {
                         source: boton.modelData.icono
                         isMask: true
-                        color: Kirigami.Theme.highlightColor
+                        color: Kirigami.Theme.focusColor
                         implicitWidth: Kirigami.Units.iconSizes.smallMedium
                         implicitHeight: Kirigami.Units.iconSizes.smallMedium
                     }

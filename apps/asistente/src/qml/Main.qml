@@ -526,8 +526,8 @@ Kirigami.ApplicationWindow {
                         Accessible.description: sugerencia.modelData.texto
                         background: Rectangle {
                             radius: Kirigami.Units.cornerRadius
-                            color: Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.12)
-                            border.color: Kirigami.Theme.highlightColor
+                            color: Qt.rgba(Kirigami.Theme.focusColor.r, Kirigami.Theme.focusColor.g, Kirigami.Theme.focusColor.b, 0.12)
+                            border.color: Kirigami.Theme.focusColor
                         }
 
                         contentItem: ColumnLayout {
