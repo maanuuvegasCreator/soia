@@ -130,6 +130,41 @@ check_system() {
     photo
 }
 
+# check_privacy <qué> <condición de jq>: lo que dice la página «Privacidad» del Centro a una persona
+# sin permisos (soia-privacy-check --json).
+check_privacy() {
+    local answer
+    # shellcheck disable=SC2016  # se evalúa en la VM
+    answer="$(vm 'runuser -u persona -- env XDG_RUNTIME_DIR=/run/user/$(id -u persona) soia-privacy-check --json' 2>&1 || true)"
+    if jq -e "$2" >/dev/null 2>&1 <<<"${answer}"; then
+        echo "OK    $1"
+    else
+        echo "FALLO $1"
+        fail=1
+        echo "${answer}"
+    fi
+}
+
+# check_centre: la página de privacidad dice la verdad, también cuando no es buena.
+# shellcheck disable=SC2016  # las comillas simples son intencionadas: se evalúa en la VM
+check_centre() {
+    local agent='.ia[] | select(.pieza == "agente")'
+    # Una persona con la sesión en marcha (sin contraseña y solo en este disco de pruebas).
+    vm 'useradd --create-home persona && loginctl enable-linger persona &&
+        for _ in $(seq 1 20); do systemctl --user -M persona@ is-active soia-agente.service && break; sleep 1; done' >/dev/null || true
+    check_privacy "Privacidad: ninguna pieza de la IA tiene red (y el agente, en marcha, mirado de verdad)" \
+        "([.ia[].aislada] | length == 5 and all(. == true)) and (${agent} | .en_marcha)"
+    check_privacy "Privacidad: todo lo que usa la red está en nuestra lista" \
+        '(.red | length > 0) and ([.red[].clase] | index("desconocida") == null) and .sin_identificar == 0'
+    vm 'systemd-run --quiet --unit=intruso /usr/bin/python3 -c "import socket, time; s = socket.create_server((\"0.0.0.0\", 4444)); time.sleep(300)"; sleep 2' || true
+    check_privacy "Privacidad: un servicio que no es nuestro sale como desconocido" \
+        '[.red[] | select(.clase == "desconocida") | .unidad] == ["intruso.service"]'
+    vm 'd=/etc/systemd/user/soia-agente.service.d; mkdir -p $d && printf "[Service]\nPrivateNetwork=no\n" >$d/prueba.conf &&
+        systemctl --user -M persona@ daemon-reload' || true
+    check_privacy "Privacidad: si a una pieza se le quita el aislamiento, lo dice" "${agent} | .aislada == false"
+    vm 'systemctl stop intruso.service; rm -r /etc/systemd/user/soia-agente.service.d; userdel --force --remove persona' >/dev/null 2>&1 || true
+}
+
 # finish <nombre de la prueba>: guarda lo que sirve para entender un fallo y termina.
 # shellcheck disable=SC2016
 finish() {

@@ -48,6 +48,7 @@ SS = "\n".join(
         line("LISTEN", "*:1716", "*:*", "kdeconnectd", KDECONNECT),
         line("LISTEN", "*:22", "*:*", "", "/init.scope"),
         line("ESTAB", "192.168.1.5:41641", WEB, "", "/system.slice/tailscaled.service"),
+        line("ESTAB", "192.168.1.5:41642", WEB, "", "/system.slice/rpm-ostreed.service"),
         line("TIME-WAIT", "192.168.1.5:43212", WEB),
         line("ESTAB", "192.168.1.5:43213", WEB, "", "unreachable:1a2b"),
     ]
@@ -86,8 +87,14 @@ def network(pid: str) -> str | None:
     return {"self": "net:[1]", "8": "net:[2]", "9": "net:[1]"}.get(pid)
 
 
+def processes_in(cgroup: str) -> frozenset[str]:
+    """`rpm-ostreed.service` no está en la lista, pero su proceso sí."""
+    return frozenset({"rpm-ostree"} if cgroup.endswith("/rpm-ostreed.service") else {"otro"})
+
+
 def ask(system: System) -> dict[str, object]:
-    return report(system, LIST, {"HOME": "/no-existe", "XDG_DATA_DIRS": "/no-existe"}, network)
+    environ = {"HOME": "/no-existe", "XDG_DATA_DIRS": "/no-existe"}
+    return report(system, LIST, environ, network, processes_in)
 
 
 def ia(system: System) -> dict[str, tuple[object, object]]:
@@ -155,6 +162,7 @@ def test_connections_are_grouped_by_who_makes_them() -> None:
         ("sistema", "chronyd.service", "chronyd"),
         ("sistema", "init.scope", "init"),
         ("sistema", "app-org.kde.kdeconnect.daemon@autostart.service", "kdeconnectd"),
+        ("sistema", "rpm-ostreed.service", "rpm-ostreed"),
     ]
     assert done["sin_identificar"] == 1
 
@@ -166,7 +174,7 @@ def test_no_address_leaves_the_report() -> None:
 def test_local_and_closing_connections_do_not_count() -> None:
     processes = [s.cgroup.rsplit("/", 1)[-1] for s in sockets(SS)]
     assert "cups.service" not in processes and "systemd-resolved.service" not in processes
-    assert len(processes) == 8
+    assert len(processes) == 9
 
 
 def test_only_fixed_commands_run() -> None:

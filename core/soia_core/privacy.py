@@ -16,6 +16,7 @@ No se guarda nada ni se enseñan las direcciones: solo qué programa es.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import subprocess
@@ -180,6 +181,16 @@ def sockets(output: str) -> list[Socket]:
     return found
 
 
+def _processes_in(cgroup: str) -> frozenset[str]:
+    """Los procesos de un grupo de systemd: `ss` no dice cuáles son los de otros usuarios."""
+    names = set()
+    with contextlib.suppress(OSError):
+        for pid in (Path("/sys/fs/cgroup") / cgroup.lstrip("/") / "cgroup.procs").open():
+            with contextlib.suppress(OSError):
+                names.add(Path(f"/proc/{pid.strip()}/comm").read_text(encoding="utf-8").strip())
+    return frozenset(names)
+
+
 def _unit(cgroup: str) -> str:
     """La unidad de systemd más concreta de un grupo («…/chronyd.service» → «chronyd.service»)."""
     names = [part for part in cgroup.split("/") if part.endswith((".service", ".scope"))]
@@ -235,6 +246,7 @@ def owners(
     units: frozenset[str],
     processes: frozenset[str],
     name_of: Callable[[str], str],
+    processes_in: Callable[[str], frozenset[str]] = _processes_in,
 ) -> tuple[list[Owner], int]:
     """Los programas que usan la red, sin repetir, y cuántas conexiones no tienen dueño conocido."""
     result: dict[tuple[str, str], Owner] = {}
@@ -245,6 +257,8 @@ def owners(
             unidentified += 1
             continue
         known = unit in units or socket.process in processes
+        if not known and not socket.process:
+            known = not processes.isdisjoint(processes_in(socket.cgroup))
         app = app_id(unit)
         of_person = socket.cgroup.startswith("/user.slice/")
         # Lo que la persona abre es suyo aunque esté en la lista (Firefox); lo que arranca solo
@@ -275,6 +289,7 @@ def report(
     list_file: Path = CONNECTIONS_LIST,
     environ: Mapping[str, str] | None = None,
     network_of: Callable[[str], str | None] = _network_of,
+    processes_in: Callable[[str], frozenset[str]] = _processes_in,
 ) -> dict[str, object]:
     environ = os.environ if environ is None else environ
     try:
@@ -285,7 +300,11 @@ def report(
     directories = application_directories(environ)
     language = (environ.get("LANG") or "es")[:2]
     using, unidentified = owners(
-        sockets(output), units, processes, lambda app: desktop_name(app, directories, language)
+        sockets(output),
+        units,
+        processes,
+        lambda app: desktop_name(app, directories, language),
+        processes_in,
     )
     return {
         "ia": [

@@ -19,8 +19,8 @@ qt_add_executable(soia-asistente src/main.cpp)
 qt_add_qml_module(soia-asistente
     URI org.soia.asistente
     VERSION 1.0
-    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml src/qml/Ajustes.qml src/qml/Ejemplos.qml src/qml/Preparacion.qml src/qml/Bienvenida.qml
-    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp src/preparationcontrol.h src/preparationcontrol.cpp src/richtext.h src/richtext.cpp
+    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml src/qml/Centro.qml src/qml/Privacidad.qml src/qml/Tarjeta.qml src/qml/Ejemplos.qml src/qml/Preparacion.qml src/qml/Bienvenida.qml
+    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp src/preparationcontrol.h src/preparationcontrol.cpp src/privacycontrol.h src/privacycontrol.cpp src/richtext.h src/richtext.cpp
 )
 
 # El registro de tipos QML generado incluye las cabeceras por su nombre.
@@ -39,7 +39,7 @@ target_link_libraries(soia-asistente PRIVATE
 )
 
 install(TARGETS soia-asistente RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES org.soia.Asistente.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES org.soia.Asistente.desktop org.soia.Centro.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 # Atajo de teclado global (Meta+I): kglobalacceld lee X-KDE-Shortcuts de esta carpeta.
 install(FILES org.soia.Asistente.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/kglobalaccel)
 

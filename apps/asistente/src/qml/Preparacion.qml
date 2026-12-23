@@ -33,7 +33,7 @@ ColumnLayout {
         case "no_cabe":
             return i18n("Este equipo no tiene memoria suficiente para la IA. Todo lo demás funciona igual.");
         case "apagada":
-            return i18n("La IA está apagada. Para encenderla, pulsa con el botón derecho en «Asistente SOIA» en el menú de inicio.");
+            return i18n("La IA está apagada. Puedes encenderla aquí o en el Centro de S.O.I.A.");
         default:
             return "";
         }
@@ -70,5 +70,14 @@ ColumnLayout {
         indeterminate: aviso.comprobando || aviso.preparacion.progress <= 0
         value: aviso.preparacion.progress
         Accessible.name: i18n("Descarga de la IA")
+    }
+
+    QQC2.Button {
+        Layout.alignment: Qt.AlignRight
+        visible: aviso.preparacion.phase === "apagada"
+        enabled: !aviso.preparacion.switching
+        text: i18n("Encender la IA")
+        icon.name: "system-run"
+        onClicked: aviso.preparacion.turnOn()
     }
 }

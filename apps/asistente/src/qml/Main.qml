@@ -138,6 +138,13 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    function refreshCenter() {
+        voice.refresh();
+        search.refresh();
+        updates.refresh();
+        privacy.refresh();
+    }
+
     // La bienvenida ocupa la ventana entera, encima de la conversación (f9-bienvenida).
     function showWelcome() {
         if (root.pageStack.layers.depth === 1)
@@ -149,6 +156,26 @@ Kirigami.ApplicationWindow {
         while (root.pageStack.depth > 1)
             root.pageStack.pop();
         input.forceActiveFocus();
+    }
+
+    // El Centro de S.O.I.A. se abre desde el menú de inicio (f9-centro); por debajo queda la
+    // conversación, con la flecha de volver.
+    function showCenter() {
+        root.pageStack.layers.clear();
+        while (root.pageStack.depth > 1)
+            root.pageStack.pop();
+        root.pageStack.push(centerPage);
+    }
+
+    // Crea todas las páginas, una detrás de otra: así la construcción detecta un error en
+    // cualquiera de ellas (soia-asistente --comprobar).
+    function checkPages() {
+        for (const pagina of [historyPage, routinesPage, memoryPage, voicePage, searchPage, updatesPage, privacyPage, centerPage]) {
+            root.pageStack.push(pagina);
+            root.pageStack.pop();
+        }
+        showCenter();
+        showWelcome();
     }
 
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
@@ -199,7 +226,8 @@ Kirigami.ApplicationWindow {
         id: preparer
     }
 
-    // Cuánto falta para poder usar la IA en un equipo recién instalado (f9-bienvenida).
+    // Cuánto falta para poder usar la IA en un equipo recién instalado (f9-bienvenida), y su
+    // interruptor (f9-centro).
     PreparationControl {
         id: readiness
 
@@ -211,6 +239,7 @@ Kirigami.ApplicationWindow {
                 preparer.prepare();
             eraPendiente = pending;
         }
+        onNotice: root.refreshCenter()
     }
 
     Component {
@@ -339,21 +368,95 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    Component {
-        id: settingsPage
+    // Quién usa la red y si la IA sigue aislada (decisión 71).
+    PrivacyControl {
+        id: privacy
+    }
 
-        Ajustes {
+    Component {
+        id: privacyPage
+
+        Privacidad {
+            privacidad: privacy
+        }
+    }
+
+    // Cómo está algo que se activa: «Activada», «Descargando…»… o nada si aún no se sabe.
+    function optionalState(status, posible, lista) {
+        if (status.activada === undefined)
+            return "";
+        if (!posible)
+            return i18n("No cabe en este equipo");
+        if (status.activada !== true)
+            return i18n("Sin activar");
+        if (lista)
+            return i18n("Activada");
+        return status.red_medida === true ? i18n("Esperando otra red") : i18n("Descargando…");
+    }
+
+    function voiceState() {
+        const status = voice.status;
+        const posible = !!(status.voz && status.voz.nivel) || !!(status.escucha && status.escucha.nivel);
+        const listo = parte => !parte || !parte.nivel || parte.instalada === true;
+        return optionalState(status, posible, listo(status.voz) && listo(status.escucha));
+    }
+
+    function searchState() {
+        const modelo = search.status.busqueda || {};
+        const indice = search.status.indice;
+        const estado = optionalState(search.status, !!modelo.nivel, modelo.instalada === true);
+        // Activada pero sin carpetas no busca en ningún sitio: es lo que hay que saber.
+        return modelo.instalada === true && search.status.activada === true && indice && indice.carpetas.length === 0 ? i18n("Falta elegir carpetas") : estado;
+    }
+
+    function privacyState() {
+        const piezas = privacy.status.ia || [];
+        if (piezas.some(p => p.aislada === false))
+            return i18n("Hay algo que mirar");
+        return piezas.length > 0 && piezas.every(p => p.aislada === true) ? i18n("La IA no tiene internet") : "";
+    }
+
+    function updatesState() {
+        const status = updates.status;
+        if (status.cambia === true)
+            return i18n("Cambia al reiniciar");
+        if (status.preparada)
+            return i18n("Hay una nueva: reinicia");
+        return (status.pausa_hasta || 0) > 0 ? i18n("En pausa") : "";
+    }
+
+    Component {
+        id: centerPage
+
+        Centro {
+            ia: readiness
             apartados: [
+                {
+                    titulo: i18n("Privacidad"),
+                    explicacion: i18n("Quién usa la red ahora mismo y qué hace el equipo solo"),
+                    icono: "security-high-symbolic",
+                    estado: () => root.privacyState(),
+                    pagina: privacyPage
+                },
+                {
+                    titulo: i18n("Actualizaciones"),
+                    explicacion: i18n("Qué versión tienes y cómo volver a la anterior"),
+                    icono: "system-software-update",
+                    estado: () => root.updatesState(),
+                    pagina: updatesPage
+                },
                 {
                     titulo: i18n("Voz"),
                     explicacion: i18n("Hablarle al asistente y oír sus respuestas"),
                     icono: "audio-speakers-symbolic",
+                    estado: () => root.voiceState(),
                     pagina: voicePage
                 },
                 {
                     titulo: i18n("Búsqueda"),
                     explicacion: i18n("Buscar en tus documentos y elegir en qué carpetas"),
                     icono: "search",
+                    estado: () => root.searchState(),
                     pagina: searchPage
                 },
                 {
@@ -363,12 +466,6 @@ Kirigami.ApplicationWindow {
                     pagina: memoryPage
                 },
                 {
-                    titulo: i18n("Actualizaciones"),
-                    explicacion: i18n("Qué versión tienes y cómo volver a la anterior"),
-                    icono: "system-software-update",
-                    pagina: updatesPage
-                },
-                {
                     titulo: i18n("Bienvenida"),
                     explicacion: i18n("Volver a ver lo que puede hacer el asistente"),
                     icono: "help-about-symbolic",
@@ -376,6 +473,9 @@ Kirigami.ApplicationWindow {
                 }
             ]
             onAbrir: pagina => root.pageStack.push(pagina)
+
+            // Al encender o apagar la IA cambia también lo demás. En el arranque se piden todos.
+            Component.onCompleted: root.refreshCenter()
         }
     }
 
@@ -448,11 +548,11 @@ Kirigami.ApplicationWindow {
                 onTriggered: root.pageStack.push(routinesPage)
             },
             Kirigami.Action {
-                text: i18n("Ajustes")
+                text: i18n("Centro")
                 icon.name: "settings-configure"
                 displayHint: Kirigami.DisplayHint.KeepVisible
-                tooltip: i18n("Voz, búsqueda de documentos, lo que recuerdo y actualizaciones")
-                onTriggered: root.pageStack.push(settingsPage)
+                tooltip: i18n("Centro de S.O.I.A.: encender o apagar la IA, privacidad, actualizaciones, voz y búsqueda")
+                onTriggered: root.pageStack.push(centerPage)
             }
         ]
 
