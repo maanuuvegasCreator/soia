@@ -19,6 +19,7 @@
     python -m soia_core busqueda estado|borrar           # índice de la búsqueda de documentos
     python -m soia_core busqueda anadir|quitar CARPETA   # carpetas en las que busca
     python -m soia_core busqueda modelo [--catalogo F]   # qué modelo de búsqueda cabe (JSON)
+    python -m soia_core privacidad                       # quién usa la red y si la IA está aislada
 
 Se ejecuta desde la carpeta core/ (o con PYTHONPATH=core).
 """
@@ -121,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     historial.add_argument("--borrar", action="store_true")
     historial.add_argument("--socket", type=Path, default=None)
     sub.add_parser("instalador", help="instalador de Flatpak (lo arranca su socket de systemd)")
+    sub.add_parser("privacidad", help="quién usa la red y si la IA está aislada (JSON)")
     busqueda = sub.add_parser(
         "busqueda", help="búsqueda de documentos: ver o borrar el índice, o qué modelo cabe"
     )
@@ -204,6 +206,11 @@ def main(argv: list[str] | None = None) -> int:
         from .listen import listen_command
 
         return listen_command(args)
+    if args.command == "privacidad":
+        from .privacy import report
+
+        print(json.dumps(report(), ensure_ascii=False, indent=2))
+        return 0
     if args.command == "instalador":
         from .installer import InstallerError, listener_from_systemd
         from .installer import serve as serve_installer
