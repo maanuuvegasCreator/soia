@@ -46,6 +46,11 @@ podman run -d --name "${NAME}" --network none --security-opt label=disable \
     --entrypoint /usr/libexec/soia/llama-server "${REPO}:latest" \
     --host /motor/llama.sock --model /modelo.gguf --no-webui --ctx-size 4096 --parallel 1 \
     --threads "$(nproc)" >/dev/null
+# Hasta que el modelo está cargado no hay a quién preguntar.
+for _ in $(seq 1 120); do
+    curl -sf --unix-socket "${WORK}/motor/llama.sock" http://localhost/health >/dev/null && break
+    sleep 1
+done
 
 evaluate() { # <árbol> <resultado>
     PYTHONPATH="$1/core" python3 -P -m soia_core evaluar --json \
