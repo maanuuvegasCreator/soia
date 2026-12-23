@@ -383,7 +383,7 @@ class Agent:
                 return Reply("No puedo hacerlo ahora mismo.", error=str(exc))
             if known:
                 return None  # que el modelo lo corrija o lo explique
-            return Reply(f"No puedo hacerlo: {exc}", error=str(exc))
+            return Reply(f"No puedo hacerlo: {str(exc).rstrip('.')}.", error=str(exc))
         self._remember_turn(turn if known else [*turn, _said(reply.text)])
         return reply
 
