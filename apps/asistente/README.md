@@ -30,6 +30,11 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   (`src/updatecontrol.cpp`: `soia-version estado|volver|quedarse|reanudar`; cambiar algo pide
   siempre la contraseña). «Reiniciar…» abre la pantalla de reinicio de Plasma, que vuelve a
   preguntar. Es solo para la persona: el agente no tiene ninguna herramienta para esto.
+- **Respuestas con formato, sin salir a internet.** El texto lo escribe un modelo, así que
+  `src/richtext.cpp` lo escapa entero y solo convierte listas, negrita, cursiva, títulos y código.
+  No se usa el Markdown de Qt: una imagen o un enlace en la respuesta harían que la app se conectara
+  fuera. `tests/richtext_test.cpp` lo comprueba en cada construcción.
+- **Ajustes** reúne lo que se toca de vez en cuando: voz, búsqueda, lo que recuerda y actualizaciones.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
 

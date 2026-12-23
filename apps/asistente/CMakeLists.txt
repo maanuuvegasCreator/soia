@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
 
-find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network DBus)
+find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControls2 Network DBus Test)
 find_package(KF6CoreAddons 6.8 REQUIRED)
 find_package(KF6I18n 6.8 REQUIRED)
 find_package(KF6DBusAddons 6.8 REQUIRED)
@@ -19,8 +19,8 @@ qt_add_executable(soia-asistente src/main.cpp)
 qt_add_qml_module(soia-asistente
     URI org.soia.asistente
     VERSION 1.0
-    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml
-    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp
+    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml src/qml/Ajustes.qml src/qml/Ejemplos.qml
+    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp src/richtext.h src/richtext.cpp
 )
 
 # El registro de tipos QML generado incluye las cabeceras por su nombre.
@@ -42,3 +42,11 @@ install(TARGETS soia-asistente RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES org.soia.Asistente.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 # Atajo de teclado global (Meta+I): kglobalacceld lee X-KDE-Shortcuts de esta carpeta.
 install(FILES org.soia.Asistente.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/kglobalaccel)
+
+# El formato de las respuestas no deja pasar enlaces ni imágenes (lo pasa compilar.sh).
+enable_testing()
+qt_add_executable(richtext-test tests/richtext_test.cpp src/richtext.h src/richtext.cpp)
+target_include_directories(richtext-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(richtext-test PRIVATE QT_NO_CAST_FROM_ASCII)
+target_link_libraries(richtext-test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)
+add_test(NAME richtext COMMAND richtext-test -platform offscreen)
