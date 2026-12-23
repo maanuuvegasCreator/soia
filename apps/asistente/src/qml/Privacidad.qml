@@ -19,6 +19,13 @@ Kirigami.ScrollablePage {
     readonly property var sinSaber: piezas.filter(p => p.aislada !== false && p.aislada !== true)
     readonly property var red: estado.red || []
 
+    // El título dice lo que se ha comprobado, también cuando no es lo que debería.
+    function tituloIa() {
+        if (conInternet.length > 0)
+            return i18n("Una parte de la IA puede conectarse");
+        return sinSaber.length > 0 || piezas.length === 0 ? i18n("La IA y la red") : i18n("La IA no tiene internet");
+    }
+
     function nombrePieza(pieza) {
         switch (pieza) {
         case "modelo":
@@ -95,6 +102,8 @@ Kirigami.ScrollablePage {
 
         property string icono
         property color tinte: Kirigami.Theme.focusColor
+        // Los avisos llevan el icono con sus colores: de uno solo, se quedarían en un triángulo.
+        property bool conColores: false
         property string nombre
         property string frase
 
@@ -104,8 +113,8 @@ Kirigami.ScrollablePage {
         Kirigami.Icon {
             Layout.alignment: Qt.AlignTop
             source: linea.icono
-            isMask: true
-            color: linea.tinte
+            isMask: !linea.conColores
+            color: linea.conColores ? "transparent" : linea.tinte
             implicitWidth: Kirigami.Units.iconSizes.smallMedium
             implicitHeight: Kirigami.Units.iconSizes.smallMedium
         }
@@ -147,7 +156,7 @@ Kirigami.ScrollablePage {
 
         Titulo {
             visible: page.leido
-            text: i18n("La IA no tiene internet")
+            text: page.tituloIa()
         }
 
         Tarjeta {
@@ -158,8 +167,8 @@ Kirigami.ScrollablePage {
                 wrapMode: Text.Wrap
                 text: {
                     if (page.conInternet.length > 0)
-                        return i18n("Hay una parte de la IA que puede conectarse, y no debería. Apaga la IA en el Centro de S.O.I.A. hasta que se arregle.");
-                    if (page.sinSaber.length > 0)
+                        return i18n("No debería. Apaga la IA en el Centro de S.O.I.A. hasta que se arregle.");
+                    if (page.sinSaber.length > 0 || page.piezas.length === 0)
                         return i18n("No se ha podido comprobar todo. Prueba otra vez dentro de un momento.");
                     return i18n("Lo acabamos de comprobar en este equipo. No es una promesa: el sistema no le deja conectarse a ningún sitio, ni a tu red.");
                 }
@@ -171,8 +180,9 @@ Kirigami.ScrollablePage {
                 delegate: Linea {
                     required property var modelData
 
-                    icono: modelData.aislada === true ? "emblem-ok-symbolic" : modelData.aislada === false ? "dialog-warning-symbolic" : "dialog-question-symbolic"
-                    tinte: modelData.aislada === true ? Kirigami.Theme.positiveTextColor : modelData.aislada === false ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.disabledTextColor
+                    icono: modelData.aislada === true ? "emblem-ok-symbolic" : modelData.aislada === false ? "dialog-error" : "dialog-question"
+                    tinte: Kirigami.Theme.positiveTextColor
+                    conColores: modelData.aislada !== true
                     nombre: modelData.aislada === true ? i18n("%1: sin internet", page.nombrePieza(modelData.pieza)) : modelData.aislada === false ? i18n("%1: puede conectarse", page.nombrePieza(modelData.pieza)) : i18n("%1: sin comprobar", page.nombrePieza(modelData.pieza))
                 }
             }
@@ -200,8 +210,8 @@ Kirigami.ScrollablePage {
                 delegate: Linea {
                     required property var modelData
 
-                    icono: "dialog-warning-symbolic"
-                    tinte: Kirigami.Theme.neutralTextColor
+                    icono: "dialog-warning"
+                    conColores: true
                     nombre: modelData.nombre
                     frase: i18n("No viene con S.O.I.A. Si lo has instalado tú, es normal.")
                 }

@@ -24,6 +24,8 @@ Kirigami.ScrollablePage {
     signal abrir(Component pagina)
 
     function tituloIa() {
+        if (ia.switching)
+            return encendida ? i18n("Apagando la IA…") : i18n("Encendiendo la IA…");
         switch (ia.phase) {
         case "":
             return i18n("Comprobando la IA…");
