@@ -35,9 +35,16 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   No se usa el Markdown de Qt: una imagen o un enlace en la respuesta harían que la app se conectara
   fuera. `tests/richtext_test.cpp` lo comprueba en cada construcción.
 - **Bienvenida del primer inicio** (decisión 68). `soia-asistente --bienvenida` la abre
-  (`soia-bienvenida.service`, una vez por persona) y se puede volver a ver en Ajustes. Cuánto falta
+  (`soia-bienvenida.service`, una vez por persona) y se puede volver a ver en el Centro. Cuánto falta
   para usar la IA lo dice `soia-ia preparacion` (`src/preparationcontrol.cpp`), que no descarga nada.
-- **Ajustes** reúne lo que se toca de vez en cuando: voz, búsqueda, lo que recuerda y actualizaciones.
+- **Centro de S.O.I.A.** (decisión 71). Reúne lo propio de S.O.I.A.: el interruptor de la IA, privacidad,
+  actualizaciones, voz, búsqueda y lo que recuerda, cada cosa con cómo está. Se abre con «Centro» o
+  desde su entrada del menú de inicio (`soia-asistente --centro`). El interruptor es
+  `soia-ia encender|apagar`, que pide la contraseña (`src/preparationcontrol.cpp`).
+- **Privacidad** comprueba en vez de prometer: `soia-privacy-check --json`
+  (`src/privacycontrol.cpp`), sin permisos y sin conectarse a nada, dice si cada pieza de la IA está
+  aislada y qué programas usan la red. Si no se puede comprobar, lo dice; nunca enseña lo último que
+  se supo.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
 

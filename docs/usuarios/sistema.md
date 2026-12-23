@@ -11,6 +11,18 @@ archivos (Dolphin), **un clic selecciona y doble clic abre**, como en Windows.
 Para cambiar el aspecto, el fondo o el teclado: menú de inicio → **Preferencias del
 sistema**. Lo que elijas ahí siempre manda sobre los valores de S.O.I.A.
 
+## El Centro de S.O.I.A.
+
+Lo propio de S.O.I.A. está en una sola ventana: menú de inicio → **Centro de S.O.I.A.** (o el botón
+**Centro** del asistente). Desde ahí:
+
+- Enciendes y apagas la **IA** con un interruptor.
+- Ves en **Privacidad** qué está usando la red ahora mismo.
+- Ves qué **versión** del sistema tienes y vuelves a la anterior si algo va mal.
+- Activas la **voz** y la **búsqueda** en tus documentos, y ves lo que el asistente recuerda de ti.
+
+Lo demás (wifi, sonido, pantalla, impresoras…) está en **Preferencias del sistema**.
+
 ## Aplicaciones
 
 Vienen instaladas **Firefox** (sin telemetría ni contenido patrocinado), **LibreOffice** y **VLC**, además del Explorador de archivos, la terminal
@@ -39,8 +51,8 @@ No tienes que hacer nada:
 
 El sistema guarda siempre la versión de antes. Si después de una actualización algo va mal:
 
-1. Abre el **Asistente SOIA** (**Meta + I**) y pulsa **Ajustes** → **Actualizaciones**. Ahí ves qué
-   versión tienes y cuál es la anterior, con su fecha.
+1. Abre el **Centro de S.O.I.A.** (está en el menú de inicio) y pulsa **Actualizaciones**. Ahí ves
+   qué versión tienes y cuál es la anterior, con su fecha.
 2. Pulsa **Volver a la versión anterior** y escribe tu contraseña.
 3. Pulsa **Reiniciar…** cuando te venga bien. Hasta entonces puedes cancelarlo.
 
@@ -78,6 +90,9 @@ Detalle técnico: [hardware.md](../hardware.md).
   aplicaciones, Flathub (aplicaciones), la información de firmware de tu hardware, la hora
   y la descarga del modelo del asistente. La lista completa, con cómo desactivar cada cosa,
   está en [conexiones.md](../conexiones.md).
-- **Compruébalo tú:** en la terminal, `sudo soia-privacy-check` compara lo que tu equipo
-  tiene configurado para conectarse con esa lista. Si algo no está en la lista, sale
-  marcado en rojo.
+- **Compruébalo tú:** menú de inicio → **Centro de S.O.I.A.** → **Privacidad**. Ahí ves si cada
+  parte de la IA está sin internet y qué programas usan la red en ese momento: los que has abierto
+  tú, los del sistema y, con un aviso, los que no vienen con S.O.I.A. No es un texto fijo: se lo
+  pregunta a tu equipo cada pocos segundos.
+- **Con más detalle**, en la terminal: `sudo soia-privacy-check` enseña cada conexión y la compara
+  con la lista completa.
