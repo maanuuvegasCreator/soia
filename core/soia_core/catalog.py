@@ -44,6 +44,7 @@ NO_ARGUMENTS: dict[str, object] = {
 NOT_REPEATABLE = frozenset(
     {
         "create_routine",
+        "create_reminder",
         "delete_routine",
         "remember_preference",
         "remember_expression",

@@ -1,0 +1,18 @@
+nombre = "create_reminder"
+titulo = "Crear un recordatorio"
+descripcion = "Avisa a la persona de algo a una hora o un día, una vez o cada cierto tiempo. Úsala cuando diga «recuérdame…», «avísame…» o pida una alarma (p. ej. «recuérdame a las 6 llamar al médico»)."
+permiso = "usuario"
+reversible = true
+deshacer = "Se quita el recordatorio."
+
+[argumentos.texto]
+tipo = "texto"
+descripcion = "Qué hay que recordar, sin la hora, p. ej. «Llamar al médico»."
+obligatorio = true
+max_longitud = 200
+
+[argumentos.cuando]
+tipo = "texto"
+descripcion = "Cuándo, con las palabras de la persona y sin calcular nada, p. ej. «a las 6», «mañana por la tarde», «en 20 minutos» o «todos los lunes a las 9»."
+obligatorio = true
+max_longitud = 100

@@ -40,6 +40,7 @@ from .llm import (
 )
 from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section
+from .reminders import Reminders
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
 from .tool import TOOL_FAILURES, ArgumentError
@@ -92,8 +93,9 @@ nada fuera del equipo."}}
 - «¿Cuál es el río más largo de España?» → {{"responder": "El Tajo: recorre unos 1.000 km y \
 desemboca en Lisboa."}}
 
-Si la persona te pide que recuerdes algo, guárdalo con remember_preference en vez de hacer el \
-cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression. Si quiere \
+Si la persona te pide que recuerdes algo de ella, guárdalo con remember_preference en vez de \
+hacer el cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression. Si quiere \
+que la avises de algo («recuérdame…», «avísame…»), usa create_reminder. Si quiere \
 que algo se repita (cada día, cada semana…), no lo hagas ahora: \
 crea una rutina con create_routine. Por ejemplo:
 - «Los domingos a las 20:00 pon el perfil equilibrado» → {{"create_routine": {{"cada": \
@@ -252,6 +254,7 @@ class Agent:
         memory: Memory | None = None,
         routines: Routines | None = None,
         suggestions: Settings | None = None,
+        reminders: Reminders | None = None,
         level: Callable[[], str | None] = lambda: None,
     ) -> None:
         self.catalog = catalog
@@ -261,6 +264,7 @@ class Agent:
         self.memory = memory or Memory()
         self.routines = routines or Routines()
         self.suggestions = suggestions or Settings()
+        self.reminders = reminders or Reminders()
         self._offer(catalog.for_level(level()))
         self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
 

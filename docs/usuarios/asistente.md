@@ -54,6 +54,7 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Instalar un programa | «Instala GIMP», «Instálame Telegram» | Sí, si lo apruebas |
 | Que recuerde algo | «Recuerda que prefiero respuestas cortas» | Sí, si lo apruebas |
 | Limpiar Descargas | «Limpia Descargas de lo que tenga más de un mes» | Sí, si lo apruebas (va a la papelera) |
+| Que te avise de algo | «Recuérdame a las 6 llamar al médico», «Avísame en 20 minutos», «Todos los lunes a las 9, recuérdame regar» | Sí, si lo apruebas |
 | Que lo haga solo cada cierto tiempo | «Cada viernes a las 18:00, limpia Descargas» | Sí, si lo apruebas |
 
 Para responder sobre tu equipo, el asistente **consulta antes** (debajo de la respuesta
@@ -119,6 +120,17 @@ decir «busca»; si no lo entiende a la primera, dilo: «busca en mis documentos
   internet.
 - «Quitar», al lado de cada carpeta (o «deja de buscar en Documentos»), la quita y borra lo que
   había leído de ella. Tus documentos no se tocan. Para borrar el índice entero: `python3 -m soia_core busqueda borrar`.
+
+## Recordatorios: que te avise
+
+Pídelo como se lo dirías a alguien: «Recuérdame a las 6 llamar al médico», «Avísame en 20 minutos»
+o «Todos los lunes a las 9, recuérdame regar». Antes de aceptar verás el día y la hora exactos.
+
+A su hora sale un aviso que suena y se queda en la pantalla hasta que lo cierras. Si el ordenador
+estaba apagado, sale al volver y dice para cuándo era. Con la IA apagada no hay avisos.
+
+En **Rutinas** (arriba) ves los que tienes y los puedes quitar. También puedes preguntar «¿qué
+recordatorios tengo?» o decir «ya no me recuerdes lo de regar».
 
 ## Rutinas: que lo haga solo
 

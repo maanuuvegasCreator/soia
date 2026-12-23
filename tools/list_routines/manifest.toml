@@ -1,6 +1,6 @@
 nombre = "list_routines"
-titulo = "Ver las rutinas"
-descripcion = "Lista las rutinas de la persona: qué hace cada una, cuándo y cuándo toca la próxima vez. Úsala cuando pregunte qué rutinas o tareas automáticas tiene."
+titulo = "Ver rutinas y recordatorios"
+descripcion = "Lista las rutinas y los recordatorios de la persona: qué son y cuándo tocan. Úsala cuando pregunte qué rutinas, tareas automáticas, recordatorios o alarmas tiene."
 permiso = "leer"
 reversible = true
 deshacer = "No cambia nada."

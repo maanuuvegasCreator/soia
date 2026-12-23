@@ -1,4 +1,7 @@
-// Rutinas (f6-automatizaciones): lo que el asistente hace solo cada día, semana o mes. Se
+// Rutinas (f6-automatizaciones) y recordatorios (f10-recordatorios), en la misma lista: de un
+// recordatorio solo se puede ver cuándo toca y quitarlo.
+//
+// Rutinas: lo que el asistente hace solo cada día, semana o mes. Se
 // crean pidiéndoselo al asistente (con confirmación); aquí se ven, se ejecutan ya, se pausan
 // y se quitan (f6-rutinas-mejoras). Lo que ya hicieron está en el Historial, con «Deshacer».
 // Aquí también se apagan las sugerencias de rutinas (decisión 49), con un interruptor que se
@@ -20,7 +23,7 @@ Kirigami.ScrollablePage {
 
     signal sugerenciasCambiadas(bool activadas)
 
-    title: i18n("Rutinas")
+    title: i18n("Rutinas y recordatorios")
 
     Component.onCompleted: client.requestRoutines()
 
@@ -29,7 +32,10 @@ Kirigami.ScrollablePage {
 
         onReplied: reply => {
             if (reply.rutinas !== undefined) {
-                page.rutinas = reply.rutinas;
+                const avisos = (reply.recordatorios || []).map(r => Object.assign({
+                        esAviso: true
+                    }, r));
+                page.rutinas = avisos.concat(reply.rutinas);
                 return;
             }
             page.aviso = reply.respuesta || "";
@@ -96,6 +102,7 @@ Kirigami.ScrollablePage {
             id: fila
 
             required property var modelData
+            readonly property bool esAviso: modelData.esAviso === true
 
             width: ListView.view.width
             contentItem: ColumnLayout {
@@ -114,7 +121,7 @@ Kirigami.ScrollablePage {
                     }
                     QQC2.Label {
                         Layout.fillWidth: true
-                        text: fila.modelData.pausada ? i18n("%1. En pausa: no se hará hasta que la reactives.", fila.modelData.cuando) : i18n("%1. Próxima vez: %2", fila.modelData.cuando, Qt.formatDateTime(new Date(fila.modelData.proxima), Qt.DefaultLocaleShortDate))
+                        text: fila.esAviso ? i18n("Recordatorio: %1", fila.modelData.cuando) : fila.modelData.pausada ? i18n("%1. En pausa: no se hará hasta que la reactives.", fila.modelData.cuando) : i18n("%1. Próxima vez: %2", fila.modelData.cuando, Qt.formatDateTime(new Date(fila.modelData.proxima), Qt.DefaultLocaleShortDate))
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         opacity: 0.7
@@ -126,6 +133,7 @@ Kirigami.ScrollablePage {
                     spacing: Kirigami.Units.smallSpacing
 
                     QQC2.Button {
+                        visible: !fila.esAviso
                         text: i18n("Ejecutar ahora")
                         icon.name: "media-playback-start"
                         enabled: !client.busy
@@ -134,6 +142,7 @@ Kirigami.ScrollablePage {
                     }
 
                     QQC2.Button {
+                        visible: !fila.esAviso
                         text: fila.modelData.pausada ? i18n("Reactivar") : i18n("Pausar")
                         icon.name: fila.modelData.pausada ? "media-playback-start" : "media-playback-pause"
                         enabled: !client.busy
@@ -145,7 +154,7 @@ Kirigami.ScrollablePage {
                         text: i18n("Quitar")
                         icon.name: "edit-delete-remove"
                         enabled: !client.busy
-                        Accessible.description: i18n("Quitar la rutina %1", fila.modelData.nombre)
+                        Accessible.description: fila.esAviso ? i18n("Quitar el recordatorio %1", fila.modelData.nombre) : i18n("Quitar la rutina %1", fila.modelData.nombre)
                         onClicked: client.removeRoutine(fila.modelData.id)
                     }
                 }
@@ -157,8 +166,8 @@ Kirigami.ScrollablePage {
             width: parent.width - Kirigami.Units.gridUnit * 4
             visible: lista.count === 0 && !client.busy
             icon.name: "view-calendar-tasks"
-            text: i18n("No hay rutinas")
-            explanation: i18n("Pídeme algo que se repita («cada viernes a las 18:00, limpia Descargas»): te pediré permiso y aparecerá aquí. Cada vez que se haga quedará en el Historial y lo podrás deshacer.")
+            text: i18n("No hay rutinas ni recordatorios")
+            explanation: i18n("Pídeme que te avise de algo («recuérdame a las 6 llamar al médico») o que haga algo cada cierto tiempo («cada viernes a las 18:00, limpia Descargas»): te pediré permiso y aparecerá aquí.")
         }
     }
 }

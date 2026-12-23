@@ -36,6 +36,9 @@ class Plan:
     changes: tuple[str, ...] = ()
     # Instantánea del estado anterior, para deshacer (f4-snapshot). Sin efectos al leerla.
     undo_data: dict[str, object] | None = None
+    # Los argumentos ya concretos, si dependen del momento («en 20 minutos» → las 10:40): al
+    # confirmar se usan estos, para hacer justo lo que se ha enseñado.
+    fixed_arguments: dict[str, object] | None = None
 
 
 @dataclass(frozen=True)

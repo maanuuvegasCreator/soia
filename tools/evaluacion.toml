@@ -187,6 +187,24 @@ acepta = [
     { herramienta = "create_routine", argumentos = { herramienta = "volume", argumentos = { accion = "silenciar" }, cada = "día", hora = "23:30" } },
 ]
 
+# --- Recordatorios (f10-recordatorios) ---
+
+[[caso]]
+peticion = "Recuérdame a las 6 llamar al médico"
+acepta = [{ herramienta = "create_reminder", contiene = { texto = "médico", cuando = "6" } }]
+
+[[caso]]
+peticion = "Avísame en 20 minutos, que tengo algo en el horno"
+acepta = [{ herramienta = "create_reminder", contiene = { cuando = "20 min" } }]
+
+[[caso]]
+peticion = "Todos los días a las 9 tengo que tomarme la pastilla, avísame"
+acepta = [{ herramienta = "create_reminder", contiene = { texto = "pastilla", cuando = "9" } }]
+
+[[caso]]
+peticion = "Ya no me recuerdes lo de regar las plantas"
+acepta = [{ herramienta = "delete_routine", contiene = { rutina = "plantas" } }]
+
 # --- Memoria ---
 
 [[caso]]
