@@ -27,6 +27,7 @@ from .model import (
     Roadmap,
     RoadmapError,
     Task,
+    last_stage,
     parse_roadmap,
     project_percent,
 )
@@ -255,13 +256,14 @@ def load_team_view(
 
 
 def view_percent(view: TeamView) -> float:
-    """Progreso del producto contando el trabajo de todas las ramas."""
+    """Progreso de la última etapa contando el trabajo de todas las ramas."""
     best = {t.id: t.state for t in view.tasks}
-    total_weight = sum(p.weight for p in view.plan.phases)
+    phases = [p for p in view.plan.phases if p.stage == last_stage(view.plan)]
+    total_weight = sum(p.weight for p in phases)
     if total_weight == 0:
         return 0.0
     acc = 0.0
-    for phase in view.plan.phases:
+    for phase in phases:
         if phase.tasks:
             values = [TASK_STATE_PERCENT[best[t.id]] for t in phase.tasks]
             acc += sum(values) / len(values) * phase.weight
@@ -269,11 +271,12 @@ def view_percent(view: TeamView) -> float:
 
 
 def level_percents(view: TeamView) -> tuple[float, float, float]:
-    """(publicado, integrado, con ramas): cada uno incluye al anterior."""
+    """(publicado, integrado, con ramas) de la última etapa: cada uno incluye al anterior."""
+    stage = last_stage(view.plan)
     published = view.branch(PUBLISHED)
     integrated = view.branch(INTEGRATED)
-    pub = project_percent(published.roadmap) if published and published.roadmap else 0.0
-    integ = project_percent(integrated.roadmap) if integrated and integrated.roadmap else pub
+    pub = project_percent(published.roadmap, stage) if published and published.roadmap else 0.0
+    integ = project_percent(integrated.roadmap, stage) if integrated and integrated.roadmap else pub
     every = view_percent(view)
     integ = max(integ, pub)
     return pub, integ, max(every, integ)

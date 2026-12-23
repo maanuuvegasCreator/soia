@@ -3,7 +3,8 @@
 Reglas de cálculo (ver docs/pagina-progreso.md):
 - Tarea: hecho = 100 %, en_curso = 50 %, pendiente = 0 %.
 - Fase: media de sus tareas.
-- Proyecto: media de las fases ponderada por su peso (los pesos suman 100).
+- Etapa: media de sus fases ponderada por su peso (los pesos de cada etapa suman 100).
+- Proyecto: el porcentaje de la última etapa; las anteriores se enseñan aparte.
 - Una fase solo está "Completada" si llega al 100 % y una persona la ha validado.
 - Persona: media de las tareas de las que es responsable.
 """
@@ -27,13 +28,14 @@ SHA_PATTERN = re.compile(r"^[0-9a-f]{7,40}$")
 
 PROJECT_KEYS = {"nombre", "lema", "equipo"}
 MEMBER_KEYS = {"nombre", "rol", "puede_validar", "rama"}
-PHASE_KEYS = {"id", "nombre", "descripcion", "peso", "validacion", "tareas"}
+PHASE_KEYS = {"id", "nombre", "descripcion", "etapa", "peso", "validacion", "tareas"}
 VALIDATION_KEYS = {"validada", "validada_por", "fecha"}
 TASK_KEYS = {
     "id", "titulo", "estado", "fecha", "commit", "pr", "nota",
     "responsable", "suplente", "depende",
 }  # fmt: skip
 BRANCH_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
+ORDINALS = ("primera", "segunda", "tercera", "cuarta", "quinta")
 
 
 class RoadmapError(Exception):
@@ -90,6 +92,7 @@ class Phase:
     weight: int
     validation: Validation
     tasks: tuple[Task, ...]
+    stage: int = 1
 
 
 @dataclass(frozen=True)
@@ -113,11 +116,28 @@ def phase_percent(phase: Phase) -> float:
     return sum(task_percent(t) for t in phase.tasks) / len(phase.tasks)
 
 
-def project_percent(roadmap: Roadmap) -> float:
-    total_weight = sum(p.weight for p in roadmap.phases)
+def stages(roadmap: Roadmap) -> tuple[int, ...]:
+    """Etapas del proyecto, en orden (1 si las fases no dicen otra cosa)."""
+    return tuple(sorted({p.stage for p in roadmap.phases}))
+
+
+def last_stage(roadmap: Roadmap) -> int:
+    return max((p.stage for p in roadmap.phases), default=1)
+
+
+def stage_name(stage: int) -> str:
+    """«primera etapa», «segunda etapa»…"""
+    return f"{ORDINALS[stage - 1]} etapa" if stage <= len(ORDINALS) else f"etapa {stage}"
+
+
+def project_percent(roadmap: Roadmap, stage: int | None = None) -> float:
+    """Progreso de una etapa (por defecto, la última). 0 si el roadmap aún no la tiene."""
+    wanted = last_stage(roadmap) if stage is None else stage
+    phases = [p for p in roadmap.phases if p.stage == wanted]
+    total_weight = sum(p.weight for p in phases)
     if total_weight == 0:
         return 0.0
-    return sum(phase_percent(p) * p.weight for p in roadmap.phases) / total_weight
+    return sum(phase_percent(p) * p.weight for p in phases) / total_weight
 
 
 def tasks_of(roadmap: Roadmap, name: str) -> list[Task]:
@@ -151,10 +171,11 @@ def current_phase(roadmap: Roadmap) -> Phase | None:
 
     Es la primera con tareas sin terminar. Una fase al 100 % que espera su prueba
     («Pendiente de prueba») no es la actual si hay otra detrás con trabajo: así la página
-    muestra lo que de verdad falta. Si todas están al 100 %, la actual es la primera que
-    espera su prueba; None si todas están completadas (validadas).
+    muestra lo que de verdad falta. Se mira primero la última etapa: lo que quede suelto de
+    una anterior no la tapa. Si todas están al 100 %, la actual es la primera que espera su
+    prueba; None si todas están completadas (validadas).
     """
-    for phase in roadmap.phases:
+    for phase in sorted(roadmap.phases, key=lambda p: -p.stage):
         if phase_percent(phase) < 100.0:
             return phase
     for phase in roadmap.phases:
@@ -347,8 +368,9 @@ def validate_document(data: object, text: str) -> list[str]:
     task_ids: list[str] = []
     dependencies: list[tuple[str, str, str]] = []  # (dónde, tarea, de qué depende)
     team = team_names(project)
-    weight_sum = 0
+    weight_sums: dict[int, int] = {}
     weights_ok = True
+    previous_stage = 1
 
     def register(identifier: str, where: str) -> None:
         if identifier in seen_ids:
@@ -370,12 +392,19 @@ def validate_document(data: object, text: str) -> list[str]:
         for key in ("nombre", "descripcion"):
             if not _is_text(phase.get(key)):
                 errors.append(f"{where}.{key}: obligatorio.")
+        stage = phase.get("etapa", 1)
+        if not isinstance(stage, int) or isinstance(stage, bool) or stage <= 0:
+            errors.append(f"{where}.etapa: debe ser un entero positivo (1 si no está).")
+            stage = previous_stage
+        elif not previous_stage <= stage <= previous_stage + 1 or (i == 0 and stage != 1):
+            errors.append(f"{where}.etapa: las etapas van en orden y sin saltos, desde la 1.")
+        previous_stage = stage
         weight = phase.get("peso")
         if not isinstance(weight, int) or isinstance(weight, bool) or weight <= 0:
             errors.append(f"{where}.peso: debe ser un entero positivo.")
             weights_ok = False
         else:
-            weight_sum += weight
+            weight_sums[stage] = weight_sums.get(stage, 0) + weight
         _validate_validation(phase.get("validacion"), f"{where}.validacion", validators, errors)
 
         tasks = phase.get("tareas")
@@ -392,8 +421,12 @@ def validate_document(data: object, text: str) -> list[str]:
                 if isinstance(depends, list):
                     dependencies += [(task_where, task_id, str(d)) for d in depends]
 
-    if weights_ok and weight_sum != TOTAL_WEIGHT:
-        errors.append(f"fases: los pesos suman {weight_sum} y deben sumar {TOTAL_WEIGHT}.")
+    for stage, weight_sum in weight_sums.items():
+        if weights_ok and weight_sum != TOTAL_WEIGHT:
+            of_stage = f" de la {stage_name(stage)}" if len(weight_sums) > 1 else ""
+            errors.append(
+                f"fases: los pesos{of_stage} suman {weight_sum} y deben sumar {TOTAL_WEIGHT}."
+            )
 
     known = set(task_ids)
     for where, task_id, dep in dependencies:
@@ -504,6 +537,7 @@ def _build_roadmap(data: dict[str, object]) -> Roadmap:
                 weight=int(p["peso"]),
                 validation=validation,
                 tasks=tasks,
+                stage=int(p.get("etapa", 1)),
             )
         )
     return Roadmap(

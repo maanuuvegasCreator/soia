@@ -1,8 +1,7 @@
 # Segunda etapa: de la beta a la 1.0
 
-> **Estado: propuesta del 23/12/2026, sin aprobar.** Decide Manu. Cuando lo haga, las tareas pasan a
-> [progress/roadmap.yml](../progress/roadmap.yml) con responsable, y este documento queda como
-> explicación del porqué.
+> **Aprobada por Manu el 23/12/2026** (decisión 62). El estado de cada tarea está en
+> [progress/roadmap.yml](../progress/roadmap.yml); aquí queda el porqué y cuándo está hecha cada una.
 
 La primera etapa (fases 0 a 7) dejó un sistema que se instala, se actualiza solo y trae una IA local
 que contesta y hace cambios que se deshacen. La 0.1.0 beta es pública desde el 23/12/2026.
@@ -119,9 +118,8 @@ y **1.0** con la 12.
 - Nada en la nube, ni siquiera opcional: rompe el principio 2.
 - Herramientas para cambiar el origen del sistema o las firmas (decisión 24).
 
-## Lo que tiene que decidir Manu
+## Lo que ha decidido Manu
 
-1. **Si el plan y su orden valen**, o qué va antes.
-2. **La barra:** tipo Dock de macOS o la actual, tipo Windows. Cambia la decisión 19.
-3. **Cómo se cuenta el progreso.** Con más fases, el 98 % de hoy bajaría. Propuesta: cerrar la primera
-   etapa como está y que la página enseñe la segunda aparte, desde cero.
+1. **El orden:** primero la fase 8 y después, en paralelo, la 9 y la 10.
+2. **El progreso** se cuenta por etapas: la primera se queda como está y la segunda empieza de cero.
+3. **La barra** la elegirá viendo las dos en la máquina virtual. Si sale el Dock, cambia la decisión 19.

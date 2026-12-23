@@ -9,7 +9,7 @@
 #   pasó a "hecho"); puedes fijarlo a mano con `commit: <sha>` o `pr: <número>`.
 # - Cada tarea va EN UNA SOLA LÍNEA y empezando por `{id: ...,` (lo exige el validador:
 #   así se puede detectar en el historial qué commit la terminó).
-# - Los pesos de las fases suman 100.
+# - Los pesos de las fases suman 100 en cada `etapa` (1 si la fase no la dice).
 # - `responsable` / `suplente`: personas de proyecto.equipo (reparto en docs/equipo/).
 #   `depende`: ids de las tareas que tienen que estar hechas antes de empezar esta.
 # - `validacion` SOLO la cambian Manu o Jorge, a mano, tras probar la fase.
@@ -173,3 +173,75 @@ fases:
       - {id: f7-diseno-escritorio, titulo: "Diseño visual propio: tema S.O.I.A. claro y oscuro, tipografía Inter y fondo nuevo", estado: hecho, fecha: 2026-12-18, nota: "Decisión 48. Estilo (colores, letra, ventanas, fondo claro y oscuro); la disposición tipo Dock es el experimento de Jorge. Comprobado en VM (docs/pruebas/2026-12-18-tema-en-vm.md), donde apareció y se corrigió un fallo de color_scheme con el esquema del tema global (kdedefaults).", responsable: Manu, suplente: Jorge}
       - {id: f7-descarga-publica, titulo: "Descarga pública de la ISO, sin cuenta: en las versiones de GitHub, en trozos y firmada", estado: hecho, fecha: 2026-12-23, responsable: Manu, nota: "Decisión 59 (la opción la eligió Manu). La 0.1.0 beta está publicada: se descarga sin cuenta, la firma es válida y los trozos unidos con la orden de la página dan la misma ISO que se probó."}
       - {id: f7-primeros-usuarios, titulo: "Primeros 100 usuarios", estado: en_curso, nota: "Listo el canal sin telemetría: plantilla «Lo he probado» (etiqueta beta, cada informe cuenta como una instalación), docs/usuarios/beta.md, paso en la web y borradores de anuncio (docs/equipo/beta-difusion.md). La 0.1.0 beta ya está publicada. Falta anunciarla. Los anuncios avisan de que solo se ha probado en máquinas virtuales (decisión 60).", responsable: Manu, suplente: Jorge, depende: [f7-descarga-publica, f2-prueba-sin-internet, f3-caso-lento, f4-plan-apply-undo]}
+
+  - id: f8
+    nombre: "Actualizar sin miedo"
+    descripcion: "Ninguna imagen se publica sin haberla encendido, y volver atrás es un botón."
+    etapa: 2
+    peso: 20
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f8-arranque-ci, titulo: "Arrancar la imagen en el CI antes de mover latest", estado: en_curso, nota: "Hasta ahora el CI solo la mira como contenedor.", responsable: Manu, suplente: Jorge}
+      - {id: f8-actualizar-ci, titulo: "Probar en el CI la actualización de la versión publicada a la nueva, y volver atrás", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f8-arranque-ci]}
+      - {id: f8-iso-ci, titulo: "Instalar la ISO sola en cada promoción y comprobar que arranca", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f8-arranque-ci]}
+      - {id: f8-volver-atras, titulo: "Volver a la versión anterior con un botón, sin terminal", estado: pendiente, responsable: Alejandro, suplente: Donovan}
+      - {id: f8-acierto-ci, titulo: "Medir el acierto del asistente al cambiar el catálogo o sus instrucciones", estado: pendiente, responsable: Ramirazo, suplente: Donovan}
+
+  - id: f9
+    nombre: "Un escritorio con identidad"
+    descripcion: "Aspecto propio, bienvenida y una sola ventana para todo lo de S.O.I.A."
+    etapa: 2
+    peso: 20
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f9-barra, titulo: "Barra definitiva: Dock o barra tipo Windows", estado: pendiente, nota: "La elige Manu viendo las dos en la VM.", responsable: Jorge, suplente: Manu}
+      - {id: f9-logotipo, titulo: "Logotipo definitivo en el instalador, el arranque, el menú y la web", estado: pendiente, responsable: Manu, suplente: Alejandro}
+      - {id: f9-bienvenida, titulo: "Bienvenida del primer inicio", estado: pendiente, responsable: Alejandro, suplente: Manu}
+      - {id: f9-centro, titulo: "Centro de S.O.I.A.: IA, voz, búsqueda, privacidad, actualizaciones y versión anterior", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f8-volver-atras]}
+      - {id: f9-asistente, titulo: "Rediseño del Asistente: ejemplos para empezar y respuestas con formato", estado: pendiente, responsable: Alejandro, suplente: Manu}
+
+  - id: f10
+    nombre: "El asistente resuelve el día a día"
+    descripcion: "Internet, sonido, programas, archivos, impresoras y recordatorios, con todo reversible."
+    etapa: 2
+    peso: 30
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f10-dos-pasos, titulo: "Elegir herramienta en dos pasos, para que el catálogo crezca sin perder acierto", estado: pendiente, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci]}
+      - {id: f10-varios-cambios, titulo: "Varios cambios en una petición, que se aprueban y se deshacen juntos o por separado", estado: pendiente, responsable: Donovan, suplente: Alejandro}
+      - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
+      - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
+      - {id: f10-programas, titulo: "Programas: abrir, actualizar y quitar", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
+      - {id: f10-archivos, titulo: "Archivos: encontrar, mover, renombrar y ordenar, sin borrar nunca", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f10-dos-pasos]}
+      - {id: f10-impresoras, titulo: "Impresoras: por qué no imprime", estado: pendiente, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos]}
+      - {id: f10-novedades, titulo: "Actualizaciones: qué ha cambiado y si falta reiniciar", estado: pendiente, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos]}
+      - {id: f10-recordatorios, titulo: "Recordatorios y alarmas", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
+
+  - id: f11
+    nombre: "La IA en todo el escritorio"
+    descripcion: "Usar la IA desde donde se está, sin abrir su ventana."
+    etapa: 2
+    peso: 20
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f11-barra-rapida, titulo: "Barra rápida para preguntar encima de cualquier ventana", estado: pendiente, responsable: Alejandro, suplente: Ramirazo}
+      - {id: f11-texto, titulo: "Resumir, corregir, traducir o explicar el texto seleccionado", estado: pendiente, responsable: Ramirazo, suplente: Alejandro}
+      - {id: f11-archivo, titulo: "Preguntar por un archivo desde el explorador", estado: pendiente, responsable: Alejandro, suplente: Donovan}
+      - {id: f11-explicar-error, titulo: "Explicar un aviso o un error y qué se puede hacer", estado: pendiente, responsable: Donovan, suplente: Ramirazo}
+      - {id: f11-conocer, titulo: "Proponer recordar algo de la persona cuando lo nota, siempre con permiso", estado: pendiente, responsable: Donovan, suplente: Ramirazo}
+      - {id: f11-vision, titulo: "Experimento: entender imágenes y capturas en un equipo de 8 GB", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
+
+  - id: f12
+    nombre: "La 1.0"
+    descripcion: "Lo que pidan los usuarios, accesible, revisada y fácil de descargar."
+    etapa: 2
+    peso: 10
+    validacion: {validada: false, validada_por: null, fecha: null}
+    tareas:
+      - {id: f12-informes, titulo: "Responder cada informe de la beta y arreglar cada fallo grave", estado: pendiente, responsable: Manu, suplente: Jorge, depende: [f7-primeros-usuarios]}
+      - {id: f12-accesibilidad, titulo: "Asistente y Centro manejables con teclado y con lector de pantalla", estado: pendiente, responsable: Alejandro, suplente: Manu, depende: [f9-centro]}
+      - {id: f12-copias, titulo: "Copias de seguridad desde el Centro, con una restauración de verdad", estado: pendiente, responsable: Jorge, suplente: Alejandro, depende: [f9-centro]}
+      - {id: f12-ingles, titulo: "Traducción al inglés con gettext", estado: pendiente, responsable: Alejandro, suplente: Manu}
+      - {id: f12-revision-seguridad, titulo: "Revisión de seguridad del agente, el instalador y las firmas por alguien que no lo programó", estado: pendiente, responsable: Manu, suplente: Jorge}
+      - {id: f12-un-archivo, titulo: "Descargar la ISO en un solo archivo", estado: pendiente, responsable: Manu, suplente: Jorge}
+      - {id: f12-guia-herramientas, titulo: "Guía con la que alguien de fuera añade una herramienta", estado: pendiente, responsable: Donovan, suplente: Manu, depende: [f10-dos-pasos]}

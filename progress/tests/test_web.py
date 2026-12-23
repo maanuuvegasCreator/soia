@@ -74,6 +74,16 @@ def test_web_shows_published_progress_by_phase() -> None:
     assert "a 19 de diciembre de 2026" in html  # fecha en hora de Madrid
 
 
+def test_web_shows_each_stage_apart() -> None:
+    text = make_yaml(phase("f0", 100, ["t1:hecho"]) + phase("f1", 100, ["t2:pendiente"], stage=2))
+    html = render_web(
+        (WEB_DIR / "index.html").read_text(encoding="utf-8"), parse_roadmap(text), NOW
+    )
+    assert "Beta · primera etapa, 100 % · segunda etapa, 0 %" in html
+    first, second = html.index("Primera etapa · 100 %"), html.index("Segunda etapa · 0 %")
+    assert first < html.index("0 · Fase f0") < second < html.index("1 · Fase f1")
+
+
 def test_web_escapes_roadmap_text() -> None:
     text = make_yaml(phase("f0", 100, ["t1:hecho"])).replace(
         "Fase f0", "Fase <script>alert(1)</script>"
