@@ -38,8 +38,8 @@ Se instalan solas unos minutos después del primer arranque **con internet**. Si
 sin conexión, se instalan cuando la haya (lo reintenta solo; como mucho, en 15 minutos).
 
 **Después de una actualización algo falla.**
-Vuelve a la versión anterior: Asistente → **Actualizaciones** → **Volver a la versión anterior**, y
-reinicia ([qué cambia y qué no](sistema.md#volver-a-la-versión-anterior)). Tus archivos no se tocan.
+Vuelve a la versión anterior: Asistente → **Ajustes** → **Actualizaciones** → **Volver a la versión
+anterior**, y reinicia ([qué cambia y qué no](sistema.md#volver-a-la-versión-anterior)). Tus archivos no se tocan.
 Avísanos para que lo arreglemos (abajo).
 
 **El teclado escribe mal la ñ o los símbolos.**
