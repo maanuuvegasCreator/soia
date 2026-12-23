@@ -42,7 +42,7 @@ wait $!
 
 # El contexto y el formato de la memoria, los del servicio de «después».
 UNIT="${AFTER}/image/system_files/usr/lib/systemd/system/soia-ia-llama.service"
-read -ra ENGINE < <(grep -oE '^ +--(ctx-size|cache-type-[kv]) [a-z0-9_]+' "${UNIT}" | tr -s '\n ' ' ')
+read -ra ENGINE <<<"$(grep -oE '^ +--(ctx-size|cache-type-[kv]) [a-z0-9_]+' "${UNIT}" | tr -s '\n ' ' ')"
 [[ "${ENGINE[*]}" == *--ctx-size* ]] || { echo "No encuentro las opciones del motor en ${UNIT}." >&2; exit 1; }
 
 echo "== $(date +%T) Arrancar el motor, sin red (${ENGINE[*]})"
