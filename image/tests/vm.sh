@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Funciones comunes de las pruebas que encienden la imagen (arranque.sh y actualizacion.sh).
+# No se ejecuta: se carga con `source`. Necesita root, podman, QEMU, OVMF, ssh y python3.
+#
+# Se entra por SSH con una clave que se crea aquí, vale solo para este disco y se borra al
+# terminar. La imagen es la misma que se publica: sshd se enciende con un argumento del kernel.
+# La VM arranca sin salida a internet, para que el resultado no dependa de nadie de fuera ni se
+# descargue el modelo; con SOIA_RED=si, con ella.
+# shellcheck shell=bash
+
+PORT="${SOIA_PUERTO:-2222}"
+[[ ${EUID} -eq 0 ]] || { echo "Hace falta root (sudo)." >&2; exit 2; }
+
+QEMU_PID=""
+WORK="$(mktemp -d /var/tmp/soia-vm.XXXXXX)"
+cleanup() {
+    [[ -z "${QEMU_PID}" ]] || kill "${QEMU_PID}" 2>/dev/null || true
+    ! mountpoint -q "${WORK}/montado" || umount "${WORK}/montado"
+    rm -rf "${WORK:?}"
+}
+trap cleanup EXIT
+
+step() { echo "== $(date +%T) $*"; }
+
+# install_image <imagen>: la instala en ${WORK}/disco.raw como lo haría el instalador.
+install_image() {
+    ssh-keygen -q -t ed25519 -N "" -C soia-pruebas -f "${WORK}/clave"
+    truncate -s 40G "${WORK}/disco.raw"
+    podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t \
+        -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v "${WORK}:/trabajo" \
+        "$1" \
+        bootc install to-disk --via-loopback --generic-image --filesystem btrfs \
+        --root-ssh-authorized-keys /trabajo/clave.pub \
+        --karg console=tty0 --karg console=ttyS0 --karg systemd.wants=sshd.service \
+        /trabajo/disco.raw >"${OUT}/instalar.log" 2>&1 ||
+        { tail -40 "${OUT}/instalar.log"; echo "FALLO la imagen no se puede instalar"; exit 1; }
+}
+
+# start_vm <disco extra de solo lectura, o vacío>
+start_vm() {
+    local accel=(-accel tcg -cpu max) extra=() nic fw=/usr/share/OVMF/OVMF fw_size=""
+    [[ ! -w /dev/kvm ]] || accel=(-accel kvm -cpu host)
+    [[ -z "${1:-}" ]] || extra=(-drive "file=$1,if=virtio,format=raw,readonly=on")
+    nic="user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:${PORT}-:22"
+    [[ "${SOIA_RED:-no}" == si ]] || nic+=",restrict=on"
+    # Ubuntu trae los nombres con _4M; Fedora, también sin él.
+    [[ ! -e "${fw}_CODE_4M.fd" ]] || fw_size=_4M
+    cp "${fw}_VARS${fw_size}.fd" "${WORK}/vars.fd"
+    qemu-system-x86_64 -machine q35 "${accel[@]}" -smp "$(nproc)" -m 6G \
+        -drive "if=pflash,format=raw,readonly=on,file=${fw}_CODE${fw_size}.fd" \
+        -drive "if=pflash,format=raw,file=${WORK}/vars.fd" \
+        -drive "file=${WORK}/disco.raw,if=virtio,format=raw,cache=unsafe" "${extra[@]}" \
+        -nic "${nic}" -device virtio-vga -display none \
+        -serial "file:${OUT}/consola.log" -qmp "unix:${WORK}/qmp,server=on,wait=off" &
+    QEMU_PID=$!
+}
+
+vm() {
+    ssh -n -i "${WORK}/clave" -p "${PORT}" -o IdentitiesOnly=yes -o BatchMode=yes \
+        -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+        -o LogLevel=ERROR root@127.0.0.1 "$@"
+}
+
+photo() {
+    python3 - "${WORK}/qmp" "${OUT}/pantalla.png" <<'PY' || echo "(sin captura de pantalla)"
+import json, socket, sys
+s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); f = s.makefile("rw")
+f.readline()
+for command in (
+    {"execute": "qmp_capabilities"},
+    {"execute": "screendump", "arguments": {"filename": sys.argv[2], "format": "png"}},
+):
+    f.write(json.dumps(command) + "\n"); f.flush()
+    while "return" not in (reply := json.loads(f.readline())):
+        if "error" in reply:
+            sys.exit(str(reply["error"]))
+PY
+}
+
+# wait_vm [arranque anterior]: espera a que responda (y a que sea otro arranque, si se indica).
+wait_vm() {
+    local boot
+    for _ in $(seq 1 60); do
+        kill -0 "${QEMU_PID}" 2>/dev/null || break
+        boot="$(vm cat /proc/sys/kernel/random/boot_id 2>/dev/null || true)"
+        [[ -z "${boot}" || "${boot}" == "${1:-}" ]] || return 0
+        sleep 3
+    done
+    photo
+    tail -60 "${OUT}/consola.log" || true
+    echo "FALLO el sistema no ha arrancado en 3 minutos"
+    exit 1
+}
+
+# reboot_vm: reinicia y espera al arranque siguiente.
+reboot_vm() {
+    local before
+    before="$(vm cat /proc/sys/kernel/random/boot_id)"
+    vm systemctl reboot || true
+    wait_vm "${before}"
+}
+
+fail=0
+# check <qué> <orden que se ejecuta en la VM>
+check() {
+    if vm "$2" >/dev/null 2>&1; then echo "OK    $1"; else echo "FALLO $1"; fail=1; fi
+}
+
+# check_system <imagen>: lo que tiene que cumplir cualquier sistema recién encendido.
+# shellcheck disable=SC2016  # las comillas simples son intencionadas: se evalúa en la VM
+check_system() {
+    local state expected
+    state="$(vm 'timeout 150 systemctl is-system-running --wait' || true)"
+    expected="$(podman run --rm --entrypoint /usr/bin/bash "$1" -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"')"
+    check "Arranca la versión construida (${expected})" ". /usr/lib/os-release && [ \"\${IMAGE_VERSION}\" = '${expected}' ]"
+    check "Pantalla de inicio de sesión" 'for _ in $(seq 1 30); do loginctl list-sessions --no-legend | grep -q greeter && exit 0; sleep 1; done; exit 1'
+    check "Sistema en marcha del todo (${state})" '[ "$(systemctl is-system-running)" = running ]'
+    check "Ningún servicio fallido" '[ -z "$(systemctl --failed --no-legend)" ]'
+    # Recién instalado aún no hay modelo: lo que tiene que estar en marcha es lo que lo trae.
+    check "La IA está encendida y descargará su modelo" 'for u in soia-ia.target soia-modelos.timer soia-perfil.service soia-instalador.socket; do systemctl is-active "$u" || exit 1; done'
+    check "Sistema de solo lectura" '! touch /usr/prueba'
+    sleep 5
+    photo
+}
+
+# finish <nombre de la prueba>: guarda lo que sirve para entender un fallo y termina.
+# shellcheck disable=SC2016
+finish() {
+    vm 'systemd-analyze; systemctl --failed --no-legend --plain; systemctl list-jobs --no-legend; loginctl list-sessions --no-legend; bootc status --format=json' >"${OUT}/estado.txt" 2>&1 || true
+    vm 'journalctl -b -p warning --no-pager' >"${OUT}/avisos.log" 2>&1 || true
+    if [[ ${fail} -ne 0 ]]; then
+        head -30 "${OUT}/estado.txt"
+        vm 'for u in $(systemctl --failed --no-legend --plain | cut -d" " -f1); do journalctl -b -u "$u" --no-pager | tail -15; done' || true
+        echo "La imagen NO supera la prueba de $1."
+        exit 1
+    fi
+    step "La imagen supera la prueba de $1"
+}
