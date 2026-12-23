@@ -40,6 +40,11 @@ test:
 test-arranque: to-root
     sudo bash image/tests/arranque.sh {{ local_image }} output/arranque
 
+# Actualiza en una VM desde la versión publicada a la local y vuelve atrás (pide sudo; ~6 min)
+test-actualizacion publicada=(image_repo + ":latest"): to-root
+    sudo podman pull {{ publicada }}
+    sudo bash image/tests/actualizacion.sh {{ publicada }} {{ local_image }} output/actualizacion
+
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
     shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh apps/asistente/*.sh apps/asistente/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia image/system_files/usr/bin/soia-decir image/system_files/usr/bin/soia-escuchar image/system_files/usr/libexec/soia/* image/system_files/etc/xdg/plasma-workspace/env/*.sh .github/scripts/*.sh

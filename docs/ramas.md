@@ -123,9 +123,10 @@ GitHub lista en el PR todos los commits que entran. Cuando el CI está en verde,
 `produccion`).
 
 El CI del PR **enciende la imagen** en una máquina virtual y comprueba que llega a la pantalla de
-inicio sin servicios fallidos (`image/tests/arranque.sh`, decisión 63). Si falla, el artefacto
-`soia-arranque-…` trae la captura de pantalla, la consola y los avisos del sistema. La misma prueba
-se repite en `produccion` antes de publicar, también en la reconstrucción diaria.
+inicio sin servicios fallidos (`image/tests/arranque.sh`). También actualiza desde la versión
+publicada y vuelve atrás (`image/tests/actualizacion.sh`, decisión 63). Si algo falla, el artefacto
+`soia-vm-…` trae la captura de pantalla, la consola y los avisos del sistema. Las mismas pruebas se
+repiten en `produccion` antes de publicar, también en la reconstrucción diaria.
 
 **Después:** comprueba en *Actions → Construir imagen* (rama `produccion`) que se publicó y
 firmó, y que la página de progreso se actualizó. En un equipo de pruebas,
@@ -179,7 +180,7 @@ Nadie, tampoco un administrador, puede hacer push directo a `produccion`.
 
 | Workflow | Rama personal / `main` | PR a `main` o `produccion` | `produccion` |
 |---|---|---|---|
-| Construir imagen (`build.yml`) | Lint + construir + prueba de humo | Además: prueba de arranque | Además: prueba de arranque; publica en GHCR, firma, ISO pública y disco de pruebas |
+| Construir imagen (`build.yml`) | Lint + construir + prueba de humo | Además: pruebas de arranque y de actualización en VM | Además: pruebas en VM; publica en GHCR, firma, ISO pública y disco de pruebas |
 | Publicar versión (`publicar-version.yml`) | — | — | A mano: prepara en borrador la descarga pública de una ISO ya probada |
 | Página de progreso (`pages.yml`) | — | Valida y prueba si toca `progress/` | Genera y publica la página |
 | Ramas (`ramas.yml`) | — | Solo en PR a `produccion`: comprueba el origen | — |

@@ -149,30 +149,38 @@ jobs:
       - name: Prueba de humo
         run: bash image/tests/smoke.sh "localhost/${IMAGE_NAME}:ci"
 
-      # La enciende de verdad en una máquina virtual. Va antes de publicar: una imagen que no
-      # arranca, o que arranca con un servicio fallido, no llega a GHCR ni mueve `latest`, tampoco
-      # en la reconstrucción diaria (decisión 63). En un push a otra rama no se hace: ya la pasa
-      # su PR. Tarda unos 5 minutos.
-      - name: Preparar la prueba de arranque
+      # Se enciende de verdad en una máquina virtual, recién instalada y también actualizando desde
+      # la versión publicada. Va antes de publicar: si no arranca, si queda un servicio fallido o si
+      # no se puede volver atrás, no llega a GHCR ni mueve `latest`, tampoco en la reconstrucción
+      # diaria (decisión 63). En un push a otra rama no se hace: ya la pasa su PR.
+      - name: Preparar las pruebas en máquina virtual
+        id: vm
         if: github.event_name != 'push' || github.ref == 'refs/heads/produccion'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-x86 ovmf > /dev/null
-          # `bootc install` necesita la imagen en el almacén de root.
+          sudo apt-get install -y -qq qemu-system-x86 ovmf skopeo > /dev/null
+          # `bootc install` necesita las imágenes en el almacén de root.
           podman save "localhost/${IMAGE_NAME}:ci" | sudo podman load
+          sudo podman pull -q "${SOIA_IMAGE_REPO}:latest"
 
       - name: Prueba de arranque
-        id: arranque
-        if: github.event_name != 'push' || github.ref == 'refs/heads/produccion'
+        if: steps.vm.outcome == 'success'
         timeout-minutes: 15
-        run: sudo bash image/tests/arranque.sh "localhost/${IMAGE_NAME}:ci" output/arranque
+        run: sudo bash image/tests/arranque.sh "localhost/${IMAGE_NAME}:ci" output/vm/arranque
 
-      - name: Guardar lo que se vio al arrancar
-        if: ${{ !cancelled() && (steps.arranque.outcome == 'success' || steps.arranque.outcome == 'failure') }}
+      - name: Prueba de actualización y vuelta atrás
+        if: steps.vm.outcome == 'success'
+        timeout-minutes: 25
+        run: |
+          sudo bash image/tests/actualizacion.sh "${SOIA_IMAGE_REPO}:latest" \
+            "localhost/${IMAGE_NAME}:ci" output/vm/actualizacion
+
+      - name: Guardar lo que se vio en la máquina virtual
+        if: ${{ !cancelled() && steps.vm.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: soia-arranque-${{ steps.vars.outputs.version }}
-          path: output/arranque
+          name: soia-vm-${{ steps.vars.outputs.version }}
+          path: output/vm
           if-no-files-found: warn
           retention-days: 7
 
