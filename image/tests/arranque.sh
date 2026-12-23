@@ -40,7 +40,7 @@ podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t \
     /trabajo/disco.raw >"${OUT}/instalar.log" 2>&1 ||
     { tail -40 "${OUT}/instalar.log"; echo "FALLO la imagen no se puede instalar"; exit 1; }
 
-step "Encender"
+step "Encender ($(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1))"
 accel=(-accel tcg -cpu max)
 [[ ! -w /dev/kvm ]] || accel=(-accel kvm -cpu host)
 nic="user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:${PORT}-:22"
