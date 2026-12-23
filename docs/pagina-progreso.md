@@ -24,7 +24,7 @@ progress/roadmap.yml ──► validar ──► pruebas ──► generar site/
 ```
 
 1. **Validar.** `python -m soia_progress check` revisa la estructura, los estados
-   permitidos, que los pesos sumen 100, que no haya ids repetidos, que las tareas hechas
+   permitidos, que los pesos de cada etapa sumen 100, que no haya ids repetidos, que las tareas hechas
    tengan fecha y que solo Manu o Jorge figuren como validadores.
 2. **Probar.** Pruebas del cálculo, de la validación y de la página, incluida una que
    comprueba que el HTML no carga nada externo.
@@ -136,7 +136,9 @@ obligatoria de workflows de colaboradores externos y las reglas de ramas de
 
 - **Tarea:** `hecho` = 100 %, `en_curso` = 50 %, `pendiente` = 0 %.
 - **Fase:** media de sus tareas.
-- **Total:** media de las fases ponderada por su `peso` (los pesos suman 100).
+- **Etapa:** media de sus fases ponderada por su `peso` (los pesos de cada etapa suman 100).
+- **Total:** el de la última etapa. Las anteriores se enseñan aparte, con su propio porcentaje, y
+  la evolución empieza de cero con cada una.
 - Los porcentajes se muestran **redondeados hacia abajo**: la página nunca enseña 100 %
   si no se ha llegado.
 
@@ -149,7 +151,8 @@ obligatoria de workflows de colaboradores externos y las reglas de ramas de
 | Pendiente de prueba | 100 % pero ninguna persona la ha validado todavía. |
 | Completada | 100 % **y** validada por Manu o Jorge. |
 
-La **fase actual** (la destacada) es la primera con tareas sin terminar. Una fase al 100 %
+La **fase actual** (la destacada) es la primera con tareas sin terminar de la última etapa que tenga
+alguna. Una fase al 100 %
 que espera su prueba ("Pendiente de prueba") no tapa a la siguiente: sigue apareciendo así en
 la hoja de ruta hasta que Manu o Jorge la validen. Si todas están al 100 %, la actual es la
 primera que espera su prueba.
@@ -161,7 +164,8 @@ fases:
   - id: f1                       # único, minúsculas, cifras y guiones
     nombre: "ISO base SOIA"
     descripcion: "Frase corta."
-    peso: 10                     # entero; la suma de todas las fases es 100
+    etapa: 1                     # opcional (1 si no está): en orden y sin saltos
+    peso: 10                     # entero; las fases de una misma etapa suman 100
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
       - {id: f1-cosign, titulo: "Firma con cosign", estado: hecho, fecha: 2026-12-20}

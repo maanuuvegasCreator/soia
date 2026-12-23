@@ -30,6 +30,7 @@ def phase(
     weight: int,
     tasks: list[str],
     validation: str = NO_VALIDATION,
+    stage: int | None = None,
 ) -> str:
     """Una fase en YAML. Cada tarea es «id:estado» (las «hecho» reciben fecha)."""
     lines = [
@@ -38,6 +39,7 @@ def phase(
         "    descripcion: Descripción.",
         f"    peso: {weight}",
         f"    validacion: {validation}",
+        *([] if stage is None else [f"    etapa: {stage}"]),
         "    tareas:",
     ]
     for spec in tasks:

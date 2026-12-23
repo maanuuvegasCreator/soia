@@ -38,6 +38,8 @@ from .model import (
     phase_percent,
     phase_status,
     project_percent,
+    stage_name,
+    stages,
 )
 from .safety import EMAIL, clean_text
 from .sources import Commit, RepoInfo, RunSummary, VmReport, WorkflowRun
@@ -684,7 +686,16 @@ def _phase_detail(index: int, phase: Phase, data: PageData, is_current: bool) ->
 
 def _roadmap(data: PageData, current: Phase | None) -> str:
     rows = []
+    several = len(stages(data.roadmap)) > 1
+    stage = 0
     for index, phase in enumerate(data.roadmap.phases):
+        if several and phase.stage != stage:
+            stage = phase.stage
+            stage_percent = display_percent(project_percent(data.roadmap, stage))
+            rows.append(
+                f'<tr class="stage-row"><th scope="rowgroup" colspan="6">'
+                f"{_e(stage_name(stage).capitalize())} · {stage_percent} %</th></tr>"
+            )
         status = phase_status(phase)
         percent = display_percent(phase_percent(phase))
         done = sum(1 for t in phase.tasks if t.state == "hecho")
@@ -886,7 +897,8 @@ def render_page(data: PageData) -> str:
     <div class="three-col">
       <div class="card"><h3>Cómo se calcula</h3>
         <p>Tarea hecha = 100 %, en curso = 50 %, pendiente = 0 %. Cada fase es la media de sus
-          tareas y el total, la media de las fases ponderada por su peso.</p>
+          tareas y el de cada etapa, la media de sus fases ponderada por su peso. El número
+          grande es el de la última etapa.</p>
         <p>«Hecha» significa construida y probada. Una fase solo cuenta como
           <strong>Completada</strong> cuando una persona del equipo la ha probado y la ha
           validado; al 100 % sin validar aparece como «Pendiente de prueba».</p>

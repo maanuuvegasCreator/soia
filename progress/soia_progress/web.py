@@ -25,6 +25,8 @@ from .model import (
     phase_percent,
     phase_status,
     project_percent,
+    stage_name,
+    stages,
 )
 from .render import CSP, local
 
@@ -67,17 +69,39 @@ def _phase_item(number: int, roadmap: Roadmap) -> str:
     )
 
 
+def _progress_text(roadmap: Roadmap) -> str:
+    """«70 % hecho» o, si hay varias, el porcentaje de cada etapa."""
+    percents = {s: display_percent(project_percent(roadmap, s)) for s in stages(roadmap)}
+    if len(percents) == 1:
+        return f"{next(iter(percents.values()))} % hecho"
+    return " · ".join(f"{stage_name(s)}, {percent} %" for s, percent in percents.items())
+
+
+def _phase_list(roadmap: Roadmap) -> str:
+    """Las fases y, si hay varias etapas, un rótulo delante de cada una."""
+    several = len(stages(roadmap)) > 1
+    items = []
+    stage = 0
+    for number, phase in enumerate(roadmap.phases):
+        if several and phase.stage != stage:
+            stage = phase.stage
+            percent = display_percent(project_percent(roadmap, stage))
+            name = html.escape(stage_name(stage).capitalize())
+            items.append(f'      <li class="etapa">{name} · {percent} %</li>')
+        items.append(_phase_item(number, roadmap))
+    return "\n".join(items)
+
+
 def render_web(template: str, roadmap: Roadmap, now: dt.datetime) -> str:
     """Rellena la plantilla de la web con el estado del roadmap (el publicado)."""
     missing = [p for p in PLACEHOLDERS if p not in template]
     if missing:
         raise WebError(f"a web/index.html le faltan los huecos {', '.join(missing)}.")
     today = local(now).date()  # la fecha en España, como la página de progreso
-    phases = "\n".join(_phase_item(i, roadmap) for i in range(len(roadmap.phases)))
     return (
         template.replace("{{csp}}", html.escape(CSP))
-        .replace("{{progreso}}", str(display_percent(project_percent(roadmap))))
-        .replace("{{fases}}", phases)
+        .replace("{{progreso}}", html.escape(_progress_text(roadmap)))
+        .replace("{{fases}}", _phase_list(roadmap))
         .replace("{{fecha}}", f"{today.day} de {MONTHS[today.month - 1]} de {today.year}")
     )
 
