@@ -6,6 +6,7 @@
 | `build_files/` | `build.sh` y los pasos `NN-*.sh` (identidad, firma, privacidad, idioma, escritorio, apps). Se montan, no se copian a la imagen. |
 | `system_files/` | Árbol de archivos que se copia tal cual sobre `/`. |
 | `tests/smoke.sh` | Prueba de humo sobre la imagen construida (CI y local). |
+| `tests/arranque.sh` | Prueba de arranque: instala la imagen en un disco virtual, la enciende con QEMU y comprueba que llega a la pantalla de inicio sin servicios fallidos (CI y local, `just test-arranque`). |
 | `tests/check-conexiones.sh` | Comprueba que `docs/conexiones.md` y `conexiones.list` coinciden. |
 | `disk_config/vm.toml` | bootc-image-builder: qcow2/VMDK de **pruebas** (usuario `soia` sin contraseña, solo con la clave SSH de pruebas). |
 | `installer/` | Contenedor instalador de la **ISO pública** (osbuild/image-builder, `generic-iso`): Anaconda, kickstart parcial, menú y marca SOIA. |

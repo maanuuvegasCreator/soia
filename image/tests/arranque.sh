@@ -45,9 +45,12 @@ accel=(-accel tcg -cpu max)
 [[ ! -w /dev/kvm ]] || accel=(-accel kvm -cpu host)
 nic="user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:${PORT}-:22"
 [[ "${SOIA_RED:-no}" == si ]] || nic+=",restrict=on"
-cp /usr/share/OVMF/OVMF_VARS_4M.fd "${WORK}/vars.fd"
+# Ubuntu trae los nombres con _4M; Fedora, también sin él.
+fw=/usr/share/OVMF/OVMF
+[[ -e "${fw}_CODE_4M.fd" ]] && fw_size=_4M || fw_size=""
+cp "${fw}_VARS${fw_size}.fd" "${WORK}/vars.fd"
 qemu-system-x86_64 -machine q35 "${accel[@]}" -smp "$(nproc)" -m 6G \
-    -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    -drive "if=pflash,format=raw,readonly=on,file=${fw}_CODE${fw_size}.fd" \
     -drive "if=pflash,format=raw,file=${WORK}/vars.fd" \
     -drive "file=${WORK}/disco.raw,if=virtio,format=raw,cache=unsafe" \
     -nic "${nic}" -device virtio-vga -display none \

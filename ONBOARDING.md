@@ -137,6 +137,7 @@ Informes de las pruebas en [docs/pruebas/](docs/pruebas/) (el último:
 | `image/build_files/NN-*.sh` | Un script por área: 10 identidad, 20 firma, 30 privacidad, 35 actualizaciones, 40 idioma, 50 escritorio, 60 apps, 70 herramientas, 75 IA, 77 asistente, 80 hardware | Al cambiar el sistema. **Un área nueva = un script nuevo** |
 | `image/system_files/` | Archivos que se copian tal cual sobre `/` (servicios systemd, configuración de KDE, comandos `soia-*`) | Al añadir configuración o servicios |
 | `image/tests/smoke.sh` | Prueba de humo de la imagen | Cada vez que cambies la imagen: añade su comprobación |
+| `image/tests/arranque.sh` | Prueba de arranque: enciende la imagen en una VM | Si añades un servicio que tiene que estar en marcha al arrancar |
 | `image/installer/` | Contenedor instalador de la ISO pública (Anaconda + marca SOIA) | Al tocar la instalación |
 | `image/disk_config/` | `vm.toml` (disco de pruebas; la ISO pública sale de `image/installer/`) | Raramente |
 | `core/` | El agente (Python, solo biblioteca estándar): catálogo, daemon, ejecutor, historial y memoria | Frente "agente" |
@@ -345,6 +346,7 @@ con una herramienta de ejemplo y su prueba.
 | `just` | Lista todas las recetas |
 | `just check` | shellcheck, conexiones documentadas, ISO pública sin usuarios ni claves |
 | `just build` / `just test` | Construir la imagen / prueba de humo |
+| `just test-arranque` | Encender la imagen en una VM y comprobar que arranca bien (pide sudo) |
 | `just shell` | Shell dentro de la imagen (como contenedor) |
 | `just build-iso` | ISO pública en `output/bootiso/install.iso` (pide sudo) |
 | `just build-vm` / `just run-vm` | Disco de pruebas y arrancarlo en QEMU |

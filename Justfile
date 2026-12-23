@@ -36,6 +36,10 @@ build:
 test:
     bash image/tests/smoke.sh {{ local_image }}
 
+# Enciende la imagen en una VM y comprueba que arranca sin fallos (pide sudo; QEMU, OVMF, ~5 min)
+test-arranque: to-root
+    sudo bash image/tests/arranque.sh {{ local_image }} output/arranque
+
 # Comprobaciones que no necesitan construir (lo mismo que el job "lint" de CI)
 check:
     shellcheck image/build_files/*.sh image/tests/*.sh image/llama/*.sh apps/asistente/*.sh apps/asistente/tests/*.sh image/system_files/usr/bin/soia-privacy-check image/system_files/usr/bin/soia-informe-hardware image/system_files/usr/bin/soia-ia image/system_files/usr/bin/soia-decir image/system_files/usr/bin/soia-escuchar image/system_files/usr/libexec/soia/* image/system_files/etc/xdg/plasma-workspace/env/*.sh .github/scripts/*.sh
