@@ -181,6 +181,7 @@ Nadie, tampoco un administrador, puede hacer push directo a `produccion`.
 | Workflow | Rama personal / `main` | PR a `main` o `produccion` | `produccion` |
 |---|---|---|---|
 | Construir imagen (`build.yml`) | Lint + construir + prueba de humo | Además: pruebas de arranque y de actualización en VM | Además: pruebas en VM; publica en GHCR, firma, ISO pública y disco de pruebas |
+| Acierto del asistente (`acierto.yml`) | — | Si cambia lo que ve el modelo, lo mide antes y después | — |
 | Publicar versión (`publicar-version.yml`) | — | — | A mano: prepara en borrador la descarga pública de una ISO ya probada |
 | Página de progreso (`pages.yml`) | — | Valida y prueba si toca `progress/` | Genera y publica la página |
 | Ramas (`ramas.yml`) | — | Solo en PR a `produccion`: comprueba el origen | — |

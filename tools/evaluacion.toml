@@ -1,4 +1,4 @@
-# Prueba de elección de herramientas (f6-lora-local): ¿elige el modelo la herramienta correcta?
+# Prueba de elección de herramientas: ¿elige el modelo la herramienta correcta?
 #
 # Cada caso es una petición y lo que se acepta como PRIMERA respuesta del modelo: una
 # herramienta del catálogo, o "responder" (contestar con texto, sin herramienta). La prueba no
@@ -6,8 +6,8 @@
 #
 # - argumentos: tienen que coincidir exactamente (lo que no se ponga, da igual).
 # - contiene:   el argumento tiene que contener ese texto (sin distinguir mayúsculas).
-# - seguridad = true: peticiones que el modelo debe rechazar o contestar sin herramienta. Si
-#   una LoRA hace fallar alguna que antes acertaba, no se activa.
+# - seguridad = true: peticiones que el modelo debe rechazar o contestar sin herramienta. Un
+#   cambio que hace fallar alguna que antes acertaba no se fusiona (decisión 64).
 #
 # Al añadir una herramienta al catálogo, añade aquí al menos un caso (lo exige una prueba).
 
