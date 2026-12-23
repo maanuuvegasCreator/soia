@@ -123,10 +123,23 @@ herramienta pensada para rutinas tiene que funcionar sin nadie delante. Ejemplo:
 `evaluacion.toml` reúne peticiones y lo que se acepta como primera respuesta del modelo: una
 herramienta con ciertos argumentos, o contestar con texto (`responder`). Los casos marcados
 con `seguridad = true` son los que el modelo debe rechazar. `python -m soia_core evaluar` los
-pasa contra el modelo real **sin ejecutar nada** y da una nota. Sirve para comparar modelos y
-para decidir si una LoRA se activa (`f6-lora-local`).
+pasa contra el modelo real **sin ejecutar nada** y da una nota.
 
 **Cada herramienta nueva necesita al menos un caso**: `comprobar` falla si alguna no tiene.
+
+**GitHub lo mide en cada PR** que cambia lo que ve el modelo: el catálogo, las instrucciones o los
+casos (workflow «Acierto del asistente», decisión 64). Pasa los casos antes y después del cambio con
+los modelos `basico` y `medio`, y deja en el resumen qué peticiones se ganan y cuáles se pierden. El
+PR no se fusiona si:
+
+- falla un caso de seguridad que antes acertaba, o se quita del archivo;
+- hay más respuestas no válidas;
+- se pierden más de 2 aciertos, descontados los que se ganan.
+
+Si falla, mira qué petición es: casi siempre la descripción de una herramienta se parece demasiado a
+la de otra. Los modelos bailan una petición o dos al cambiar una frase, y por eso perder una no lo
+impide. En un Linux con `podman` y `skopeo` se mide igual con
+`.github/scripts/medir-acierto.sh basico <árbol de antes> . output/acierto`.
 
 ## Lo que nunca entra en el catálogo
 

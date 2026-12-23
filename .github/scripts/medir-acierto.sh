@@ -16,6 +16,7 @@ OUT="$(realpath -m "${4:?falta la carpeta de resultados}")"
 REPO="${SOIA_IMAGE_REPO:-ghcr.io/maanuuvegascreator/soia}"
 WORK="$(mktemp -d)"
 NAME="soia-acierto-$$"
+# shellcheck disable=SC2329  # la llama trap
 cleanup() {
     podman rm -f "${NAME}" >/dev/null 2>&1 || true
     rm -rf "${WORK:?}"
