@@ -1,0 +1,66 @@
+---
+# Prueba el instalador cuando un PR lo cambia (decisión 65): construye la ISO con el instalador
+# del PR y la imagen publicada, la instala sola en una máquina virtual sin internet y enciende lo
+# instalado. La ISO que se ofrece se prueba igual en build.yml. No publica nada.
+name: Instalador
+
+on:
+  pull_request:
+    paths:
+      - "image/installer/**"
+      - "image/tests/iso.sh"
+      - "image/tests/vm.sh"
+      - ".github/scripts/construir-iso.sh"
+      - ".github/workflows/instalador.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: instalador-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # La misma versión que build.yml.
+  IB_IMAGE: ghcr.io/osbuild/image-builder-cli@sha256:e4452a7306bc65de0638982da2f00ca48e95c0359e5bcc6342b6cec9708af14c
+
+jobs:
+  probar:
+    name: Construir la ISO e instalarla
+    # ubuntu-24.04: igual que la ISO pública (build.yml).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Liberar espacio en el runner
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+
+      - name: Construir la ISO con la imagen publicada
+        run: |
+          echo "SOIA_IMAGE_REPO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/soia" >> "${GITHUB_ENV}"
+          export SOIA_IMAGE_REPO="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/soia"
+          sudo podman pull -q "${SOIA_IMAGE_REPO}:latest"
+          bash .github/scripts/construir-iso.sh iso/soia.iso
+
+      - name: Instalarla y encender lo instalado
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf > /dev/null
+          version="$(sudo podman run --rm --entrypoint /usr/bin/bash "${SOIA_IMAGE_REPO}:latest" \
+            -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"')"
+          sudo -E bash image/tests/iso.sh iso/soia.iso "${version}" output/prueba-iso
+
+      - name: Guardar lo que se vio al instalar
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: soia-prueba-instalador
+          path: output/prueba-iso
+          if-no-files-found: warn
+          retention-days: 7

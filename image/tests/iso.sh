@@ -26,6 +26,7 @@ mkdir "${WORK}/oemdrv"
 {
     sed "s|@SOIA_IMAGE_REPO@|${REPO}|g" "${HERE}/../installer/interactive-defaults.ks"
     cat <<KS
+graphical --non-interactive
 ignoredisk --only-use=vda
 zerombr
 clearpart --all --initlabel

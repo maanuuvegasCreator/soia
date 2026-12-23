@@ -64,7 +64,7 @@ RUN mkdir -p /usr/lib/bootc/install && \
     bootc install print-configuration | jq -e '."enforce-container-sigpolicy" == true'
 
 # --- Archivos temporales en el disco, no en la memoria -------------------------------------
-# Sin esto hacen falta más de 6 GB de memoria para instalar (ver el propio archivo).
+# Sin esto hacen falta 8 GB de memoria para instalar (ver el propio archivo).
 COPY bootc-en-disco.sh /tmp/bootc-en-disco.sh
 RUN install -d /usr/libexec/soia && mv /usr/bin/bootc /usr/libexec/soia/bootc && \
     install -m 0755 /tmp/bootc-en-disco.sh /usr/bin/bootc && rm /tmp/bootc-en-disco.sh && \
