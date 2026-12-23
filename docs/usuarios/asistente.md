@@ -6,6 +6,12 @@ El asistente es una inteligencia artificial que **funciona dentro de tu ordenado
 necesita internet para responder y nada de lo que le escribes sale de tu equipo: el
 sistema le impide usar la red.
 
+## La primera vez
+
+Al entrar por primera vez sale una **bienvenida** de tres pasos: qué hace el asistente, dos extras
+que puedes activar (hablarle y buscar en tus documentos) y unos ejemplos para probar. Puedes
+saltarla y volver a verla cuando quieras en **Ajustes → Bienvenida**.
+
 ## Abrirlo
 
 - Tecla **Windows + I** (en Linux se llama tecla *Meta*), o
@@ -28,7 +34,7 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 
 > **Recién instalado**, el asistente aún no tiene su modelo de IA (2,4 GB en un equipo con 8 GB de
 > memoria). Se descarga solo un minuto después de encender el equipo, si hay internet y la
-> conexión no es de uso medido. Mientras falte, te dirá que todavía no puede contestar. Después se
+> conexión no es de uso medido. Mientras tanto, la bienvenida y el propio asistente te dicen cuánto falta. Después se
 > prepara solo durante un par de minutos: si preguntas en ese rato, la primera respuesta tarda más.
 
 ## Qué le puedes pedir

@@ -138,6 +138,19 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // La bienvenida ocupa la ventana entera, encima de la conversación (f9-bienvenida).
+    function showWelcome() {
+        if (root.pageStack.layers.depth === 1)
+            root.pageStack.layers.push(welcomePage);
+    }
+
+    function closeWelcome() {
+        root.pageStack.layers.clear();
+        while (root.pageStack.depth > 1)
+            root.pageStack.pop();
+        input.forceActiveFocus();
+    }
+
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
     function answered(index) {
         conversation.setProperty(index, "propuesta", "");
@@ -177,12 +190,43 @@ Kirigami.ApplicationWindow {
         preparer.prepare();
         suggestionClient.requestSuggestions();
         voice.refresh();
+        readiness.refresh();
         Qt.callLater(() => input.forceActiveFocus());
     }
 
     // Solo para avisar de que se va a usar la IA; su respuesta no se enseña.
     AgentClient {
         id: preparer
+    }
+
+    // Cuánto falta para poder usar la IA en un equipo recién instalado (f9-bienvenida).
+    PreparationControl {
+        id: readiness
+
+        property bool eraPendiente: false
+
+        // Al terminar la descarga, el agente se entera sin esperar a la primera pregunta.
+        onChanged: {
+            if (eraPendiente && !pending)
+                preparer.prepare();
+            eraPendiente = pending;
+        }
+    }
+
+    Component {
+        id: welcomePage
+
+        Bienvenida {
+            preparacion: readiness
+            voz: voice
+            busqueda: search
+            ocupado: agent.busy
+            onTerminada: root.closeWelcome()
+            onPedida: texto => {
+                root.closeWelcome();
+                root.ask(texto);
+            }
+        }
     }
 
     AgentClient {
@@ -323,6 +367,12 @@ Kirigami.ApplicationWindow {
                     explicacion: i18n("Qué versión tienes y cómo volver a la anterior"),
                     icono: "system-software-update",
                     pagina: updatesPage
+                },
+                {
+                    titulo: i18n("Bienvenida"),
+                    explicacion: i18n("Volver a ver lo que puede hacer el asistente"),
+                    icono: "help-about-symbolic",
+                    accion: () => root.showWelcome()
                 }
             ]
             onAbrir: pagina => root.pageStack.push(pagina)
@@ -485,6 +535,15 @@ Kirigami.ApplicationWindow {
                 spacing: Kirigami.Units.smallSpacing
                 visible: conversation.count === 0
 
+                Preparacion {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 40
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.margins: Kirigami.Units.gridUnit
+                    visible: conversation.count === 0 && readiness.pending
+                    preparacion: readiness
+                }
+
                 Ejemplos {
                     id: examples
 
@@ -493,11 +552,11 @@ Kirigami.ApplicationWindow {
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 40
                     Layout.alignment: Qt.AlignHCenter
                     // Centrados en el hueco cuando no hay nada más que enseñar.
-                    Layout.topMargin: Math.max(Kirigami.Units.gridUnit, root.sugerencias.length > 0 ? 0 : (list.height - implicitHeight) / 3)
+                    Layout.topMargin: Math.max(Kirigami.Units.gridUnit, root.sugerencias.length > 0 || readiness.pending ? 0 : (list.height - implicitHeight) / 3)
                     Layout.bottomMargin: Kirigami.Units.gridUnit
                     Layout.leftMargin: Kirigami.Units.gridUnit
                     Layout.rightMargin: Kirigami.Units.gridUnit
-                    ocupado: agent.busy
+                    ocupado: agent.busy || readiness.pending
                     onElegido: texto => root.ask(texto)
                 }
 
