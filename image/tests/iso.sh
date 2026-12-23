@@ -26,7 +26,6 @@ mkdir "${WORK}/oemdrv"
 {
     sed "s|@SOIA_IMAGE_REPO@|${REPO}|g" "${HERE}/../installer/interactive-defaults.ks"
     cat <<KS
-graphical --non-interactive
 ignoredisk --only-use=vda
 zerombr
 clearpart --all --initlabel
@@ -35,13 +34,16 @@ bootloader --append="console=tty0 console=ttyS0 systemd.wants=sshd.service"
 rootpw --lock
 user --name=prueba --groups=wheel --lock
 poweroff
+%pre
+# Si falla, Anaconda se queda esperando a que alguien lea el error: se copia a la consola y se
+# apaga, con tiempo para la captura de pantalla.
+setsid bash -c 'until grep -qs "installation failed" /tmp/anaconda.log /tmp/program.log; do sleep 5; done
+sleep 20
+{ echo; echo "${FAILED}"; tail -n 40 /tmp/anaconda.log /tmp/program.log; } >/dev/ttyS0
+systemctl poweroff --force' </dev/null >/dev/null 2>&1 &
+%end
 %pre-install
 { echo; free -m; df -h /var/tmp /mnt/sysimage; } >/dev/ttyS0
-%end
-%onerror
-{ echo; echo "${FAILED}"; tail -n 40 /tmp/anaconda.log /tmp/packaging.log /tmp/program.log; } >/dev/ttyS0
-sleep 30
-systemctl poweroff --force
 %end
 %post
 echo 'f~ /root/.ssh/authorized_keys 600 root root - $(base64 -w0 "${WORK}/clave.pub")' >/etc/tmpfiles.d/soia-prueba.conf

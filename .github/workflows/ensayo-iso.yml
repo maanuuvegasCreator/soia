@@ -39,8 +39,8 @@ jobs:
           extra = ("%pre-install\nmkdir -p /usr/libexec/soia && mv /usr/bin/bootc /usr/libexec/soia/bootc\n"
                    f"echo {code} | base64 -d >/usr/bin/bootc; chmod 755 /usr/bin/bootc\n"
                    "(while sleep 20; do { date +%T; df -h /var/tmp /mnt/sysimage; free -m; } >/dev/ttyS0; done) >/dev/null 2>&1 &\n%end\n")
-          assert s.count("%onerror\n") == 1
-          p.write_text(s.replace("%onerror\n", extra + "%onerror\n"))
+          assert s.count("%post\n") == 1
+          p.write_text(s.replace("%post\n", extra + "%post\n"))
           EOF
       - name: Instalar y arrancar
         env:
