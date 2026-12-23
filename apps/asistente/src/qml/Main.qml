@@ -278,6 +278,19 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // Versiones del sistema (decisión 66): ver cuál hay y volver a la anterior.
+    UpdateControl {
+        id: updates
+    }
+
+    Component {
+        id: updatesPage
+
+        Actualizaciones {
+            versiones: updates
+        }
+    }
+
     Component {
         id: routinesPage
 
@@ -348,6 +361,13 @@ Kirigami.ApplicationWindow {
                 displayHint: Kirigami.DisplayHint.KeepVisible
                 tooltip: i18n("Buscar en tus documentos y elegir en qué carpetas")
                 onTriggered: root.pageStack.push(searchPage)
+            },
+            Kirigami.Action {
+                text: i18n("Actualizaciones")
+                icon.name: "system-software-update"
+                displayHint: Kirigami.DisplayHint.KeepVisible
+                tooltip: i18n("Qué versión tienes y cómo volver a la anterior")
+                onTriggered: root.pageStack.push(updatesPage)
             },
             Kirigami.Action {
                 id: newConversationAction

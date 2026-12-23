@@ -184,7 +184,7 @@ fases:
       - {id: f8-arranque-ci, titulo: "Arrancar la imagen en el CI antes de mover latest", estado: hecho, fecha: 2026-12-23, responsable: Manu, suplente: Jorge}
       - {id: f8-actualizar-ci, titulo: "Probar en el CI la actualización de la versión publicada a la nueva, y volver atrás", estado: hecho, fecha: 2026-12-23, responsable: Manu, suplente: Jorge, depende: [f8-arranque-ci]}
       - {id: f8-iso-ci, titulo: "Instalar la ISO sola en cada promoción y comprobar que arranca", estado: pendiente, responsable: Jorge, suplente: Manu, depende: [f8-arranque-ci]}
-      - {id: f8-volver-atras, titulo: "Volver a la versión anterior con un botón, sin terminal", estado: pendiente, responsable: Alejandro, suplente: Donovan}
+      - {id: f8-volver-atras, titulo: "Volver a la versión anterior con un botón, sin terminal", estado: en_curso, responsable: Alejandro, suplente: Donovan}
       - {id: f8-acierto-ci, titulo: "Medir el acierto del asistente al cambiar el catálogo o sus instrucciones", estado: hecho, fecha: 2026-12-23, responsable: Ramirazo, suplente: Donovan}
 
   - id: f9

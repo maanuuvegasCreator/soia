@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Versiones de S.O.I.A. en este equipo: ver cuál hay, volver a la anterior y pausar las
+# actualizaciones (f8-volver-atras, decisión 66). Lo usa la página «Actualizaciones» del
+# Asistente; también vale en la terminal.
+#
+#   soia-version estado      JSON: la versión en marcha, la preparada, la otra que hay guardada,
+#                            cuál arrancará y hasta cuándo están en pausa las actualizaciones.
+#   soia-version volver      el próximo arranque será con la otra versión guardada.
+#   soia-version quedarse    el próximo arranque será con la versión en marcha (cancela «volver»).
+#   soia-version reanudar    quita la pausa y busca ya una versión nueva.
+#   soia-version toca        ¿toca actualizar? Lo pregunta la actualización automática.
+#
+# Si la versión elegida es la más antigua de las dos, el sistema deja de actualizarse solo
+# durante unos días: sin eso, la actualización de la noche devolvería a la persona a la versión
+# que le fallaba. Las aplicaciones se siguen actualizando. La pausa caduca sola para que nadie se
+# quede sin arreglos de seguridad por olvido.
+#
+# No es una herramienta del agente de IA ni puede serlo (decisión 24): solo lo lanza la persona, y
+# cambiar algo pide la contraseña de administrador (polkit, org.soia.version). No admite ninguna
+# imagen como argumento: solo se puede elegir entre las dos versiones que ya están en el equipo.
+set -euo pipefail
+
+# En /var, que comparten las dos versiones (cada una tiene su propio /etc).
+PAUSA=/var/lib/soia/actualizaciones-en-pausa
+DIAS_PAUSA=7
+
+# Hasta cuándo están en pausa (segundos desde 1970); 0 si no lo están. Una marca que no se
+# entiende no pausa nada.
+pausa_hasta() {
+    local hasta=""
+    read -r hasta 2>/dev/null <"${PAUSA}" || true
+    if [[ "${hasta}" =~ ^[0-9]{1,12}$ ]] && ((hasta > $(date +%s))); then
+        echo "${hasta}"
+    else
+        echo 0
+    fi
+}
+
+# rpm-ostree lo cuenta sin permiso de administrador, en el orden en que arrancarán.
+estado() {
+    rpm-ostree status --json | jq -c --argjson pausa "$(pausa_hasta)" '
+        def ficha: if . == null then null else {version: (.version // ""), fecha: (.timestamp // 0)} end;
+        .deployments as $todas
+        | ($todas | map(select(.staged != true))) as $guardadas
+        | {
+            actual: ($todas | map(select(.booted)) | first | ficha),
+            preparada: ($todas | map(select(.staged == true)) | first | ficha),
+            otra: ($guardadas | map(select(.booted | not)) | first | ficha),
+            cambia: ($guardadas | first | .booted | not),
+            pausa_hasta: $pausa
+          }'
+}
+
+# Deja elegida para el próximo arranque la versión en marcha (true) o la otra (false).
+elegir() {
+    local seguir="$1" ahora
+    ahora="$(estado)"
+    if [[ "$(jq '.otra == null' <<<"${ahora}")" == true ]]; then
+        echo "Este equipo no guarda todavía ninguna versión anterior." >&2
+        exit 1
+    fi
+    # La pausa va antes: si justo ahora se está preparando una actualización, se corta y no
+    # empieza otra que cambie lo que se acaba de elegir.
+    if [[ "$(jq --argjson s "${seguir}" 'if $s then .actual.fecha < .otra.fecha else .otra.fecha < .actual.fecha end' \
+        <<<"${ahora}")" == true ]]; then
+        install -d -m 0755 /var/lib/soia
+        date -d "+${DIAS_PAUSA} days" +%s >"${PAUSA}"
+        chmod 0644 "${PAUSA}"
+        systemctl stop rpm-ostreed-automatic.service
+    else
+        rm -f "${PAUSA}"
+    fi
+    # `bootc rollback` alterna entre las dos: solo se llama si hace falta cambiar.
+    if [[ "$(jq '.cambia | not' <<<"${ahora}")" != "${seguir}" ]] && ! bootc rollback >&2; then
+        rm -f "${PAUSA}"
+        echo "No se ha podido cambiar de versión." >&2
+        exit 1
+    fi
+}
+
+accion="${1:-estado}"
+case "${accion}" in
+estado)
+    estado
+    ;;
+toca)
+    hasta="$(pausa_hasta)"
+    if [[ "${hasta}" != 0 ]]; then
+        echo "Actualizaciones del sistema en pausa hasta el $(date -d "@${hasta}" '+%d/%m/%Y')."
+        exit 1
+    fi
+    ;;
+volver | quedarse | reanudar)
+    if [[ "${EUID}" -ne 0 ]]; then
+        exec pkexec /usr/bin/soia-version "${accion}"
+    fi
+    case "${accion}" in
+    volver)
+        elegir false
+        echo "Listo: al reiniciar arrancará la otra versión."
+        ;;
+    quedarse)
+        elegir true
+        echo "Listo: al reiniciar seguirás en la versión de ahora."
+        ;;
+    reanudar)
+        rm -f "${PAUSA}"
+        systemctl start --no-block rpm-ostreed-automatic.service
+        echo "Actualizaciones en marcha: si hay una versión nueva, se prepara en segundo plano."
+        ;;
+    esac
+    ;;
+*)
+    echo "Uso: soia-version [estado|volver|quedarse|reanudar]" >&2
+    exit 2
+    ;;
+esac

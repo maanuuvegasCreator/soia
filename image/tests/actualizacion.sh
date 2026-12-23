@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prueba de actualización: instala la versión publicada, la actualiza a la imagen nueva, comprueba
-# que arranca bien y conserva lo de la persona, y vuelve a la versión anterior con `bootc rollback`.
+# que arranca bien y conserva lo de la persona, y vuelve a la versión anterior con `soia-version`, lo
+# mismo que hace el botón del Asistente (decisión 66).
 #
 # Uso: sudo bash image/tests/actualizacion.sh <imagen publicada> <imagen nueva> [carpeta de resultados]
 #   Las dos tienen que estar en el almacén de podman de root.
@@ -49,7 +50,13 @@ check "Conserva los ajustes del sistema" 'grep -qx ajuste /etc/soia-prueba.conf'
 [[ ${fail} -eq 0 ]] || finish actualización
 
 step "Volver a la versión anterior"
-vm bootc rollback
+check "Cualquier persona puede ver las versiones" 'runuser -u nobody -- soia-version estado | jq -e ".otra != null and (.cambia | not) and .pausa_hasta == 0"'
+check "Se elige la versión anterior" 'soia-version volver && soia-version estado | jq -e .cambia'
+check "Se puede cancelar" 'soia-version quedarse && soia-version estado | jq -e "(.cambia | not) and .pausa_hasta == 0"'
+check "Se vuelve a elegir" 'soia-version volver && soia-version estado | jq -e ".cambia and .pausa_hasta > 0"'
+# Sin la pausa, la actualización automática de esa noche desharía la elección.
+check "La actualización automática se salta" 'systemctl start rpm-ostreed-automatic.service; [ "$(systemctl show -P Result rpm-ostreed-automatic.service)" = exec-condition ] && soia-version estado | jq -e .cambia'
+check "Las aplicaciones se siguen actualizando" 'for _ in $(seq 1 15); do journalctl -b -q -u soia-flatpak-actualizar.service | grep -q . && exit 0; sleep 1; done; exit 1'
 reboot_vm
 if [[ "$(booted)" == "${old_boot}" ]]; then echo "OK    Ha vuelto a la versión anterior"; else echo "FALLO No ha vuelto a la versión anterior"; fail=1; fi
 check "Pantalla de inicio de sesión tras volver" "for _ in \$(seq 1 60); do loginctl list-sessions --no-legend | grep -q greeter && exit 0; sleep 1; done; exit 1"
