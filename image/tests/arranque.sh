@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Prueba de arranque: instala la imagen en un disco virtual, la enciende con QEMU y comprueba
+# que llega a la pantalla de inicio de sesión sin ningún servicio fallido. La prueba de humo
+# (smoke.sh) mira la imagen como contenedor; esta, como sistema encendido.
+#
+# Uso: sudo bash image/tests/arranque.sh <imagen> [carpeta de resultados]
+#   La imagen tiene que estar en el almacén de podman de root.
+set -euo pipefail
+
+IMAGE="${1:?Uso: arranque.sh <imagen> [carpeta de resultados]}"
+OUT="$(realpath -m "${2:-output/arranque}")"
+mkdir -p "${OUT}"
+# shellcheck source-path=SCRIPTDIR source=vm.sh
+source "$(dirname "$0")/vm.sh"
+
+step "Instalar la imagen en un disco virtual"
+install_image "${IMAGE}"
+step "Encender ($(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1))"
+start_vm ""
+wait_vm
+step "Comprobar"
+check_system "${IMAGE}"
+finish arranque
