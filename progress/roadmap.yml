@@ -198,7 +198,7 @@ fases:
       - {id: f9-logotipo, titulo: "Logotipo definitivo en el instalador, el arranque, el menú y la web", estado: pendiente, responsable: Manu, suplente: Alejandro}
       - {id: f9-bienvenida, titulo: "Bienvenida del primer inicio", estado: en_curso, nota: "Hecha y vista en una pantalla virtual; falta verla salir sola en una instalación nueva (VM).", responsable: Alejandro, suplente: Manu}
       - {id: f9-centro, titulo: "Centro de S.O.I.A.: IA, voz, búsqueda, privacidad, actualizaciones y versión anterior", estado: pendiente, responsable: Alejandro, suplente: Donovan, depende: [f8-volver-atras]}
-      - {id: f9-asistente, titulo: "Rediseño del Asistente: ejemplos para empezar y respuestas con formato", estado: en_curso, responsable: Alejandro, suplente: Manu}
+      - {id: f9-asistente, titulo: "Rediseño del Asistente: ejemplos para empezar y respuestas con formato", estado: hecho, fecha: 2026-12-23, responsable: Alejandro, suplente: Manu}
 
   - id: f10
     nombre: "El asistente resuelve el día a día"
