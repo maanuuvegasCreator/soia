@@ -39,6 +39,7 @@ def catalog() -> Catalog:
         ("¿Qué rutinas tengo?", "list_routines", {}),
         ("Pon el perfil de energía equilibrado", "power_profile", {"perfil": "equilibrado"}),
         ("Activa el modo batería", "device_mode", {"modo": "bateria"}),
+        ("Borra la rutina del perfil de ahorro", "delete_routine", {"rutina": "perfil de ahorro"}),
         ("Limpia la carpeta de Descargas", "clean_downloads", {}),
         ("quita de descargas lo que tenga más de 60 días", "clean_downloads", {"dias": 60}),
         ("Cambia el fondo a gris oscuro", "wallpaper", {"fondo": "gris oscuro"}),
@@ -86,6 +87,16 @@ def test_two_tools_that_understand_the_same_are_for_the_model(catalog: Catalog) 
     assert shortcut_call("Pon el modo oscuro", Catalog((dark, other))) is None
 
 
+def test_an_exact_phrase_beats_one_with_any_text(catalog: Catalog) -> None:
+    dark = catalog.get("color_scheme")
+    assert dark is not None
+    anything = parse_manifest({**DEMO, "atajos": [{"frases": ["pon {texto}"]}]})
+    tools = Catalog((replace(dark, manifest=anything), dark))
+    for request, tool in (("Pon el modo oscuro", "color_scheme"), ("Pon una peli", "demo")):
+        found = shortcut_call(request, tools)
+        assert found is not None and found.tool is not None and found.tool.name == tool
+
+
 def test_a_long_request_does_not_stop_the_agent(catalog: Catalog) -> None:
     start = time.monotonic()
     for request in ("por favor " * 30, "pon " * 75, "limpia de " * 30, "a" * 299, "á" * 10**6):
@@ -116,7 +127,7 @@ def shortcuts(*entries: object) -> tuple[Shortcut, ...]:
 def understood(shortcut: Shortcut, request: str) -> dict[str, object] | None:
     words = split(request)
     assert words is not None
-    return shortcut.match(words)
+    return shortcut.match(words, False) or shortcut.match(words, True)
 
 
 def test_what_a_phrase_can_take_from_the_request() -> None:

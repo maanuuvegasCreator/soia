@@ -259,10 +259,16 @@ def shortcut_call(request: str, catalog: Catalog) -> Call | None:
     words = split(request)
     if words is None:
         return None
-    found = [(t, args) for t in catalog.tools if (args := t.manifest.understand(words)) is not None]
-    if len(found) != 1 or call_errors(*found[0], catalog):
-        return None
-    return Call(*found[0])
+    for free in (False, True):  # lo exacto manda sobre lo que lleva un texto cualquiera
+        found = [
+            (tool, arguments)
+            for tool in catalog.tools
+            if (arguments := tool.manifest.understand(words, free)) is not None
+        ]
+        if found:
+            valid = len(found) == 1 and not call_errors(*found[0], catalog)
+            return Call(*found[0]) if valid else None
+    return None
 
 
 def _reject_constant(value: str) -> object:

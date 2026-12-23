@@ -68,7 +68,8 @@ argumentos pasan la misma validación y un cambio se confirma igual. Una consult
   cuando anochezca» le tocan al modelo. Pon solo frases que no dejen dudas; ante la duda, ninguna.
 - Dan igual las mayúsculas, las tildes, los signos y la cortesía («oye, ¿puedes…, por favor?»): no
   hace falta escribirlas. Con «¿puedes…?» o «quiero…», el verbo va en infinitivo: ponlo también.
-- Si dos herramientas entienden la misma petición, decide el modelo.
+- Una frase exacta manda sobre otra con un texto cualquiera dentro. Si aun así dos herramientas
+  entienden la misma petición, decide el modelo.
 
 ### `tool.py`
 

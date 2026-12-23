@@ -156,6 +156,11 @@ class Phrase:
     pattern: re.Pattern[str]
     captures: tuple[tuple[str, Slot], ...]  # los argumentos que lleva
 
+    @property
+    def free(self) -> bool:
+        """Si lleva un texto cualquiera: puede encajar con algo que otra frase dice exacto."""
+        return any(slot is TEXT for _, slot in self.captures)
+
     def match(self, words: Words) -> dict[str, object] | None:
         """Los argumentos que lleva la petición, si es exactamente esta frase."""
         found = self.pattern.fullmatch(words.text)

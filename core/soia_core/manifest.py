@@ -111,9 +111,9 @@ class Shortcut:
     phrases: tuple[Phrase, ...]
     arguments: tuple[tuple[str, object], ...] = ()
 
-    def match(self, words: Words) -> dict[str, object] | None:
+    def match(self, words: Words, free: bool) -> dict[str, object] | None:
         for phrase in self.phrases:
-            if (found := phrase.match(words)) is not None:
+            if phrase.free == free and (found := phrase.match(words)) is not None:
                 return {**dict(self.arguments), **found}
         return None
 
@@ -135,9 +135,10 @@ class Manifest:
     def argument(self, name: str) -> ArgSpec | None:
         return next((a for a in self.arguments if a.name == name), None)
 
-    def understand(self, words: Words) -> dict[str, object] | None:
-        """Los argumentos de la petición si es una de las frases de la herramienta."""
-        matches = (shortcut.match(words) for shortcut in self.shortcuts)
+    def understand(self, words: Words, free: bool) -> dict[str, object] | None:
+        """Los argumentos de la petición si es una de las frases de la herramienta: de las que
+        llevan un texto cualquiera (`free`) o de las demás."""
+        matches = (shortcut.match(words, free) for shortcut in self.shortcuts)
         return next((found for found in matches if found is not None), None)
 
 
