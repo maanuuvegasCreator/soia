@@ -12,10 +12,17 @@ ninguna herramienta**: se puede pasar en el equipo de cualquiera sin cambiar nad
 Sirve para comparar modelos (niveles, versiones) y para saber si un cambio en el catálogo o en
 las instrucciones empeora al asistente (`f8-acierto-ci`): `compare` mira la nota de antes y la
 de después. En GitHub lo hace `acierto.yml` en cada PR que cambia lo que ve el modelo.
+
+Las respuestas en las que el modelo duda cambian de una pasada a otra, aunque se le pregunte lo
+mismo: depende del procesador y de lo que tenga en la caché. Por eso, si en «después» ve
+exactamente lo mismo que en «antes» (`Outcome.seen`), no se le vuelve a preguntar: vale lo que ya
+contestó. Así una diferencia es siempre del cambio, y se tarda menos.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 import time
 import tomllib
 from collections.abc import Callable, Mapping
@@ -23,6 +30,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from . import llm
 from .agent import system_prompt
 from .catalog import (
     RESPOND,
@@ -93,12 +101,16 @@ class Outcome:
     seconds: float
     error: str | None = None
     shortcut: bool = False  # entendida sin preguntar al modelo
+    seen: str = ""  # huella de lo que se le ha preguntado al modelo
+    repeated: bool = False  # la respuesta es la de otra medida en la que veía lo mismo
 
     def to_dict(self) -> dict[str, object]:
         return {
             "peticion": self.case.request,
             "acierta": self.passed,
             "atajo": self.shortcut,
+            "visto": self.seen,
+            "repetida": self.repeated,
             "eligio": self.chosen,
             "argumentos": dict(self.arguments),
             "segundos": round(self.seconds, 2),
@@ -257,15 +269,38 @@ def for_level(cases: tuple[Case, ...], catalog: Catalog, level: str) -> tuple[Ca
     return tuple(fitting)
 
 
+# Lo que contestó el modelo en otra medida, por la huella de lo que veía.
+Previous = Mapping[str, dict[str, Any]]
+
+
+def _fingerprint(messages: list[dict[str, str]], schema: dict[str, object]) -> str:
+    """Lo que decide la respuesta de un mismo modelo: las instrucciones, la petición, el esquema y
+    cómo se le pregunta (`llm.py`)."""
+    client = hashlib.sha256(Path(llm.__file__).read_bytes()).hexdigest()
+    seen = json.dumps([client, messages, schema], ensure_ascii=False)
+    return hashlib.sha256(seen.encode()).hexdigest()[:16]
+
+
+def load_previous(path: Path) -> Previous:
+    """Las respuestas de un resultado de `evaluar --json`, para no repetir las que no cambian."""
+    try:
+        cases = json.loads(path.read_text(encoding="utf-8"))["casos"]
+        # Los resultados de versiones anteriores no llevan la huella: se pregunta todo.
+        return {c["visto"]: c for c in cases if c.get("visto")}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise EvaluationError([f"{path}: no es un resultado de «evaluar --json»."]) from exc
+
+
 def run_case(
     case: Case,
     catalog: Catalog,
     model: ChatModel,
     clock: Callable[[], float] = time.monotonic,
     everything: Catalog | None = None,
+    previous: Previous | None = None,
 ) -> Outcome:
     """`catalog` es lo que se le ofrece al modelo; `everything`, todas las herramientas: los
-    atajos no dependen del modelo."""
+    atajos no dependen del modelo. `previous`: lo que ya contestó cuando veía lo mismo."""
     clear = shortcut_call(translate(case.request, list(case.memory))[0], everything or catalog)
     if clear is not None and clear.tool is not None:
         passed = any(o.matches(clear.tool.name, clear.arguments) for o in case.accepted)
@@ -275,17 +310,27 @@ def run_case(
         {"role": "system", "content": system_prompt(catalog) + prompt_section(remembered)},
         {"role": "user", "content": asked},
     ]
-    start = clock()
-    raw = model.chat(messages, response_schema(catalog))  # LlmError sube: sin motor no hay nota
-    seconds = clock() - start
-    try:
-        call = parse_call(raw, catalog)
-    except CallError as exc:
-        return Outcome(case, False, None, {}, seconds, str(exc))
-    chosen = RESPOND if call.tool is None else call.tool.name
-    arguments: Mapping[str, object] = {} if call.tool is None else call.arguments
-    passed = any(option.matches(chosen, arguments) for option in case.accepted)
-    return Outcome(case, passed, chosen, arguments, seconds)
+    schema = response_schema(catalog)
+    seen = _fingerprint(messages, schema)
+    chosen: str | None
+    arguments: Mapping[str, object]
+    if (old := (previous or {}).get(seen)) is not None:
+        chosen, arguments, seconds, error = old["eligio"], old["argumentos"], 0.0, old.get("error")
+    else:
+        start = clock()
+        raw = model.chat(messages, schema)  # LlmError sube: sin motor no hay nota
+        seconds, error = clock() - start, None
+        try:
+            call = parse_call(raw, catalog)
+        except CallError as exc:
+            chosen, arguments, error = None, {}, str(exc)
+        else:
+            chosen = RESPOND if call.tool is None else call.tool.name
+            arguments = {} if call.tool is None else call.arguments
+    passed = chosen is not None and any(o.matches(chosen, arguments) for o in case.accepted)
+    return Outcome(
+        case, passed, chosen, arguments, seconds, error, seen=seen, repeated=old is not None
+    )
 
 
 def run(
@@ -294,10 +339,11 @@ def run(
     model: ChatModel,
     on_outcome: Callable[[Outcome], None] | None = None,
     everything: Catalog | None = None,
+    previous: Previous | None = None,
 ) -> Report:
     outcomes = []
     for case in cases:
-        outcome = run_case(case, catalog, model, everything=everything)
+        outcome = run_case(case, catalog, model, everything=everything, previous=previous)
         outcomes.append(outcome)
         if on_outcome is not None:
             on_outcome(outcome)
@@ -380,7 +426,6 @@ def compare(before: object, after: object) -> Comparison:
 
 def compare_command(before: Path, after: Path, title: str) -> int:
     """`python -m soia_core comparar`: las dos notas en Markdown; 1 si el cambio empeora."""
-    import json
     import sys
 
     try:
@@ -413,7 +458,7 @@ def describe(outcome: Outcome) -> str:
     mark = "OK  " if outcome.passed else "FALLA"
     chosen = outcome.chosen or "respuesta no válida"
     args = "" if not outcome.arguments else f" {dict(outcome.arguments)}"
-    how = " (atajo)" if outcome.shortcut else ""
+    how = " (atajo)" if outcome.shortcut else " (como antes)" if outcome.repeated else ""
     return f"{mark} {outcome.seconds:5.1f} s  {outcome.case.request} → {chosen}{args}{how}"
 
 
@@ -423,9 +468,9 @@ def evaluate_command(
     model: ChatModel,
     as_json: bool,
     level: str | None = None,
+    previous_path: Path | None = None,
 ) -> int:
     """`python -m soia_core evaluar`: pasa los casos contra el modelo real y da la nota."""
-    import json
     import sys
 
     everything = catalog
@@ -433,12 +478,13 @@ def evaluate_command(
         cases = load_cases(cases_path, catalog)
         if level is not None:
             cases, catalog = for_level(cases, catalog, level), catalog.for_level(level)
+        previous = load_previous(previous_path) if previous_path is not None else None
     except EvaluationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     show = None if as_json else (lambda o: print(describe(o), flush=True))
     try:
-        report = run(cases, catalog, model, show, everything)
+        report = run(cases, catalog, model, show, everything, previous)
     except LlmError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
