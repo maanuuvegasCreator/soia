@@ -1,0 +1,10 @@
+# A qué hora anochece, para la luz nocturna y el cambio automático de tema: por horario. KDE lo
+# calcula por defecto con la ubicación, y para saberla envía las redes wifi cercanas a un servicio
+# de internet en cuanto se enciende la luz nocturna (decisión 79). Quien quiera usar su ubicación o
+# cambiar las horas lo tiene en Preferencias del sistema → Ciclo de día y noche.
+[General]
+Source=Times
+
+[Times]
+SunsetStart=20:00:00
+SunriseStart=07:00:00

@@ -5,6 +5,9 @@ argumentos, el agente lo valida contra el manifiesto y el ejecutor la aplica con
 deshacer. No hay herramienta para "ejecutar un comando" (principio 3). Formato definido en
 la decisión 38; código en [core/soia_core/](../core/soia_core/).
 
+¿Vas a crear una? Empieza por la guía paso a paso, con un ejemplo real:
+[Crear una herramienta](../docs/crear-una-herramienta.md). Aquí está la referencia completa.
+
 ## Una herramienta = una carpeta
 
 ```
