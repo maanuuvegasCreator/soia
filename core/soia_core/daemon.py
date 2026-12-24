@@ -230,6 +230,11 @@ def remind_desktop(title: str, body: str) -> bool:
     return notify_desktop(title, body, "--urgency=critical", sound)
 
 
+def until_next_minute(now: datetime) -> float:
+    """Segundos hasta el minuto siguiente: lo de las 9:00 sale a las 9:00, no un rato después."""
+    return 60.1 - now.second - now.microsecond / 1e6
+
+
 class Scheduler:
     """Una vez por minuto, ejecuta las rutinas que tocan (f6-automatizaciones) y enseña los
     recordatorios (f10-recordatorios)."""
@@ -282,8 +287,8 @@ class Scheduler:
                     shown.append(reminder.texto)
         return shown
 
-    def loop(self, interval: float = 60) -> None:
-        while not self._stop.wait(interval):
+    def loop(self) -> None:
+        while not self._stop.wait(until_next_minute(datetime.now())):
             self.show_reminders()  # primero: una rutina puede tardar
             self.run_due()
 
