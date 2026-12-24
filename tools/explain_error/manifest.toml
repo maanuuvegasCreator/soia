@@ -1,0 +1,23 @@
+nombre = "explain_error"
+titulo = "Qué ha fallado"
+descripcion = "Explica un aviso de error, o por qué se ha cerrado un programa, y qué se puede hacer. Sin aviso, mira qué ha fallado en el equipo en el último día."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
+nivel_minimo = "medio"
+
+[argumentos.aviso]
+tipo = "texto"
+descripcion = "Lo que dice el aviso, tal cual, o el nombre del programa que falla."
+max_longitud = 500
+
+[[atajos]]
+frases = [
+    "[que] [me] ha (fallado|pasado) [en|con] [el|mi] (ordenador|equipo)",
+    "que (ha|esta) (fallado|fallando)",
+    "algo (ha fallado|esta fallando|falla)",
+    "[me] ha salido un (error|aviso de error|fallo)",
+    "[me] sale un (error|aviso de error)",
+    "hay algun (error|fallo|problema) [en|con] [el|mi] [ordenador|equipo]",
+    "[me] ha dado un (error|fallo) [el|mi] [ordenador|equipo]",
+]
