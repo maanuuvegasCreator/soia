@@ -45,8 +45,9 @@ def plan(args: Mapping[str, object]) -> Plan:
     groups = files.by_type(folder)
     planned = files.moves(list(groups), {path: folder / group for path, group in groups.items()})
     counts = Counter(groups.values())
+    loose = "un archivo suelto" if len(planned) == 1 else f"{len(planned)} archivos sueltos"
     return Plan(
-        summary=f"Ordenar {files.label(folder)}: {len(planned)} archivos sueltos, por tipo.",
+        summary=f"Ordenar {files.label(folder)}: {loose}, por tipo.",
         changes=tuple(f"{group}: {number}" for group, number in counts.most_common()),
         undo_data=files.undo_data(planned),
         already="" if planned else f"En {files.label(folder)} no hay nada suelto que ordenar.",

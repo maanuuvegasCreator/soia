@@ -50,7 +50,7 @@ def plan(args: Mapping[str, object]) -> Plan:
     [path] = files.pick(str(args["que"]), one=True)
     target = _renamed(path, str(args["nombre"]))
     return Plan(
-        summary=f"Cambiar el nombre de {files.counted([path])} a «{target.name}».",
+        summary=f"Cambiar el nombre de «{files.listed([path])}» a «{target.name}».",
         changes=(f"En {files.label(path.parent)}",),
         undo_data=files.undo_data([(path, target)]),
         fixed_arguments={"que": files.pinned([path]), "nombre": target.name},
