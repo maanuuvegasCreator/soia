@@ -27,6 +27,7 @@ from soia_core.evaluation import (
     evaluate_command,
     for_level,
     load_cases,
+    load_previous,
     run,
     uncovered_tools,
 )
@@ -290,6 +291,37 @@ def test_run_counts_wrong_and_invalid_answers(catalog: Catalog) -> None:
     assert unsafe.chosen == "clean_downloads"
     assert describe(wrong).startswith("FALLA")
     assert "respuesta no válida" in describe(invalid)
+
+
+def test_what_the_model_sees_the_same_is_not_asked_again(
+    catalog: Catalog, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Cuando duda, contesta distinto cada vez: solo se le repite lo que ha cambiado."""
+    answers = [call("color_scheme", modo="oscuro"), "no es JSON", call("clean_downloads")]
+    before = tmp_path / "antes.json"
+    before.write_text(json.dumps(run(CASES, catalog, FakeModel(answers)).to_dict()), "utf-8")
+    previous = load_previous(before)
+    model = FakeModel([call("system_load")])
+    new = Case("¿Qué gasta tanto?", (Expected("system_load", {}, {}),))
+    # El primero ahora acepta otra cosa: la respuesta es la misma, pero ya no vale.
+    changed = replace(CASES[0], accepted=(Expected(RESPOND, {}, {}),))
+    report = run((changed, *CASES[1:], new), catalog, model, previous=previous)
+    assert [(o.chosen, o.passed, o.repeated) for o in report.outcomes] == [
+        ("color_scheme", False, True),
+        (None, False, True),
+        ("clean_downloads", False, True),
+        ("system_load", True, False),
+    ]
+    assert len(model.calls) == 1 and report.outcomes[1].error
+    assert describe(report.outcomes[0]).endswith("(como antes)")
+    # Con otro catálogo ve otras instrucciones: se le pregunta todo otra vez.
+    fewer = Catalog(tuple(t for t in catalog.tools if t.name != "wallpaper"))
+    model = FakeModel(answers)
+    assert not any(o.repeated for o in run(CASES, fewer, model, previous=previous).outcomes)
+    before.write_text("[]", "utf-8")
+    cases = write_cases(tmp_path, one("herramienta = 'disk_usage'"))
+    assert evaluate_command(catalog, cases, model, True, previous_path=before) == 1
+    assert "no es un resultado" in capsys.readouterr().err
 
 
 def _report(*passed: bool | None) -> Report:
