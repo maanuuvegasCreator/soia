@@ -75,6 +75,10 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Actualizar los programas | «Actualiza los programas», «Actualiza Firefox» (se actualizan solos cada día; esto es para no esperar) | Sí, si lo apruebas |
 | Quitar un programa | «Quita Spotify» | Sí, si lo apruebas |
 | Que recuerde algo | «Recuerda que prefiero respuestas cortas» | Sí, si lo apruebas |
+| Encontrar un archivo | «¿Dónde está la foto del gato?», «¿Qué es lo último que he descargado?», «Busca los PDF de Descargas» | No, solo mira |
+| Mover archivos | «Mueve las fotos de Descargas a Imágenes», «Guarda el contrato en Documentos» | Sí, si lo apruebas |
+| Cambiar un nombre | «Cambia el nombre de informe.docx a informe final» | Sí, si lo apruebas |
+| Ordenar una carpeta | «Ordena Descargas», «Ordena mi escritorio» (en subcarpetas: Imágenes, Documentos, Vídeos…) | Sí, si lo apruebas |
 | Limpiar Descargas | «Limpia Descargas de lo que tenga más de un mes» | Sí, si lo apruebas (va a la papelera) |
 | Que te avise de algo | «Recuérdame a las 6 llamar al médico», «Avísame en 20 minutos», «Todos los lunes a las 9, recuérdame regar» | Sí, si lo apruebas |
 | Que lo haga solo cada cierto tiempo | «Cada viernes a las 18:00, limpia Descargas» | Sí, si lo apruebas |
@@ -82,6 +86,9 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 Para responder sobre tu equipo, el asistente **consulta antes** (debajo de la respuesta
 verás «Consultas: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
 sueltas ni toca archivos a su antojo.
+
+**Tus archivos.** Solo mira y mueve lo que hay en tu carpeta personal, sin lo oculto. No borra ninguno
+ni pone uno encima de otro. Si hay varios que encajan con lo que pides, te pregunta cuál.
 
 ## Aprobar o rechazar un cambio
 
