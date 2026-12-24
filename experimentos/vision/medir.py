@@ -170,6 +170,8 @@ def wait_ready(process: subprocess.Popen[bytes], port: int, log: Path) -> None:
 
 def measure(args: argparse.Namespace) -> None:
     cases = [c for c in load_cases()["caso"] if not args.solo or c["imagen"] in args.solo]
+    if args.una:
+        cases = list({case["imagen"]: case for case in reversed(cases)}.values())[::-1]
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
@@ -231,6 +233,7 @@ def main() -> None:
     model.add_argument("--hilos", type=int, default=4)
     model.add_argument("--contexto", type=int, default=6144)
     model.add_argument("--solo", nargs="*", help="solo estas imágenes")
+    model.add_argument("--una", action="store_true", help="solo la primera pregunta de cada imagen")
     model.add_argument("--registro", help="archivo para lo que escribe llama-server")
     model.add_argument("--extra", nargs=argparse.REMAINDER, default=[])
     args = parser.parse_args()

@@ -4,8 +4,9 @@
 repetirlo está en [`experimentos/vision/`](../../experimentos/vision/README.md).
 
 **Conclusión: caben, y no se descarta.** Qwen3.5 4B acierta 26 de 28 preguntas y Qwen3.5 0.8B, que
-ocupa menos de 1 GB en disco, 24. Lo que puede fallar en un equipo modesto es la espera, no la
-memoria. **Falta medirlo en un equipo o una VM de 8 GB de verdad** antes de decidir nada.
+ocupa menos de 1 GB en disco, 24. En una VM de 8 GB con el escritorio y Firefox abiertos, el de 0.8B lee
+una ventana en 3 s y el de 4B en 12. **Lo que no cabe con holgura es tenerlos cargados a la vez que el
+modelo de chat.** Llevarlo o no al asistente lo deciden Manu y Jorge.
 
 ## Cómo se ha medido
 
@@ -61,19 +62,58 @@ de fábrica puede crecer hasta 8 GB, y con los 25 primeros casos el de 4B llegó
 garantía. Si se lleva al asistente, quien lee la imagen no debe tener herramientas, como en la ayuda
 con textos (`f11-texto`).
 
+## En una VM de 8 GB, con el escritorio abierto
+
+VM de VirtualBox con SOIA 0.1.0, 4 núcleos y 8 GB, sesión de Plasma iniciada y Firefox con varias
+pestañas. Se usa el `llama-server` de la propia imagen, sin red y con las opciones de «ajustado»
+([`en-vm.sh`](../../experimentos/vision/en-vm.sh)). Quedaban unos 5 GiB libres antes de empezar.
+
+| | Ventana pequeña | Escritorio 1920×1080 | Memoria libre que queda |
+|---|---|---|---|
+| Qwen3.5 0.8B | 2,7-2,9 s | 9,7-10,2 s | 3,7 GiB |
+| Qwen3.5 4B | 11,9-12,3 s | 38-39 s | 1,1 GiB |
+
+Son tres repeticiones de cada uno. Antes hubo una primera pasada del de 4B más lenta (17,7 y 42,8 s), con el
+equipo 16 s parado por falta de memoria. **Los dos caben con el escritorio abierto**, el de 4B con poco
+margen. Los aciertos son los mismos que en el PC, pregunta a pregunta: 24 de 28 el de 0.8B y
+15 de 16 el de 4B (solo la primera pregunta de cada imagen).
+
+**Con el modelo de chat (Qwen3 4B) cargado a la vez no hay sitio de sobra ni para el de 0.8B.** Para que
+quepan los dos, el sistema comprime en memoria parte del escritorio, y mientras lo hace el equipo se para:
+
+| Intento, chat y Qwen3.5 0.8B | Parado por memoria | Ventana | Escritorio |
+|---|---|---|---|
+| Sesión recién usada | 49 de 70 s | 10,4 s | cortado sin acabar |
+| Escritorio entero en la RAM | 29 s | 5,7 s | 14,7 s |
+| Escritorio ya comprimido en parte | 14 s | 3,3 s | 10,9 s |
+| Escritorio ya comprimido en parte | 7 s | 3,2 s | 11,3 s |
+
+Queda entre 0,2 y 0,4 GiB libre. Con el de 4B no se ha probado: ocupa 3,8 GiB.
+
+- **`--no-repack`** ahorra 1,3 GiB al de 4B y aquí no lo frena (12,3 s sin la copia, 13,6 s con ella; una
+  medida de cada, sin sesión iniciada).
+- **«Memoria libre»** es la que Linux da por disponible menos la parte de los modelos que se lee del disco:
+  Linux la cuenta como libre, pero el motor la necesita para contestar.
+- **Congelaciones:** VirtualBox funcionaba encima de Hyper-V y a ratos paraba la VM entera. Se descartaron
+  dos medidas del de 0.8B que coincidieron con una (12,3 y 18,4 s en la ventana pequeña); están apuntadas
+  en el registro de VirtualBox.
+- La pantalla de la VM se bloqueó sola a mitad de la prueba. Firefox seguía abierto, pero sin usarse.
+
 ## Cuánto tardaría en un equipo modesto (estimación, sin medir)
 
-Este procesador lee texto con Qwen3 4B a unos 197 tokens/s con 4 hilos; la VM de 4 núcleos y 8 GB, a
-28-30: unas **siete veces más despacio**. Si con las imágenes pasa lo mismo:
+Con Qwen3 4B, esta VM lee texto a 47 tokens/s; la de `f5-respuestas-rapidas`, también de 4 núcleos y
+8 GB, a 28-30: **1,6 veces más despacio**. Si con las imágenes pasa lo mismo:
 
 | | Ventana pequeña | Escritorio entero |
 |---|---|---|
-| Qwen3.5 0.8B, ajustado | unos 10 s | medio minuto |
-| Qwen3.5 4B, ajustado | algo más de medio minuto | más de minuto y medio |
+| Qwen3.5 0.8B, ajustado | unos 5 s | unos 16 s |
+| Qwen3.5 4B, ajustado | unos 20 s | algo más de un minuto |
 
 ## Límites
 
-- El PC tiene 32 GB: se ha medido lo que ocupan, no si 8 GB aguantan con el escritorio y Firefox abiertos.
+- La VM corre sobre un Ryzen 9 9900X. No se ha medido en ningún equipo modesto de verdad.
+- El caso del chat cargado a la vez son solo cuatro intentos, y dependen de qué hubiera abierto y de si se
+  estaba usando.
 - Son capturas y papeles dibujados, limpios. No hay ninguna foto de verdad, ni letra a mano.
 - 28 preguntas distinguen un modelo bueno de uno malo, no dos parecidos: 26 y 24 están cerca.
 - Tras la primera pasada se corrigió la prueba, no los modelos: se dieron por buenas dos respuestas
@@ -82,8 +122,10 @@ Este procesador lee texto con Qwen3 4B a unos 197 tokens/s con 4 hilos; la VM de
 
 ## Qué se propone
 
-1. Medir los dos Qwen3.5 en la VM de 8 GB, con el escritorio abierto.
-2. Si la espera es razonable, enseñar solo la ventana o el trozo elegido, no la pantalla entera.
+1. En un equipo de 8 GB, **un solo modelo cargado cada vez**: soltar el de chat antes de mirar una imagen y
+   volver a cargarlo después. En esta VM, cargar el chat y contestar una frase llevó entre 9 y 21 s.
+2. Empezar por Qwen3.5 0.8B y enseñarle solo la ventana o el trozo elegido, no la pantalla entera. Como a
+   veces se inventa lo que no está, la respuesta tiene que ir junto a la imagen, para poder comprobarla.
 3. Mirar si Qwen3.5 4B puede **sustituir** al modelo de chat Qwen3 4B en vez de sumarse: entiende texto
-   e imágenes a la vez, y los dos cargados sumarían unos 8,5 GiB. Tendría que pasar antes la prueba de acierto
-   de herramientas (decisión 64). Aquí no se ha medido.
+   e imágenes, y así no habría que cambiar de modelo. Tendría que pasar antes la prueba de acierto de
+   herramientas (decisión 64). Aquí no se ha medido.
