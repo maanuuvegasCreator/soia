@@ -97,6 +97,10 @@ Kirigami.ScrollablePage {
         id: lista
 
         model: page.rutinas
+        // Se recorre con ↑ y ↓; con Tab se llega a los botones de cada una.
+        activeFocusOnTab: true
+        Accessible.role: Accessible.List
+        Accessible.name: page.title
 
         delegate: QQC2.ItemDelegate {
             id: fila
@@ -105,6 +109,9 @@ Kirigami.ScrollablePage {
             readonly property bool esAviso: modelData.esAviso === true
 
             width: ListView.view.width
+            highlighted: activeFocus
+            Accessible.name: fila.modelData.nombre
+            Accessible.description: cuando.text
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
 
@@ -120,6 +127,8 @@ Kirigami.ScrollablePage {
                         wrapMode: Text.Wrap
                     }
                     QQC2.Label {
+                        id: cuando
+
                         Layout.fillWidth: true
                         text: fila.esAviso ? i18n("Recordatorio: %1", fila.modelData.cuando) : fila.modelData.pausada ? i18n("Rutina: %1. En pausa: no se hará hasta que la reactives.", fila.modelData.cuando) : i18n("Rutina: %1. Próxima vez: %2", fila.modelData.cuando, Qt.formatDateTime(new Date(fila.modelData.proxima), Qt.DefaultLocaleShortDate))
                         textFormat: Text.PlainText

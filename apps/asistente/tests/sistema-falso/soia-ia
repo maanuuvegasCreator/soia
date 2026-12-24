@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Lo que diría soia-ia en un equipo con todo activado (ver agente.py).
+case "$1 ${2:-}" in
+"preparacion ") echo '{"fase":"lista","total":2497000000,"hecho":2497000000}' ;;
+"voz estado") echo '{"activada":true,"ia_apagada":false,"red_medida":false,"descargando":false,"voz":{"nivel":"basica","tamano_mib":190,"instalada":true},"escucha":{"nivel":"basica","tamano_mib":1500,"instalada":true}}' ;;
+"busqueda estado") echo '{"activada":true,"ia_apagada":false,"red_medida":false,"descargando":false,"busqueda":{"nivel":"basica","tamano_mib":330,"instalada":true},"indice":{"carpetas":["/home/ana/Documentos"],"documentos":12,"pendientes":0}}' ;;
+esac

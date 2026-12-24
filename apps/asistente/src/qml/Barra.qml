@@ -217,10 +217,10 @@ Window {
                     background: null
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.4
                     placeholderText: chat.ocupado && chat.preguntando ? i18n("Pensando…") : i18n("Pregunta o pide algo…")
-                    enabled: !chat.ocupado
                     maximumLength: 4000
                     focus: true
                     onAccepted: barra.send()
+                    Keys.onPressed: event => chat.moveWithKeys(event)
                     Accessible.name: i18n("Pregunta para el asistente")
                 }
 

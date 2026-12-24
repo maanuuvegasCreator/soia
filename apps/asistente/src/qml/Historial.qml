@@ -76,6 +76,10 @@ Kirigami.ScrollablePage {
         id: lista
 
         model: page.entradas
+        // Se recorre con ↑ y ↓; con Tab se llega a los botones de cada una.
+        activeFocusOnTab: true
+        Accessible.role: Accessible.List
+        Accessible.name: page.title
 
         delegate: QQC2.ItemDelegate {
             id: fila
@@ -83,6 +87,9 @@ Kirigami.ScrollablePage {
             required property var modelData
 
             width: ListView.view.width
+            highlighted: activeFocus
+            Accessible.name: fila.modelData.resumen
+            Accessible.description: detalle.text
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
 
@@ -97,6 +104,8 @@ Kirigami.ScrollablePage {
                         wrapMode: Text.Wrap
                     }
                     QQC2.Label {
+                        id: detalle
+
                         Layout.fillWidth: true
                         text: i18n("%1 · %2 · %3", new Date(fila.modelData.fecha).toLocaleString(Qt.locale(), Locale.ShortFormat), page.estadoTexto(fila.modelData.estado), fila.modelData.herramienta)
                         font: Kirigami.Theme.smallFont
@@ -107,6 +116,7 @@ Kirigami.ScrollablePage {
 
                 QQC2.Button {
                     visible: fila.modelData.se_puede_deshacer && fila.modelData.estado !== "deshecho"
+                    Accessible.description: fila.modelData.resumen
                     text: i18n("Deshacer")
                     icon.name: "edit-undo"
                     enabled: !client.busy

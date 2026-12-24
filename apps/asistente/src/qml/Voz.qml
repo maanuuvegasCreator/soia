@@ -144,7 +144,7 @@ Kirigami.ScrollablePage {
         QQC2.Label {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            visible: page.leido && (page.salida.atribucion || page.entrada.atribucion)
+            visible: page.leido && !!(page.salida.atribucion || page.entrada.atribucion)
             opacity: 0.8
             text: i18n("Créditos: %1", [page.salida.atribucion, page.entrada.atribucion].filter(a => !!a).join(" · "))
         }

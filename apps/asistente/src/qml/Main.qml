@@ -80,15 +80,34 @@ Kirigami.ApplicationWindow {
         root.pageStack.push(centerPage);
     }
 
-    // Crea todas las páginas, una detrás de otra: así la construcción detecta un error en
-    // cualquiera de ellas (soia-asistente --comprobar).
-    function checkPages() {
-        for (const pagina of [historyPage, routinesPage, memoryPage, voicePage, searchPage, updatesPage, privacyPage, centerPage]) {
-            root.pageStack.push(pagina);
+    // Enseña lo que hay que comprobar, por turnos, y dice qué es; "" cuando no queda nada. Así la
+    // construcción detecta un error en cualquier página (soia-asistente --comprobar).
+    function checkPage(turno) {
+        const paginas = [["Historial", historyPage], ["Rutinas", routinesPage], ["Lo que recuerdo", memoryPage], ["Voz", voicePage], ["Búsqueda", searchPage], ["Actualizaciones", updatesPage], ["Privacidad", privacyPage], ["Centro", centerPage]];
+        root.pageStack.layers.clear();
+        while (root.pageStack.depth > 1)
             root.pageStack.pop();
+        if (turno === 0)
+            return "Al empezar";
+        if (turno === 1) {
+            const cambio = id => ({id: id, resumen: "Un cambio.", cambios: [], deshacer: "Se deshace."});
+            chat.addReply({hecho: {id: "h", se_puede_deshacer: true}, respuesta: "Hecho."});
+            chat.addReply({respuesta: "**Hola**", recordar: {id: "r", argumentos: {preferencia: "Es profesora."}}});
+            chat.addReply({pendientes: [cambio("a"), cambio("b")]});
+            chat.addReply({respuesta: "No se ha podido.", error: "detalle"});
+            return "Conversación";
         }
-        showCenter();
+        if (turno < paginas.length + 2) {
+            root.pageStack.push(paginas[turno - 2][1]);
+            return paginas[turno - 2][0];
+        }
         showWelcome();
+        const bienvenida = root.pageStack.layers.currentItem;
+        const paso = turno - paginas.length - 2;
+        if (paso >= bienvenida.pasos)
+            return "";
+        bienvenida.paso = paso;
+        return "Bienvenida " + (paso + 1);
     }
 
     // Sugerencias aprendidas del uso (f6-sugerencias-uso): las calcula el agente en local. Se
@@ -422,6 +441,7 @@ Kirigami.ApplicationWindow {
         Conversacion {
             id: chat
 
+            enVozAlta: voice.readAloud
             onTerminado: input.forceActiveFocus()
             onContestado: texto => {
                 if (voice.readAloud)
@@ -581,10 +601,11 @@ Kirigami.ApplicationWindow {
 
                         Layout.fillWidth: true
                         placeholderText: chat.ocupado && chat.preguntando ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
-                        enabled: !chat.ocupado
+                        // Mientras piensa se puede ir escribiendo. Desactivarlo se llevaría el foco.
                         maximumLength: 4000
                         focus: true
                         onAccepted: root.send()
+                        Keys.onPressed: event => chat.moveWithKeys(event)
                         // La ventana puede llevar un rato abierta y la IA, descargada: se carga
                         // ya, mientras se escribe la pregunta.
                         onTextEdited: {

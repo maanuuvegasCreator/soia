@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Lo que diría soia-privacy-check con un programa que nadie conoce (ver agente.py).
+echo '{"ia":[{"pieza":"modelo","aislada":true,"en_marcha":true},{"pieza":"agente","aislada":true,"en_marcha":true}],"red":[{"clase":"desconocida","unidad":"raro.service","nombre":"raro"},{"clase":"persona","unidad":"app-firefox.scope","nombre":"Firefox"},{"clase":"sistema","unidad":"chronyd.service","nombre":"chronyd"}],"sin_identificar":0}'

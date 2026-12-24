@@ -24,6 +24,70 @@ ListView {
     // Toca escribir: el foco vuelve al cuadro de texto.
     signal terminado
 
+    // La respuesta ya se lee en voz alta: el lector de pantalla no la repite.
+    property bool enVozAlta: false
+    // Lo que ha llegado y falta por decir al lector de pantalla.
+    property string porDecir: ""
+
+    Accessible.role: Accessible.List
+    Accessible.name: i18n("Conversación")
+
+    // Lo dice el lector de pantalla sin mover el foco. Después de que se coloque el foco, que
+    // corta lo que se esté diciendo.
+    function say(texto) {
+        if (repasando || !texto)
+            return;
+        porDecir += (porDecir ? "\n" : "") + RichText.plain(texto);
+        Qt.callLater(sayNow);
+    }
+
+    function sayNow() {
+        if (porDecir && !enVozAlta)
+            list.Accessible.announce(porDecir, Accessible.Polite);
+        porDecir = "";
+    }
+
+    // De un mensaje a otro con el teclado; después del último, el cuadro de texto.
+    function read(desde, pasos) {
+        const index = desde + pasos;
+        if (index >= conversation.count) {
+            alFinal = true;
+            list.positionViewAtEnd();
+            terminado();
+        } else if (index >= 0) {
+            alFinal = index === conversation.count - 1;
+            list.positionViewAtIndex(index, ListView.Contain);
+            const item = list.itemAtIndex(index);
+            if (item)
+                item.forceActiveFocus(Qt.TabFocusReason);
+        }
+    }
+
+    // Desde el cuadro de texto: ↑ va al último mensaje; Re Pág y Av Pág pasan páginas.
+    function readLast() {
+        if (!vacia)
+            read(conversation.count, -1);
+    }
+
+    function turnPage(paginas) {
+        const primero = list.originY - list.topMargin;
+        const ultimo = list.originY + list.contentHeight + list.bottomMargin - list.height;
+        list.contentY = Math.max(primero, Math.min(list.contentY + paginas * list.height * 0.9, ultimo));
+        alFinal = list.atYEnd;
+    }
+
+    function moveWithKeys(event) {
+        if (vacia || event.modifiers !== Qt.NoModifier)
+            return;
+        if (event.key === Qt.Key_Up)
+            readLast();
+        else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown)
+            turnPage(event.key === Qt.Key_PageUp ? -1 : 1);
+        else
+            return;
+        event.accepted = true;
+    }
+
     // Cada mensaje: autor (usuario|asistente|propuesta|recuerdo|error), texto, detalle, y los ids para
     // los botones: propuesta (pendiente de confirmar) o entrada (se puede deshacer). Si son
     // varios cambios, los ids van separados por espacios, como los espera el agente.
@@ -188,15 +252,18 @@ ListView {
         if (reply.hecho) {
             const puede = reply.hecho.se_puede_deshacer;
             addMessage("asistente", reply.respuesta, "", "", puede ? reply.hecho.id : "");
+            say(reply.respuesta);
             return;
         }
         if (reply.hechos) {
             const deshacibles = reply.hechos.filter(h => h.se_puede_deshacer).map(h => h.id);
             addMessage(reply.hechos.length > 0 ? "asistente" : "error", reply.respuesta, "", "", deshacibles.join(" "));
+            say(reply.respuesta);
             return;
         }
         if (reply.deshecho || reply.deshechos) {
             addMessage("asistente", reply.respuesta);
+            say(reply.respuesta);
             return;
         }
         const acciones = reply.acciones || [];
@@ -209,8 +276,10 @@ ListView {
         const contestados = reply.contestados || [];
         if (pendientes.length > 0 || contestados.length > 0) {
             // Lo que ya está contestado de la misma petición («abre Firefox y baja el volumen»).
-            if (reply.contado)
+            if (reply.contado) {
                 addMessage("asistente", reply.contado, detalle);
+                say(reply.contado);
+            }
             for (const cambio of contestados)
                 addMessage("propuesta", proposalText(cambio));
             if (pendientes.length === 0)
@@ -222,11 +291,15 @@ ListView {
             return;
         }
         addMessage(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
+        say(reply.respuesta);
         if (!reply.error && !repasando)
             contestado(reply.respuesta || "");
         // Ha contado algo de sí. No lo ha pedido: se ofrece sin llevarse el foco.
-        if (reply.recordar)
-            addMessage("recuerdo", reply.recordar.argumentos.preferencia, i18n("Se guarda solo en este equipo y puedes borrarlo cuando quieras."), reply.recordar.id);
+        if (reply.recordar) {
+            const recuerdo = reply.recordar.argumentos.preferencia;
+            addMessage("recuerdo", recuerdo, i18n("Se guarda solo en este equipo y puedes borrarlo cuando quieras."), reply.recordar.id);
+            say(i18n("¿Quieres que recuerde esto de ti?") + " " + recuerdo);
+        }
     }
 
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
@@ -265,7 +338,10 @@ ListView {
         onConsulting: summary => list.estado = summary.replace(/\.$/, "") + "…"
         onConsulted: data => list.estado = data
         onReplied: reply => list.addReply(reply)
-        onFailed: message => list.addMessage("error", message)
+        onFailed: message => {
+            list.addMessage("error", message);
+            list.say(message);
+        }
         onBusyChanged: {
             list.estado = "";
             if (busy)
@@ -289,6 +365,13 @@ ListView {
         running: agent.busy && list.enCurso < 0
         // Al dispararse, el Timer se para solo: el aviso se quita al acabar (onBusyChanged).
         onTriggered: slow = agent.busy
+    }
+
+    // Las órdenes claras se contestan al momento; si tarda, se dice que está en ello.
+    Timer {
+        interval: 1500
+        running: agent.busy
+        onTriggered: list.say(list.preguntando ? i18n("Pensando…") : i18n("Un momento…"))
     }
 
     model: conversation
@@ -363,6 +446,7 @@ ListView {
     delegate: Mensaje {
         width: ListView.view.width
         ocupado: agent.busy
+        onMover: pasos => list.read(index, pasos)
         onConfirmar: {
             const id = propuesta;
             list.preguntando = false;

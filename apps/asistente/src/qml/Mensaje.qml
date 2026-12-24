@@ -24,6 +24,8 @@ Item {
     signal separar
     signal rechazar
     signal deshacer
+    // ↑ y ↓: al mensaje anterior (-1) o al siguiente (1).
+    signal mover(int pasos)
 
     // Pone el foco en el primer botón visible (para teclado y lectores de pantalla).
     function enfocar() {
@@ -41,12 +43,31 @@ Item {
     // Solo las respuestas llevan formato (listas, negrita, código); el resto es texto tal cual.
     readonly property bool conFormato: autor === "asistente"
     readonly property string leido: conFormato ? RichText.plain(texto) : texto
+    readonly property string quien: propio ? i18n("Tú: ") : i18n("Asistente: ")
     readonly property real margen: Kirigami.Units.largeSpacing
     readonly property real anchoMaximo: width * 0.8
     readonly property bool copiable: conFormato && texto.length > 0
     readonly property bool conBotones: propuesta.length > 0 || entrada.length > 0 || copiable
 
     implicitHeight: burbuja.height
+
+    // La conversación se recorre entera con el teclado, y con ella el lector de pantalla.
+    Accessible.role: Accessible.ListItem
+    Accessible.name: quien + [encabezado.visible ? encabezado.text : "", leido, detalle].filter(t => t).join("\n")
+    Accessible.focusable: true
+    Accessible.focused: activeFocus
+    Keys.onUpPressed: mover(-1)
+    Keys.onDownPressed: mover(1)
+
+    Rectangle {
+        anchors.fill: burbuja
+        anchors.margins: -border.width
+        visible: mensaje.activeFocus
+        radius: burbuja.radius + border.width
+        color: "transparent"
+        border.width: 2
+        border.color: Kirigami.Theme.focusColor
+    }
 
     Rectangle {
         id: burbuja
@@ -79,6 +100,8 @@ Item {
             spacing: Kirigami.Units.smallSpacing
 
             QQC2.Label {
+                id: encabezado
+
                 width: parent.width
                 visible: mensaje.autor === "propuesta" || mensaje.recuerdo
                 text: {
@@ -100,7 +123,7 @@ Item {
                 text: mensaje.conFormato ? RichText.html(mensaje.texto) : mensaje.texto
                 textFormat: mensaje.conFormato ? Text.RichText : Text.PlainText
                 wrapMode: Text.Wrap
-                Accessible.name: (mensaje.propio ? i18n("Tú: ") : i18n("Asistente: ")) + mensaje.leido
+                Accessible.name: mensaje.quien + mensaje.leido
             }
 
             QQC2.Label {
@@ -126,7 +149,8 @@ Item {
 
                     visible: mensaje.propuesta.length > 0
                     text: mensaje.varios ? i18n("Hacer todo") : mensaje.recuerdo ? i18n("Recordarlo") : i18n("Hacerlo")
-                    Accessible.description: mensaje.texto
+                    // Al llegar la propuesta el foco viene aquí: se oye qué se va a hacer.
+                    Accessible.description: [encabezado.text, mensaje.texto, mensaje.detalle].filter(t => t).join("\n")
                     icon.name: "dialog-ok-apply"
                     enabled: !mensaje.ocupado
                     onClicked: mensaje.confirmar()

@@ -82,6 +82,10 @@ Kirigami.ScrollablePage {
         id: lista
 
         model: page.cosas
+        // Se recorre con ↑ y ↓; con Tab se llega a los botones de cada una.
+        activeFocusOnTab: true
+        Accessible.role: Accessible.List
+        Accessible.name: page.title
 
         delegate: QQC2.ItemDelegate {
             id: fila
@@ -89,6 +93,8 @@ Kirigami.ScrollablePage {
             required property var modelData
 
             width: ListView.view.width
+            highlighted: activeFocus
+            Accessible.name: fila.modelData.texto
             contentItem: RowLayout {
                 spacing: Kirigami.Units.largeSpacing
 
@@ -101,6 +107,7 @@ Kirigami.ScrollablePage {
 
                 QQC2.Button {
                     text: i18n("Olvidar")
+                    Accessible.description: fila.modelData.texto
                     icon.name: "edit-delete-remove"
                     enabled: !client.busy
                     onClicked: client.forget(fila.modelData.id)

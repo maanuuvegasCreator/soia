@@ -6,18 +6,23 @@
 //   soia-asistente --barra      enseña la barra rápida, o la esconde (org.soia.Barra.desktop)
 //   soia-asistente --centro     abre la ventana en el Centro de S.O.I.A. (org.soia.Centro.desktop)
 //   soia-asistente --comprobar  carga la interfaz sin mostrarla y sale (lo usa la construcción)
+#include "accessibility.h"
+
 #include <KAboutData>
 #include <KDBusService>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
+#include <QAccessible>
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QEventLoop>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlError>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QTextStream>
+#include <QTimer>
 
 #include <memory>
 
@@ -71,6 +76,9 @@ int main(int argc, char *argv[])
         service = std::make_unique<KDBusService>(KDBusService::Unique);
     }
 
+    if (checkOnly) {
+        QAccessible::setActive(true); // sin esto, los controles no dicen nada de sí mismos
+    }
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
     // Al comprobar, un error en nuestro QML (no en el de KDE) hace fallar la construcción.
@@ -105,13 +113,40 @@ int main(int argc, char *argv[])
         return 1;
     }
     if (checkOnly) {
-        // Las páginas se crean al enseñarlas: así también se detecta un error en ellas.
-        QMetaObject::invokeMethod(engine.rootObjects().constFirst(), "checkPages");
-        QCoreApplication::processEvents();
+        // Las páginas se crean al enseñarlas: así también se detecta un error en ellas, y si todo
+        // se puede usar con el teclado y con un lector de pantalla.
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+        const auto checkAccess = [&broken](const QString &page, QQuickWindow *shown) {
+            // Lo que tardan los datos en llegar y la página en colocarse.
+            QEventLoop wait;
+            QTimer::singleShot(500, &wait, &QEventLoop::quit);
+            wait.exec();
+            const AccessibilityReport report = checkAccessibility(shown);
+            // En todas hay algo que pulsar: si no se encuentra nada, es que no se ha mirado.
+            broken = broken || report.controls == 0 || !report.problems.isEmpty();
+            QTextStream(stdout) << page << ": " << report.controls << " controles, " << report.problems.size() << " fallos\n";
+            for (const QString &problem : report.problems) {
+                QTextStream(stderr) << page << ": " << problem << '\n';
+            }
+        };
+        for (int turn = 0;; ++turn) {
+            QVariant page;
+            QMetaObject::invokeMethod(window, "checkPage", Q_RETURN_ARG(QVariant, page), Q_ARG(QVariant, turn));
+            if (page.toString().isEmpty()) {
+                break;
+            }
+            checkAccess(page.toString(), window);
+        }
         const qsizetype loaded = engine.rootObjects().size();
         engine.loadFromModule("org.soia.asistente", "Barra");
-        QCoreApplication::processEvents();
-        if (broken || engine.rootObjects().size() == loaded) {
+        if (engine.rootObjects().size() == loaded) {
+            broken = true;
+        } else {
+            auto *bar = qobject_cast<QQuickWindow *>(engine.rootObjects().constLast());
+            QMetaObject::invokeMethod(bar, "showBar");
+            checkAccess(QStringLiteral("Barra rápida"), bar);
+        }
+        if (broken) {
             QTextStream(stderr) << "ERROR: la interfaz del asistente tiene errores (arriba).\n";
             return 1;
         }
