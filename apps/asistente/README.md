@@ -39,6 +39,11 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   (`soia-bienvenida.service`, una vez por persona) y se puede volver a ver en Ajustes. Cuánto falta
   para usar la IA lo dice `soia-ia preparacion` (`src/preparationcontrol.cpp`), que no descarga nada.
 - **Ajustes** reúne lo que se toca de vez en cuando: voz, búsqueda, lo que recuerda y actualizaciones.
+- **Barra rápida** (decisión 76). `soia-asistente --barra` (**Meta+Espacio**, `org.soia.Barra.desktop`)
+  es otro proceso con la misma conversación (`src/qml/Conversacion.qml`) en un cuadro encima de todo
+  (`src/qml/Barra.qml`, con `org.kde.layershell`). «Seguir en el Asistente» lanza
+  `soia-asistente --seguir NOMBRE` (`src/assistantopener.cpp`): solo va el nombre de la conversación,
+  y lo hablado lo da el agente.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
 

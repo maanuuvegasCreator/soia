@@ -52,7 +52,7 @@ void AgentClient::setBusy(bool busy)
     }
 }
 
-void AgentClient::ask(const QString &text, bool follow)
+void AgentClient::ask(const QString &text, bool follow, const QString &talk)
 {
     const QString question = text.trimmed();
     if (question.isEmpty()) {
@@ -62,7 +62,13 @@ void AgentClient::ask(const QString &text, bool follow)
     request.insert(QStringLiteral("peticion"), question);
     request.insert(QStringLiteral("en_directo"), true);
     request.insert(QStringLiteral("seguir"), follow);
+    request.insert(QStringLiteral("conversacion"), talk);
     sendRequest(request, TimeoutMs);
+}
+
+void AgentClient::requestConversation(const QString &talk)
+{
+    send(QStringLiteral("conversacion"), talk);
 }
 
 void AgentClient::prepare()

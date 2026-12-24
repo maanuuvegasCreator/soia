@@ -16,147 +16,24 @@ Kirigami.ApplicationWindow {
     minimumWidth: Kirigami.Units.gridUnit * 20
     minimumHeight: Kirigami.Units.gridUnit * 20
 
-    // Cada mensaje: autor (usuario|asistente|propuesta|error), texto, detalle, y los ids para
-    // los botones: propuesta (pendiente de confirmar) o entrada (se puede deshacer). Si son
-    // varios cambios, los ids van separados por espacios, como los espera el agente.
-    function add(autor, texto, detalle, propuesta, entrada) {
-        const mensaje = {
-            autor: autor,
-            texto: texto,
-            detalle: detalle || "",
-            propuesta: propuesta || "",
-            entrada: entrada || ""
-        };
-        if (enCurso >= 0) {
-            // La respuesta definitiva ocupa el sitio de la que se estaba escribiendo.
-            conversation.set(enCurso, mensaje);
-            enCurso = -1;
-        } else {
-            conversation.append(mensaje);
-        }
-    }
-
-    // La respuesta se ve según se escribe (decisión 58): su lugar en la conversación, o -1.
-    property int enCurso: -1
-    // Qué está haciendo mientras no hay texto («Medir el espacio libre de los discos…») y,
-    // en cuanto lo sabe, los datos: no hay que esperar a que la IA los redacte.
-    property string estado: ""
-    // Hay una respuesta en pantalla: la pregunta siguiente puede referirse a ella.
-    property bool siguiendo: false
-    // Lo que se está esperando es una respuesta (y no un cambio ya confirmado).
-    property bool preguntando: false
-
-    function showWriting(texto) {
-        if (enCurso >= 0) {
-            conversation.setProperty(enCurso, "texto", texto);
-        } else {
-            add("asistente", texto);
-            enCurso = conversation.count - 1;
-        }
-    }
-
-    function cancel() {
-        const escrito = enCurso >= 0 ? conversation.get(enCurso).texto : "";
-        agent.abort();
-        if (preguntando)
-            add("asistente", escrito || i18n("De acuerdo, lo dejo."), escrito ? i18n("Respuesta cancelada.") : "");
-        else
-            add("asistente", i18n("Dejo de esperar, pero lo que ya estaba en marcha puede terminar de hacerse. Míralo en el Historial."));
+    function ask(text) {
+        chat.ask(text);
     }
 
     function send() {
         const text = input.text.trim();
-        if (text.length === 0 || agent.busy)
+        if (text.length === 0 || chat.ocupado)
             return;
         input.text = "";
         ask(text);
     }
 
-    function ask(text) {
-        add("usuario", text);
-        preguntando = true;
-        agent.ask(text, siguiendo);
-    }
-
-    function proposalText(pendiente) {
-        let lines = [pendiente.resumen];
-        for (const cambio of pendiente.cambios || [])
-            lines.push("• " + cambio);
-        return lines.join("\n");
-    }
-
-    function proposalDetail(pendiente) {
-        let lines = [];
-        if (pendiente.aviso)
-            lines.push(i18n("Atención: %1", pendiente.aviso));
-        if (pendiente.deshacer)
-            lines.push(i18n("Cómo se deshace: %1", pendiente.deshacer));
-        return lines.join("\n");
-    }
-
-    // Los cambios de cada propuesta que lleva varios, por si se piden de uno en uno, y los ids
-    // de los que ya se han pedido así.
-    property var grupos: ({})
-    property var separados: []
-
-    function addProposal(pendiente, despues) {
-        const detalle = [proposalDetail(pendiente), afterwards(despues)].filter(l => l);
-        add("propuesta", proposalText(pendiente), detalle.join("\n"), pendiente.id);
-    }
-
-    // Lo que se hará al contestar: abrir un programa antes taparía la pregunta.
-    function afterwards(despues) {
-        return despues ? i18n("Cuando contestes: %1", despues) : "";
-    }
-
-    function addProposals(pendientes, despues) {
-        const ids = pendientes.map(p => p.id).join(" ");
-        grupos[ids] = pendientes;
-        const avisos = pendientes.filter(p => p.aviso).map(p => i18n("Atención: %1", p.aviso));
-        const detalle = [...avisos, i18n("Cada uno se puede deshacer después, junto con los demás o por separado."), afterwards(despues)].filter(l => l);
-        add("propuesta", pendientes.map(proposalText).join("\n\n"), detalle.join("\n"), ids);
-    }
-
-    function addReply(reply) {
-        if (preguntando && !reply.error)
-            siguiendo = true;
-        if (reply.hecho) {
-            const puede = reply.hecho.se_puede_deshacer;
-            add("asistente", reply.respuesta, "", "", puede ? reply.hecho.id : "");
-            return;
-        }
-        if (reply.hechos) {
-            const deshacibles = reply.hechos.filter(h => h.se_puede_deshacer).map(h => h.id);
-            add(reply.hechos.length > 0 ? "asistente" : "error", reply.respuesta, "", "", deshacibles.join(" "));
-            return;
-        }
-        if (reply.deshecho || reply.deshechos) {
-            add("asistente", reply.respuesta);
-            return;
-        }
-        const acciones = reply.acciones || [];
-        let detalle = "";
-        if (acciones.length > 0)
-            detalle = i18n("Consultas: %1", acciones.map(a => a.resumen || a.herramienta).join(" "));
-        if (reply.error)
-            detalle = (detalle ? detalle + "\n" : "") + i18n("Detalle: %1", reply.error);
-        const varios = reply.pendientes || [];
-        if (reply.pendiente || varios.length > 0) {
-            // Lo que ya está contestado de la misma petición («abre Firefox y baja el volumen»).
-            if (reply.contado)
-                add("asistente", reply.contado, detalle);
-            if (reply.pendiente)
-                addProposal(reply.pendiente, reply.despues);
-            else
-                addProposals(varios, reply.despues);
-            // Con teclado (o lector de pantalla) se llega a la propuesta sin ratón: Espacio la
-            // confirma y Tab pasa a «No». Intro no confirma nada por accidente.
-            Qt.callLater(focusLastMessage);
-            return;
-        }
-        add(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
-        if (!reply.error && voice.readAloud)
-            voice.speak(reply.respuesta || "");
+    // Sigue aquí lo que se ha hablado en la barra rápida (soia-asistente --seguir).
+    function resume(nombre) {
+        root.pageStack.layers.clear();
+        while (root.pageStack.depth > 1)
+            root.pageStack.pop();
+        chat.resume(nombre);
     }
 
     // Lo último que ha dicho la voz sobre el micrófono («No he oído nada»…); se borra solo.
@@ -187,31 +64,6 @@ Kirigami.ApplicationWindow {
         input.forceActiveFocus();
     }
 
-    // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.
-    function answered(index) {
-        conversation.setProperty(index, "propuesta", "");
-        input.forceActiveFocus();
-    }
-
-    function focusLastMessage() {
-        list.positionViewAtEnd();
-        const item = list.itemAtIndex(conversation.count - 1);
-        if (!item || !item.enfocar())
-            input.forceActiveFocus();
-    }
-
-    // De uno en uno: el foco va al primero que falte por contestar, y al contestarlo, al siguiente.
-    function focusNextProposal() {
-        for (let i = 0; i < conversation.count; ++i) {
-            if (separados.includes(conversation.get(i).propuesta)) {
-                list.positionViewAtIndex(i, ListView.Contain);
-                const item = list.itemAtIndex(i);
-                return item !== null && item.enfocar();
-            }
-        }
-        return false;
-    }
-
     // Sugerencias aprendidas del uso (f6-sugerencias-uso): las calcula el agente en local. Se
     // enseñan con la conversación vacía; «Crear rutina» solo trae la propuesta, que hay que
     // confirmar como cualquier otra.
@@ -219,12 +71,10 @@ Kirigami.ApplicationWindow {
     property bool sugerenciasActivadas: true
 
     function acceptSuggestion(sugerencia) {
-        if (agent.busy)
+        if (chat.ocupado)
             return;
         sugerencias = sugerencias.filter(s => s.id !== sugerencia.id);
-        preguntando = false;
-        add("usuario", i18n("Sí, crea la rutina «%1» (%2).", sugerencia.nombre, sugerencia.cuando));
-        agent.acceptSuggestion(sugerencia.id);
+        chat.accept(sugerencia.id, i18n("Sí, crea la rutina «%1» (%2).", sugerencia.nombre, sugerencia.cuando));
     }
 
     function dismissSuggestion(sugerencia) {
@@ -268,29 +118,11 @@ Kirigami.ApplicationWindow {
             preparacion: readiness
             voz: voice
             busqueda: search
-            ocupado: agent.busy
+            ocupado: chat.ocupado
             onTerminada: root.closeWelcome()
             onPedida: texto => {
                 root.closeWelcome();
                 root.ask(texto);
-            }
-        }
-    }
-
-    AgentClient {
-        id: agent
-
-        onWriting: text => root.showWriting(text)
-        onConsulting: summary => root.estado = summary.replace(/\.$/, "") + "…"
-        onConsulted: data => root.estado = data
-        onReplied: reply => root.addReply(reply)
-        onFailed: message => root.add("error", message)
-        onBusyChanged: {
-            root.estado = "";
-            if (!busy) {
-                slowTimer.slow = false;
-                input.forceActiveFocus();
-                Qt.callLater(root.focusNextProposal);
             }
         }
     }
@@ -336,10 +168,6 @@ Kirigami.ApplicationWindow {
             voice.stopSpeaking();
             input.forceActiveFocus();
         }
-    }
-
-    ListModel {
-        id: conversation
     }
 
     Component {
@@ -440,19 +268,6 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    // En un equipo lento, la primera pregunta tras un rato sin uso carga la IA y tarda
-    // minutos (decisión 50): a los 20 s se dice para que no parezca colgada.
-    Timer {
-        id: slowTimer
-
-        property bool slow: false
-
-        interval: 20000
-        running: agent.busy && root.enCurso < 0
-        // Al dispararse, el Timer se para solo: el aviso se quita al acabar (onBusyChanged).
-        onTriggered: slow = agent.busy
-    }
-
     // Atajo de «Nueva conversación», con el foco en cualquier parte de la ventana.
     Shortcut {
         sequences: [StandardKey.New]
@@ -474,10 +289,9 @@ Kirigami.ApplicationWindow {
                 icon.name: "edit-clear-history"
                 displayHint: Kirigami.DisplayHint.KeepVisible
                 tooltip: i18n("Empezar de cero (Ctrl+N). Lo que recuerdo se mantiene.")
-                enabled: conversation.count > 0 && !agent.busy
+                enabled: !chat.vacia && !chat.ocupado
                 onTriggered: {
-                    conversation.clear();
-                    root.siguiendo = false;
+                    chat.clear();
                     suggestionClient.requestSuggestions();
                     input.forceActiveFocus();
                 }
@@ -505,74 +319,13 @@ Kirigami.ApplicationWindow {
             }
         ]
 
-        ListView {
-            id: list
+        Conversacion {
+            id: chat
 
-            model: conversation
-            spacing: Kirigami.Units.largeSpacing
-            topMargin: Kirigami.Units.largeSpacing
-            bottomMargin: Kirigami.Units.largeSpacing
-            onCountChanged: {
-                alFinal = true;
-                Qt.callLater(list.positionViewAtEnd);
-            }
-
-            // Mientras se escribe la respuesta, la vista la sigue; si la persona sube a leer
-            // otra cosa, se queda donde está.
-            property bool alFinal: true
-
-            onMovementEnded: alFinal = atYEnd
-            onContentHeightChanged: {
-                if (alFinal)
-                    Qt.callLater(list.positionViewAtEnd);
-            }
-
-            footer: RowLayout {
-                width: list.width
-                height: visible ? implicitHeight + Kirigami.Units.largeSpacing : 0
-                visible: agent.busy && root.enCurso < 0
-                spacing: Kirigami.Units.smallSpacing
-
-                QQC2.BusyIndicator {
-                    running: parent.visible
-                    Layout.alignment: Qt.AlignTop
-                    Layout.leftMargin: Kirigami.Units.largeSpacing
-                    implicitWidth: Kirigami.Units.iconSizes.medium
-                    implicitHeight: Kirigami.Units.iconSizes.medium
-                }
-
-                QQC2.Label {
-                    Layout.fillWidth: true
-                    Layout.rightMargin: Kirigami.Units.largeSpacing
-                    text: root.estado || (root.preguntando ? i18n("Pensando…") : i18n("Un momento…"))
-                    textFormat: Text.PlainText
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 8
-                    elide: Text.ElideRight
-                    opacity: 0.75
-                    Accessible.role: Accessible.AlertMessage
-                    Accessible.name: text
-                }
-            }
-            // Con Tab, la lista pasa el foco a los botones del mensaje más reciente que los
-            // tenga («Hacerlo» / «No» o «Deshacer»): sin esto no se llega a ellos sin ratón.
-            onActiveFocusChanged: {
-                if (!activeFocus)
-                    return;
-                // Con la conversación vacía, Tab lleva al primer ejemplo.
-                if (conversation.count === 0) {
-                    list.headerItem.enfocar();
-                    return;
-                }
-                if (root.focusNextProposal())
-                    return;
-                for (let i = conversation.count - 1; i >= 0; --i) {
-                    const item = list.itemAtIndex(i);
-                    if (item && item.enfocar()) {
-                        list.positionViewAtIndex(i, ListView.Contain);
-                        return;
-                    }
-                }
+            onTerminado: input.forceActiveFocus()
+            onContestado: texto => {
+                if (voice.readAloud)
+                    voice.speak(texto);
             }
 
             header: ColumnLayout {
@@ -582,39 +335,39 @@ Kirigami.ApplicationWindow {
                     examples.enfocar();
                 }
 
-                width: list.width
+                width: chat.width
                 spacing: Kirigami.Units.smallSpacing
-                visible: conversation.count === 0
+                visible: chat.vacia
 
                 Preparacion {
                     Layout.fillWidth: true
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 40
                     Layout.alignment: Qt.AlignHCenter
                     Layout.margins: Kirigami.Units.gridUnit
-                    visible: conversation.count === 0 && readiness.pending
+                    visible: chat.vacia && readiness.pending
                     preparacion: readiness
                 }
 
                 Ejemplos {
                     id: examples
 
-                    visible: conversation.count === 0
+                    visible: chat.vacia
                     Layout.fillWidth: true
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 40
                     Layout.alignment: Qt.AlignHCenter
                     // Centrados en el hueco cuando no hay nada más que enseñar.
-                    Layout.topMargin: Math.max(Kirigami.Units.gridUnit, root.sugerencias.length > 0 || readiness.pending ? 0 : (list.height - implicitHeight) / 3)
+                    Layout.topMargin: Math.max(Kirigami.Units.gridUnit, root.sugerencias.length > 0 || readiness.pending ? 0 : (chat.height - implicitHeight) / 3)
                     Layout.bottomMargin: Kirigami.Units.gridUnit
                     Layout.leftMargin: Kirigami.Units.gridUnit
                     Layout.rightMargin: Kirigami.Units.gridUnit
-                    ocupado: agent.busy || readiness.pending
+                    ocupado: chat.ocupado || readiness.pending
                     onElegido: texto => root.ask(texto)
                 }
 
                 Repeater {
                     id: suggestionCards
 
-                    model: conversation.count === 0 ? root.sugerencias : []
+                    model: chat.vacia ? root.sugerencias : []
 
                     // Botones normales (no InlineMessage): se llega a los dos con Tab y se ve
                     // el foco, también con lector de pantalla.
@@ -670,7 +423,7 @@ Kirigami.ApplicationWindow {
 
                                     text: i18n("Crear rutina")
                                     icon.name: "view-calendar-tasks"
-                                    enabled: !agent.busy
+                                    enabled: !chat.ocupado
                                     onClicked: root.acceptSuggestion(sugerencia.modelData)
                                 }
 
@@ -685,41 +438,10 @@ Kirigami.ApplicationWindow {
                 }
             }
 
-            delegate: Mensaje {
-                width: ListView.view.width
-                ocupado: agent.busy
-                onConfirmar: {
-                    const id = propuesta;
-                    root.preguntando = false;
-                    root.answered(index);
-                    agent.confirm(id);
-                }
-                onSeparar: {
-                    const cambios = root.grupos[propuesta];
-                    root.answered(index);
-                    conversation.remove(index);
-                    cambios.forEach(cambio => root.addProposal(cambio));
-                    root.separados = cambios.map(c => c.id);
-                    Qt.callLater(root.focusNextProposal);
-                }
-                onRechazar: {
-                    const id = propuesta;
-                    root.preguntando = false;
-                    root.answered(index);
-                    agent.reject(id);
-                }
-                onDeshacer: {
-                    const id = entrada;
-                    root.preguntando = false;
-                    conversation.setProperty(index, "entrada", "");
-                    agent.undo(id);
-                }
-            }
-
         }
 
         header: Kirigami.InlineMessage {
-            visible: slowTimer.slow
+            visible: chat.lenta
             type: Kirigami.MessageType.Information
             text: i18n("Sigue pensando. Si llevabas un rato sin usarla, la IA se está cargando: en un equipo modesto puede tardar unos minutos. Puedes cancelar cuando quieras.")
         }
@@ -758,8 +480,8 @@ Kirigami.ApplicationWindow {
                         id: input
 
                         Layout.fillWidth: true
-                        placeholderText: agent.busy && root.preguntando ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
-                        enabled: !agent.busy
+                        placeholderText: chat.ocupado && chat.preguntando ? i18n("Pensando…") : i18n("Escribe tu pregunta…")
+                        enabled: !chat.ocupado
                         maximumLength: 4000
                         focus: true
                         onAccepted: root.send()
@@ -776,7 +498,7 @@ Kirigami.ApplicationWindow {
                         icon.name: voice.listening ? "media-record" : "audio-input-microphone"
                         display: QQC2.AbstractButton.IconOnly
                         text: voice.listening ? i18n("Dejar de escuchar") : voice.listenReady ? i18n("Hablar en vez de escribir") : i18n("Activar la voz para poder hablar")
-                        enabled: !agent.busy && !voice.changing
+                        enabled: !chat.ocupado && !voice.changing
                         highlighted: voice.listening
                         onClicked: root.microphone()
                         QQC2.ToolTip.text: text
@@ -786,10 +508,10 @@ Kirigami.ApplicationWindow {
                     }
 
                     QQC2.Button {
-                        text: agent.busy ? i18n("Cancelar") : i18n("Enviar")
-                        icon.name: agent.busy ? "dialog-cancel" : "document-send"
-                        enabled: agent.busy || input.text.trim().length > 0
-                        onClicked: agent.busy ? root.cancel() : root.send()
+                        text: chat.ocupado ? i18n("Cancelar") : i18n("Enviar")
+                        icon.name: chat.ocupado ? "dialog-cancel" : "document-send"
+                        enabled: chat.ocupado || input.text.trim().length > 0
+                        onClicked: chat.ocupado ? chat.cancel() : root.send()
                     }
                 }
             }

@@ -28,6 +28,7 @@ deshacer, y nada de lo que le escribes sale de tu ordenador.
 
 - **Abrir el asistente:** tecla **Windows + I** (en Linux se llama tecla *Meta*) o, en el
   menú de inicio, «Asistente SOIA».
+- **Preguntar algo sin cambiar de ventana:** tecla **Windows + Espacio**.
 - **Aprobar un cambio:** botón **Hacerlo**. **Rechazarlo:** botón **No**.
 - **Volver atrás un cambio:** botón **Deshacer**, en la conversación o en el **Historial**.
 - **Apagar la IA por completo:** clic derecho en «Asistente SOIA» en el menú → **Apagar la
