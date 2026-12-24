@@ -8,6 +8,7 @@ from types import ModuleType
 
 import pytest
 from soia_core.installer import InstallerError
+from soia_core.tool import NothingToDo
 
 
 class FakeInstaller:
@@ -64,24 +65,30 @@ def test_install_and_undo(monkeypatch: pytest.MonkeyPatch, text: str) -> None:
     fake = FakeInstaller()
     module = _module(monkeypatch, fake)
     plan = module.plan({"aplicacion": text})
-    assert plan.undo_data == {"id": "org.gimp.GIMP", "nombre": "GIMP", "estaba_instalada": False}
+    assert plan.undo_data == {"id": "org.gimp.GIMP", "nombre": "GIMP"}
     assert not fake.installed  # plan() no cambia nada
     assert any("146 MB" in c for c in plan.changes)
-    module.apply({"aplicacion": text}, plan)
+    outcome = module.apply({"aplicacion": text}, plan)
     assert fake.installed == {"org.gimp.GIMP"}
-    module.undo(plan.undo_data)
+    module.undo(outcome.undo_data)
     assert fake.installed == set()
 
 
 def test_undo_keeps_an_app_that_was_already_there(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeInstaller({"org.gimp.GIMP"})
+    fake = FakeInstaller()
     module = _module(monkeypatch, fake)
     plan = module.plan({"aplicacion": "GIMP"})
-    assert plan.undo_data is not None and plan.undo_data["estaba_instalada"] is True
-    module.apply({"aplicacion": "GIMP"}, plan)
-    module.undo(plan.undo_data)
+    fake.installed.add("org.gimp.GIMP")  # la instala otra persona mientras se confirma
+    outcome = module.apply({"aplicacion": "GIMP"}, plan)
+    module.undo(outcome.undo_data)
     assert fake.installed == {"org.gimp.GIMP"}
     assert not any(r["accion"] == "desinstalar" for r in fake.requests)
+
+
+def test_an_installed_app_needs_no_confirmation(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _module(monkeypatch, FakeInstaller({"org.gimp.GIMP"}))
+    with pytest.raises(NothingToDo, match="GIMP ya está instalada"):
+        module.plan({"aplicacion": "GIMP"})
 
 
 def test_unknown_app_is_explained(monkeypatch: pytest.MonkeyPatch) -> None:

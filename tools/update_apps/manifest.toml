@@ -1,0 +1,19 @@
+nombre = "update_apps"
+titulo = "Actualizar los programas"
+descripcion = "Actualiza ahora los programas instalados, todos o uno (p. ej. «actualiza Firefox»). Se actualizan solos cada día: úsala solo si la persona lo pide. El sistema no se actualiza con esto."
+permiso = "sistema"
+reversible = true
+red = true
+deshacer = "Cada programa vuelve a la versión que tenía, hasta la próxima actualización automática. Pide la contraseña de administrador."
+nivel_minimo = "medio"
+
+[argumentos.aplicacion]
+tipo = "texto"
+descripcion = "Solo si la persona ha dicho cuál: su nombre. Sin esto, todos."
+obligatorio = false
+max_longitud = 100
+
+[[atajos]]
+frases = [
+    "(actualiza|actualizame|actualizar|actualices) [todos|todas] [los|mis|las] (programas|aplicaciones|apps)",
+]

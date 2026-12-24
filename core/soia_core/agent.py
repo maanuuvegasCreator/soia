@@ -46,7 +46,7 @@ from .memory import Memory, apply_memory, prompt_section, translate
 from .reminders import Reminders
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
-from .tool import TOOL_FAILURES, ArgumentError
+from .tool import TOOL_FAILURES, ArgumentError, NothingToDo
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
@@ -389,6 +389,9 @@ class Agent:
                     turn += [result, _said(brief)]
             else:
                 reply = _to_confirm(self._propose(call))
+        except NothingToDo as exc:
+            self._remember_turn([turn[0], _said(str(exc))])
+            return Reply(str(exc))
         except TOOL_FAILURES as exc:
             if not isinstance(exc, ArgumentError):
                 return Reply("No puedo hacerlo ahora mismo.", error=str(exc))
@@ -501,6 +504,8 @@ class Agent:
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
+                except NothingToDo as exc:
+                    return Reply(str(exc), tuple(actions)), _said(str(exc))["content"]
                 except ArgumentError as exc:
                     # La herramienta no acepta esos argumentos (p. ej. una rutina semanal sin
                     # día): el modelo puede corregir la llamada. Nada se ha aplicado todavía.

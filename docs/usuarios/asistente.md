@@ -54,7 +54,10 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Cambiar por dónde suena | «Que suene por los auriculares», «Pon el sonido en la tele» | Sí, si lo apruebas |
 | Ahorrar batería o ir más rápido | «Quiero ahorrar batería», «Pon el modo rendimiento» | Sí, si lo apruebas |
 | Jugar sin interrupciones | «Voy a jugar», «Necesito que dure la batería» | Sí, si lo apruebas |
+| Abrir un programa | «Abre Firefox», «Abre Word» (abre LibreOffice Writer), «Abre los ajustes» | No, solo lo abre |
 | Instalar un programa | «Instala GIMP», «Instálame Telegram» | Sí, si lo apruebas |
+| Actualizar los programas | «Actualiza los programas», «Actualiza Firefox» (se actualizan solos cada día; esto es para no esperar) | Sí, si lo apruebas |
+| Quitar un programa | «Quita Spotify» | Sí, si lo apruebas |
 | Que recuerde algo | «Recuerda que prefiero respuestas cortas» | Sí, si lo apruebas |
 | Limpiar Descargas | «Limpia Descargas de lo que tenga más de un mes» | Sí, si lo apruebas (va a la papelera) |
 | Que te avise de algo | «Recuérdame a las 6 llamar al médico», «Avísame en 20 minutos», «Todos los lunes a las 9, recuérdame regar» | Sí, si lo apruebas |
@@ -71,7 +74,7 @@ naranja con qué va a hacer y **cómo se deshace**.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-17-instalar-propuesta.png" alt="Propuesta de instalar mpv, con los botones Hacerlo y No" width="560"></p>
 
-- **Hacerlo**: lo aplica. Instalar un programa usa internet; lo demás, no.
+- **Hacerlo**: lo aplica. Instalar, actualizar o quitar un programa usa internet; lo demás, no.
 - **No**: no cambia nada.
 
 ## Deshacer
@@ -81,7 +84,9 @@ Cada cambio hecho tiene su botón **Deshacer**, justo debajo en la conversación
 <p align="center"><img src="../pruebas/capturas/2026-12-17-instalar-hecho.png" alt="Cambio hecho, con el botón Deshacer" width="560"></p>
 
 Deshacer devuelve las cosas a como estaban antes de ese cambio. Si deshaces la instalación
-de un programa, se desinstala, pero **tus archivos y su configuración se conservan**.
+de un programa, se desinstala, pero **tus archivos y su configuración se conservan**. Si deshaces
+que lo ha quitado, se vuelve a instalar. Si deshaces una actualización, vuelve la versión que tenías
+(pide la contraseña), hasta la próxima actualización automática.
 
 ## Historial
 

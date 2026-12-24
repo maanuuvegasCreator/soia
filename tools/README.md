@@ -103,7 +103,8 @@ def undo(undo_data: Mapping[str, object]) -> None:
 ```
 
 Si `plan()` no acepta los argumentos, lanza `ArgumentError(motivo, hint="…")`. El motivo se le puede
-enseñar a la persona; `hint` es solo para el modelo («Pregúntale cuándo»).
+enseñar a la persona; `hint` es solo para el modelo («Pregúntale cuándo»). Si no hay nada que cambiar,
+lanza `NothingToDo("GIMP ya está instalada.")`: esa es la respuesta y no se confirma nada.
 
 Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 [core/tests/fixtures/buenas/](../core/tests/fixtures/buenas/).
@@ -112,7 +113,7 @@ Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 
 | Permiso | Para qué | Confirmación | Antes de actuar |
 |---|---|---|---|
-| `leer` | Solo consulta (espacio en disco, qué consume memoria…) | No | — |
+| `leer` | Solo consulta (espacio en disco, qué consume memoria…) o abre un programa: no cambia nada | No | — |
 | `usuario` | Cambia la configuración del usuario (tema, fondo…) | Sí | Guarda lo necesario para deshacer |
 | `sistema` | Cambia el sistema para todos (instalar un Flatpak del sistema, suspensión, arranque…) | Sí, explícita | Punto de restauración |
 

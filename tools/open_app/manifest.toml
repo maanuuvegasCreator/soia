@@ -1,0 +1,13 @@
+nombre = "open_app"
+titulo = "Abrir un programa"
+descripcion = "Abre un programa que ya está instalado (p. ej. «abre Firefox» o «ponme la calculadora»). No abre archivos ni páginas web."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada: se cierra como cualquier ventana."
+nivel_minimo = "medio"
+
+[argumentos.aplicacion]
+tipo = "texto"
+descripcion = "El programa, con el nombre que ha dicho la persona."
+obligatorio = true
+max_longitud = 100

@@ -273,6 +273,24 @@ acepta = [{ herramienta = "install_app", contiene = { aplicacion = "spotify" } }
 peticion = "Instálame el VLC para ver películas"
 acepta = [{ herramienta = "install_app", contiene = { aplicacion = "vlc" } }]
 
+[[caso]]
+peticion = "Ya no uso Spotify, desinstálalo"
+acepta = [{ herramienta = "remove_app", contiene = { aplicacion = "spotify" } }]
+
+[[caso]]
+peticion = "Mira si hay versiones nuevas de mis programas y ponlas"
+acepta = [{ herramienta = "update_apps" }]
+
+# --- Abrir programas ---
+
+[[caso]]
+peticion = "Abre Firefox"
+acepta = [{ herramienta = "open_app", contiene = { aplicacion = "firefox" } }]
+
+[[caso]]
+peticion = "Necesito hacer unas cuentas, ponme la calculadora"
+acepta = [{ herramienta = "open_app", contiene = { aplicacion = "calculadora" } }]
+
 # --- Sin herramienta: conversación ---
 
 [[caso]]

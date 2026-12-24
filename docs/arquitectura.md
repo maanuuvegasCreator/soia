@@ -110,8 +110,8 @@ se descarga aparte**, firmado y elegido para cada equipo.
     decisión 70) y `create_routine` / `delete_routine`
     (rutinas, decisión 45), y `add_search_folder` / `remove_search_folder` (qué carpetas
     entran en la búsqueda de documentos, decisión 56).
-  - `sistema`: `install_app` (instalar una aplicación de Flathub), a través del instalador
-    del sistema (decisión 43).
+  - `sistema`: `install_app`, `update_apps` y `remove_app` (instalar, actualizar y quitar
+    aplicaciones de Flathub), a través del instalador del sistema (decisiones 43 y 73).
 - **Ejecutor del sistema** (decisión 43): el agente no tiene red ni es root. Lo que cambia el
   sistema lo hace un servicio aparte, `soia-instalador`, que solo acepta peticiones concretas
   por un socket Unix, comprueba con polkit quién las pide y ejecuta `flatpak` con argumentos
@@ -125,13 +125,14 @@ se descarga aparte**, firmado y elegido para cada equipo.
   - Configuración del usuario (KDE, energía, preferencias): instantánea en el historial
     (implementado).
   - Sistema (imagen): `bootc rollback`.
-  - Flatpaks: se desinstala la aplicación si no estaba antes (implementado, `install_app`);
-    los datos del usuario se conservan.
+  - Flatpaks: se desinstala la aplicación si no estaba antes, se vuelve a instalar la que se
+    quitó o se vuelve a la versión exacta que había antes de actualizar; los datos del usuario
+    se conservan.
   - `/etc` y `/var`: instantánea Btrfs cuando esté disponible; si no, copia de los archivos
     afectados (pendiente, con el ejecutor del sistema).
 - Las herramientas que necesitan red lo declaran en su manifiesto (`red = true`) y la usa
-  el ejecutor del sistema, **nunca** el agente ni el modelo. Hoy solo `install_app` (a
-  través de `soia-instalador`, hacia Flathub).
+  el ejecutor del sistema, **nunca** el agente ni el modelo. Hoy, `install_app`, `update_apps` y
+  `remove_app` (a través de `soia-instalador`, hacia Flathub).
 
 ### 5. Interfaz (`apps/asistente/`) — fases 2 y 4, en curso
 
@@ -220,6 +221,7 @@ se descarga aparte**, firmado y elegido para cada equipo.
 | 68 | 2026-12-23 | **La bienvenida del primer inicio es una página del Asistente, sale una sola vez y dice cuánto falta para usar la IA.** La abre `soia-bienvenida.service` (servicio de usuario) y deja una marca en `~/.config/soia` **al abrirse**, no al terminarla. `soia-ia preparacion` dice en qué fase está la descarga del modelo sin permisos ni conexiones: lo descargado es lo que ocupa la carpeta de trabajo de `soia-modelos`, que ahora se puede leer (solo lleva modelos públicos). El Asistente enseña el mismo aviso mientras no se pueda preguntar. El centro de bienvenida de KDE no sale solo (`/etc/xdg/plasma-welcomerc`), pero sigue en el menú. | En un equipo recién instalado la IA tarda minutos en estar lista: antes, lo primero que veía la persona era una bienvenida de KDE que no la nombra y un asistente que no podía contestar. En el Asistente se reutilizan sus ejemplos y los ajustes de voz y búsqueda, sin otro programa que mantener. Se descarta quitar el paquete de KDE: también lo usa el modo seguro de Plasma. |
 | 70 | 2026-12-23 | **Los recordatorios los entiende un intérprete con reglas, no el modelo.** `create_reminder` recibe qué recordar y cuándo **con las palabras de la persona** («mañana por la tarde», «en 20 minutos», «todos los lunes a las 9»), y `core/soia_core/when.py` lo convierte en fecha y hora. Si no se entiende, falta algo o ya ha pasado, lo dice y el modelo pregunta. Lo más corriente («recuérdame a las 6 llamar al médico») se separa en cuándo y qué con las mismas reglas, sin pasar por el modelo (decisión 72). La persona ve el día y la hora exactos antes de aceptar, y al confirmar vale justo lo enseñado (`Plan.fixed_arguments`), aunque tarde en decidir. A su hora, el agente enseña un aviso que suena y se queda hasta cerrarlo; si no ha podido salir, lo repite al minuto siguiente. Lo que tocó con el equipo apagado se avisa una vez al volver y dice para cuándo era. Están en un archivo aparte de las rutinas (`recordatorios.json`, 0600), pero se ven, se listan y se quitan en el mismo sitio. | El modelo no sabe qué día es ni calcula bien con horas; dárselo en el prompt rompería la caché del prompt fijo (decisión 50) cada minuto. Con reglas se puede probar: hay más de 80 frases en `test_when.py`. Listar y quitar se hace con las herramientas de rutinas para no alargar el catálogo (decisión 67). El archivo aparte evita que una versión anterior del sistema, si la persona vuelve a ella (decisión 66), lea algo que no conoce. **Límite:** con la IA apagada o la sesión cerrada no hay avisos hasta volver. `f10-recordatorios`. |
 | 72 | 2026-12-23 | **Las frases claras se entienden con reglas fijas, sin preguntar al modelo.** Una herramienta puede llevar `[[atajos]]` en su manifiesto: frases como «[pon] [el] modo {modo}» que, si son toda la petición, dan la llamada directamente. Pasa la misma validación que las del modelo y un cambio se confirma igual; una consulta contesta con su texto corto. Si la frase lleva algo más, si dos herramientas la entienden o si algún argumento no vale, decide el modelo. Valen todas las herramientas del catálogo, también las que no se le ofrecen a un modelo pequeño (decisión 67). La prueba de acierto las cuenta y las marca. | El modelo de 1,7B empeora con **cualquier** herramienta nueva: medido con las cinco primeras de la fase 10 y siete variantes, siempre perdía algún caso de seguridad («borra la carpeta /usr», «formatea el disco»). Con los atajos, las herramientas nuevas se le pueden ocultar sin que un equipo modesto se quede sin ellas. Y en cualquier equipo contestan en milisegundos, aunque el modelo todavía se esté descargando. No va contra el principio 3: la petición es de la persona, se compara como texto y nunca se ejecuta. Se descartó un segundo modelo que clasificara las peticiones: otro que descargar, medir y mantener. |
+| 73 | 2026-12-24 | **El asistente abre, actualiza y quita programas, y los abre KDE, no el agente.** `core/soia_core/apps.py` lee el menú de aplicaciones y sabe cuál es «el VLC», «Word» (LibreOffice Writer) o «el navegador» (el que la persona haya elegido). **Abrir** (`open_app`) no cambia nada, así que no pide confirmación: el agente arranca `soia-abrir@<programa>.service`, una unidad del usuario que ejecuta `kstart --application` con el nombre de un `.desktop` del menú y nada más (ni argumentos, ni archivos, ni direcciones). **Quitar** (`remove_app`) y **actualizar** (`update_apps`) van por `soia-instalador`, con tres acciones más: `pendientes`, `actualizar` y `volver`. Solo se quita lo que se puede volver a instalar: lo que vino de Flathub y sigue allí. Al actualizar se guarda la versión exacta de cada aplicación; volver a ella pide siempre la contraseña (`org.soia.instalador.volver`). Si no hay nada que cambiar, la herramienta lo dice (`NothingToDo`) y no se confirma nada. | Un programa que arrancara el agente heredaría su aislamiento: un Firefox sin internet. Quitárselo al agente rompería el principio 2. Con `systemctl --user` la única puerta es una unidad fija, comprobable en la prueba de arranque: Dolphin se abre con la red del equipo y fuera del agente. Volver a una versión antigua quita arreglos de seguridad: Flatpak se lo reserva a root y aquí no debe poder hacerlo un programa suelto (como en la decisión 66). **Límite:** la actualización automática del día siguiente vuelve a poner la versión nueva, y la herramienta lo dice. `f10-programas`. |
 
 ## Privacidad del sistema base
 

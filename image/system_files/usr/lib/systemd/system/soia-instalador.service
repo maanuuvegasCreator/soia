@@ -2,7 +2,7 @@
 Description=SOIA: instalador de aplicaciones del asistente (Flatpak, desde Flathub)
 Documentation=https://github.com/maanuuvegasCreator/soia/blob/main/docs/arquitectura.md file:///usr/share/doc/soia/conexiones.md
 # Decisión 43: el agente no tiene red; este servicio aparte es el único que la usa, y solo
-# para ejecutar `flatpak install|uninstall --system flathub <id>` con argumentos fijos sobre
+# para ejecutar `flatpak install|update|uninstall --system <id>` con argumentos fijos sobre
 # un identificador validado, si polkit autoriza a quien lo pide. Lo arranca su socket y
 # termina a los 2 minutos sin peticiones.
 Requires=soia-instalador.socket

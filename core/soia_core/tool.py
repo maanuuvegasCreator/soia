@@ -89,6 +89,11 @@ class ArgumentError(ValueError):
         self.hint = hint
 
 
+class NothingToDo(ArgumentError):
+    """No hay nada que cambiar («GIMP ya está instalada.»). El motivo es la respuesta: se le dice a
+    la persona tal cual, sin confirmar nada ni volver a preguntarle al modelo."""
+
+
 # Cualquier fallo al ejecutar el código de una herramienta (p. ej. un programa que devuelve
 # error: subprocess.CalledProcessError). Se recoge entero para que el agente siempre responda
 # y el historial nunca se quede a medias sin anotar el fallo.
