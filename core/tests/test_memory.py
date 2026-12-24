@@ -17,9 +17,11 @@ from soia_core.executor import Executor
 from soia_core.history import History
 from soia_core.memory import (
     MAX_ITEMS,
+    MAX_PROMPT,
     MAX_SUBSTITUTIONS,
     Memory,
     apply_memory,
+    prompt_section,
     relevant,
     request_with_memory,
 )
@@ -221,3 +223,14 @@ def test_agent_translates_and_forgets_at_once(tmp_path: Path) -> None:
     memory.clear()  # olvidarlo es inmediato también aquí
     agent.handle("Ponme el modo cueva")
     assert model.requests[-1] == "Ponme el modo cueva"
+
+
+def test_a_full_memory_does_not_fill_the_model() -> None:
+    """Con todo lleno, el modelo ve lo último, en su orden, y las preguntas siguen cabiendo."""
+    texts = [f"{n:02} " + "x" * 190 for n in range(MAX_ITEMS)]
+    shown = prompt_section(texts)
+    assert len(shown) < MAX_PROMPT + 100
+    assert shown.endswith(texts[-1]) and texts[0] not in shown
+    assert shown.index(texts[-2]) < shown.index(texts[-1])
+    assert prompt_section(texts[:3]).count("\n- ") == 3
+    assert prompt_section([]) == ""

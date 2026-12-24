@@ -212,7 +212,8 @@ def _weekly(items: list[tuple[datetime, Entry]]) -> Suggestion | None:
 
 
 class Settings:
-    """Si las sugerencias están activadas y cuáles ha descartado la persona."""
+    """Si se sugieren rutinas, si se ofrece recordar lo que la persona cuenta de sí (`acquaint`) y
+    qué ha descartado o ya se le ha ofrecido."""
 
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or default_path()
@@ -222,7 +223,7 @@ class Settings:
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            return {"activadas": True, "descartadas": []}
+            return {"activadas": True, "recordar": True, "descartadas": []}
         except (OSError, ValueError) as exc:
             raise SuggestionError(f"No se pueden leer los ajustes ({exc}).") from exc
         if not isinstance(raw, dict):
@@ -230,6 +231,7 @@ class Settings:
         dismissed = raw.get("descartadas")
         return {
             "activadas": raw.get("activadas") is not False,
+            "recordar": raw.get("recordar") is not False,
             "descartadas": [str(i) for i in dismissed] if isinstance(dismissed, list) else [],
         }
 
@@ -252,6 +254,26 @@ class Settings:
         with self._lock:
             data = self._read()
             data["activadas"] = enabled
+            self._write(data)
+
+    @property
+    def offers_memories(self) -> bool:
+        with self._lock:
+            return self._read()["recordar"] is True
+
+    def set_offers_memories(self, offers: bool) -> None:
+        with self._lock:
+            data = self._read()
+            data["recordar"] = offers
+            self._write(data)
+
+    def forget_offers(self, prefix: str) -> None:
+        """Quita las huellas de lo ofrecido que empiezan así."""
+        with self._lock:
+            data = self._read()
+            dismissed = data["descartadas"]
+            assert isinstance(dismissed, list)
+            data["descartadas"] = [i for i in dismissed if not i.startswith(prefix)]
             self._write(data)
 
     def dismissed(self) -> list[str]:

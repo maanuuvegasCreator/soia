@@ -17,6 +17,21 @@ saltarla y volver a verla cuando quieras en **Ajustes → Bienvenida**.
 - Tecla **Windows + I** (en Linux se llama tecla *Meta*), o
 - Menú de inicio → **Asistente SOIA**.
 
+### La barra rápida
+
+Para una duda suelta no hace falta cambiar de ventana: pulsa **Windows + Espacio** y sale un cuadro
+encima de lo que estés haciendo. Escribe, pulsa Intro y la respuesta aparece debajo. Los cambios se
+aprueban igual que siempre.
+
+- **Esc** la cierra. También se quita sola al hacer clic en otro sitio; si la abres otra vez antes de
+  dos minutos, sigue donde estaba.
+- Si la respuesta tarda, puedes seguir con lo tuyo: cuando esté, la barra sale unos segundos con ella
+  sin quitarte el teclado. Con **Windows + Espacio** entras en ella.
+- **Seguir en el Asistente** abre la ventana grande con lo que habéis hablado.
+- Lo que preguntas en la barra no se mezcla con lo que tengas a medias en la ventana.
+
+### En la ventana
+
 Pulsa uno de los ejemplos o escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Verás qué está mirando («Medir el
 espacio libre de los discos…») y la respuesta según la escribe. Si no te hace falta más,
 pulsa **Cancelar** y para al momento.
@@ -116,6 +131,11 @@ o **Borrar historial**. El historial solo está en tu ordenador.
 Si le pides que recuerde algo («prefiero respuestas cortas», «hablo con usted»), te pedirá
 permiso y lo tendrá en cuenta en las siguientes preguntas. En **Ajustes → Lo que recuerdo** ves todo
 lo que sabe de ti y puedes **olvidarlo**. Nunca sale de tu equipo.
+
+Si cuentas algo de ti al pedir otra cosa («soy profesora y necesito un programa para hacer
+fichas»), primero te contesta y después te pregunta si quieres que lo recuerde. Cada cosa te la
+ofrece una sola vez, y nunca datos delicados, como los de salud, creencias o contraseñas. Si no
+quieres que lo ofrezca, apágalo arriba en **Lo que recuerdo**.
 
 También puede aprender **cómo llamas tú a las cosas**: «Cuando diga "modo cueva" me refiero al
 modo oscuro, apúntatelo». Te pedirá permiso y, desde entonces, «ponme el modo cueva» pone el

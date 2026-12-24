@@ -12,6 +12,7 @@ find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Widgets Qml Quick QuickControl
 find_package(KF6CoreAddons 6.8 REQUIRED)
 find_package(KF6I18n 6.8 REQUIRED)
 find_package(KF6DBusAddons 6.8 REQUIRED)
+find_package(KF6WindowSystem 6.19 REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.6)
 
@@ -19,8 +20,8 @@ qt_add_executable(soia-asistente src/main.cpp)
 qt_add_qml_module(soia-asistente
     URI org.soia.asistente
     VERSION 1.0
-    QML_FILES src/qml/Main.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml src/qml/Ajustes.qml src/qml/Ejemplos.qml src/qml/Preparacion.qml src/qml/Bienvenida.qml
-    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp src/preparationcontrol.h src/preparationcontrol.cpp src/richtext.h src/richtext.cpp
+    QML_FILES src/qml/Main.qml src/qml/Barra.qml src/qml/Conversacion.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml src/qml/Ajustes.qml src/qml/Ejemplos.qml src/qml/Preparacion.qml src/qml/Bienvenida.qml
+    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp src/preparationcontrol.h src/preparationcontrol.cpp src/richtext.h src/richtext.cpp src/assistantopener.h src/assistantopener.cpp
 )
 
 # El registro de tipos QML generado incluye las cabeceras por su nombre.
@@ -35,13 +36,14 @@ target_compile_definitions(soia-asistente PRIVATE
 # tests/sin-red.sh comprueba que el código no usa sockets TCP/UDP ni peticiones HTTP.
 target_link_libraries(soia-asistente PRIVATE
     Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::DBus
-    KF6::CoreAddons KF6::I18n KF6::I18nQml KF6::DBusAddons
+    KF6::CoreAddons KF6::I18n KF6::I18nQml KF6::DBusAddons KF6::WindowSystem
 )
 
 install(TARGETS soia-asistente RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES org.soia.Asistente.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
-# Atajo de teclado global (Meta+I): kglobalacceld lee X-KDE-Shortcuts de esta carpeta.
-install(FILES org.soia.Asistente.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/kglobalaccel)
+set(DESKTOP_FILES org.soia.Asistente.desktop org.soia.Barra.desktop)
+install(FILES ${DESKTOP_FILES} DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+# Atajos de teclado globales (Meta+I y Meta+Espacio): kglobalacceld lee X-KDE-Shortcuts de aquí.
+install(FILES ${DESKTOP_FILES} DESTINATION ${CMAKE_INSTALL_DATADIR}/kglobalaccel)
 
 # El formato de las respuestas no deja pasar enlaces ni imágenes (lo pasa compilar.sh).
 enable_testing()

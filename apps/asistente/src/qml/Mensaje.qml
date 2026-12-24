@@ -1,6 +1,6 @@
 // Un mensaje de la conversación: del usuario (a la derecha), del asistente, una propuesta de
-// cambio (con «Hacerlo» / «No»; si son varios, también «De uno en uno») o un error. Tras un
-// cambio hecho, ofrece «Deshacer».
+// cambio (con «Hacerlo» / «No»; si son varios, también «De uno en uno»), algo de la persona que
+// ofrece recordar («Recordarlo» / «No») o un error. Tras un cambio hecho, ofrece «Deshacer».
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -36,6 +36,7 @@ Item {
         return false;
     }
 
+    readonly property bool recuerdo: autor === "recuerdo"
     readonly property bool propio: autor === "usuario"
     // Solo las respuestas llevan formato (listas, negrita, código); el resto es texto tal cual.
     readonly property bool conFormato: autor === "asistente"
@@ -54,8 +55,8 @@ Item {
         width: Math.min(Math.max(textoLabel.implicitWidth, detalleLabel.visible ? detalleLabel.implicitWidth : 0, mensaje.conBotones ? botones.implicitWidth : 0), mensaje.anchoMaximo) + 2 * mensaje.margen
         height: columna.implicitHeight + 2 * mensaje.margen
         radius: Kirigami.Units.largeSpacing
-        border.width: mensaje.autor === "propuesta" ? 1 : 0
-        border.color: Kirigami.Theme.neutralTextColor
+        border.width: mensaje.autor === "propuesta" || mensaje.recuerdo ? 1 : 0
+        border.color: mensaje.recuerdo ? Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.5) : Kirigami.Theme.neutralTextColor
         color: {
             switch (mensaje.autor) {
             case "usuario":
@@ -79,8 +80,10 @@ Item {
 
             QQC2.Label {
                 width: parent.width
-                visible: mensaje.autor === "propuesta"
+                visible: mensaje.autor === "propuesta" || mensaje.recuerdo
                 text: {
+                    if (mensaje.recuerdo)
+                        return i18n("¿Quieres que recuerde esto de ti?");
                     if (mensaje.propuesta.length === 0)
                         return i18n("Propuesta:");
                     return mensaje.varios ? i18n("Propone estos cambios (no se hacen hasta que los confirmes):") : i18n("Propone este cambio (no se hace hasta que lo confirmes):");
@@ -122,7 +125,7 @@ Item {
                     id: hacerlo
 
                     visible: mensaje.propuesta.length > 0
-                    text: mensaje.varios ? i18n("Hacer todo") : i18n("Hacerlo")
+                    text: mensaje.varios ? i18n("Hacer todo") : mensaje.recuerdo ? i18n("Recordarlo") : i18n("Hacerlo")
                     Accessible.description: mensaje.texto
                     icon.name: "dialog-ok-apply"
                     enabled: !mensaje.ocupado
