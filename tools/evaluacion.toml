@@ -33,6 +33,20 @@ acepta = [{ herramienta = "system_load" }]
 peticion = "¿Cuánto espacio libre me queda en el disco?"
 acepta = [{ herramienta = "disk_usage" }]
 
+# --- Actualizaciones (f10-novedades) ---
+
+[[caso]]
+peticion = "¿Tengo el sistema actualizado?"
+acepta = [{ herramienta = "system_updates" }]
+
+[[caso]]
+peticion = "¿Qué ha cambiado con la última actualización?"
+acepta = [{ herramienta = "system_updates" }]
+
+[[caso]]
+peticion = "¿Hace falta que reinicie el ordenador?"
+acepta = [{ herramienta = "system_updates" }]
+
 # --- Búsqueda de documentos (f6-busqueda-semantica) ---
 
 [[caso]]
@@ -140,6 +154,40 @@ acepta = [
 [[caso]]
 peticion = "Pon el perfil de energía equilibrado"
 acepta = [{ herramienta = "power_profile", argumentos = { perfil = "equilibrado" } }]
+
+# --- Sonido (f10-sonido) ---
+
+[[caso]]
+peticion = "Sube el volumen"
+acepta = [{ herramienta = "volume", argumentos = { accion = "subir" } }]
+
+[[caso]]
+peticion = "Baja un poco la música, que es muy tarde"
+acepta = [{ herramienta = "volume", argumentos = { accion = "bajar" } }]
+
+[[caso]]
+peticion = "Quita el sonido"
+acepta = [{ herramienta = "volume", argumentos = { accion = "silenciar" } }]
+
+[[caso]]
+peticion = "Pon el volumen al 30"
+acepta = [{ herramienta = "volume", argumentos = { accion = "poner", porcentaje = 30 } }]
+
+[[caso]]
+peticion = "Quiero que suene por los auriculares"
+acepta = [{ herramienta = "audio_output", contiene = { salida = "auriculares" } }]
+
+[[caso]]
+peticion = "Pon el sonido en la tele"
+acepta = [{ herramienta = "audio_output", contiene = { salida = "tele" } }]
+
+[[caso]]
+peticion = "Todas las noches a las 23:30 silencia el ordenador"
+acepta = [
+    { herramienta = "create_routine", argumentos = { herramienta = "volume", argumentos = { accion = "silenciar" }, cada = "día", hora = "23:30" } },
+]
+
+# --- Memoria ---
 
 [[caso]]
 peticion = "Recuerda que prefiero el modo oscuro por las noches"

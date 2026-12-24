@@ -47,8 +47,11 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Saber por qué va lento | «¿Por qué va lento el ordenador?» | No, solo mira |
 | Ver el espacio libre | «¿Cuánto espacio me queda?», «¿Qué ocupa más en Descargas?» | No, solo mira |
 | Conocer tu equipo | «¿Qué procesador y gráfica tengo?», «¿Cuánta memoria tengo?» | No, solo mira |
+| Saber qué trae una actualización | «¿Está el sistema actualizado?», «¿Hace falta reiniciar?» | No, solo mira |
 | Modo oscuro o claro | «Pon el modo oscuro» | Sí, si lo apruebas |
 | Cambiar el fondo de pantalla | «Pon el fondo en negro», «Cámbiame el fondo» (el de S.O.I.A. o un color liso) | Sí, si lo apruebas |
+| Subir, bajar o quitar el sonido | «Baja el volumen», «Pon el volumen al 30», «Silencia el ordenador» | Sí, si lo apruebas |
+| Cambiar por dónde suena | «Que suene por los auriculares», «Pon el sonido en la tele» | Sí, si lo apruebas |
 | Ahorrar batería o ir más rápido | «Quiero ahorrar batería», «Pon el modo rendimiento» | Sí, si lo apruebas |
 | Jugar sin interrupciones | «Voy a jugar», «Necesito que dure la batería» | Sí, si lo apruebas |
 | Instalar un programa | «Instala GIMP», «Instálame Telegram» | Sí, si lo apruebas |

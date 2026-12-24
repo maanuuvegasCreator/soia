@@ -190,8 +190,11 @@ def argument_schemas(manifest: Manifest, catalog: Catalog) -> list[dict[str, obj
             nested = [a.name for a in manifest.arguments if a.of == spec.name]
             tools: list[dict[str, object]] = []
             for tool in filter(repeatable, catalog.tools):
-                own = json_schema_for(tool.manifest)
-                tools.append({spec.name: {"const": tool.name}, **dict.fromkeys(nested, own)})
+                # Una por cada forma de llamarla («volume» con porcentaje o sin él).
+                tools += [
+                    {spec.name: {"const": tool.name}, **dict.fromkeys(nested, own)}
+                    for own in argument_schemas(tool.manifest, catalog)
+                ]
             free_name = {"type": "string", "maxLength": MAX_NAME}
             tools.append({spec.name: free_name, **dict.fromkeys(nested, NO_ARGUMENTS)})
             choices.append(tools)
