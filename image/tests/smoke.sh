@@ -81,6 +81,7 @@ check() {
     echo "== Escritorio"
     check "kdeglobals: doble clic y tema de S.O.I.A." 'grep -qx "SingleClick=false" /etc/xdg/kdeglobals && grep -qx "LookAndFeelPackage=org.soia.claro.desktop" /etc/xdg/kdeglobals && grep -qx "DefaultDarkLookAndFeel=org.soia.oscuro.desktop" /etc/xdg/kdeglobals && grep -qx "ColorScheme=SOIAClaro" /etc/xdg/kdeglobals'
     check "Luz nocturna: por horario, sin pedir la ubicación" 'grep -qx "Source=Times" /etc/xdg/knighttimerc && grep -q "<choice name=\"Times\"/>" /usr/share/config.kcfg/nighttimesettings.kcfg'
+    check "Luz nocturna: órdenes que usa la herramienta" 'command -v kreadconfig6 && command -v kwriteconfig6'
     check "Sin cambio automático claro/oscuro (geolocalización)" '! grep -q "^AutomaticLookAndFeel=true" /etc/xdg/kdeglobals'
     check "Look-and-feel Breeze presente (base del tema)" 'test -d /usr/share/plasma/look-and-feel/org.kde.breeze.desktop'
     check "Temas globales S.O.I.A. claro y oscuro" 'for l in claro oscuro; do python3 -c "import json,sys; m=json.load(open(sys.argv[1])); assert m[\"KPlugin\"][\"Id\"]==sys.argv[2]" "/usr/share/plasma/look-and-feel/org.soia.$l.desktop/metadata.json" "org.soia.$l.desktop" || exit 1; done'

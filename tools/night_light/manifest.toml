@@ -1,0 +1,31 @@
+nombre = "night_light"
+titulo = "Luz nocturna"
+descripcion = "Pone o quita la luz nocturna: tonos cálidos en la pantalla, con menos luz azul, para no cansar la vista."
+permiso = "usuario"
+reversible = true
+deshacer = "La luz nocturna vuelve a quedar como estaba."
+nivel_minimo = "medio"
+
+[argumentos.cuando]
+tipo = "texto"
+descripcion = "«noche»: cada noche, sola (lo normal); «siempre»: también de día; «nunca»: quitarla."
+obligatorio = true
+opciones = ["noche", "siempre", "nunca"]
+
+[[atajos]]
+frases = [
+    "(pon|ponme|poner|activa|activar|enciende|encender) [la|el] (luz nocturna|luz calida|filtro de luz azul|filtro azul) [(por la|por las|de|cada) (noche|noches)]",
+]
+argumentos = { cuando = "noche" }
+
+[[atajos]]
+frases = [
+    "(pon|ponme|poner|activa|activar|enciende|encender|deja|dejar) [la|el] (luz nocturna|luz calida|filtro de luz azul|filtro azul) (siempre|todo el dia|tambien de dia)",
+]
+argumentos = { cuando = "siempre" }
+
+[[atajos]]
+frases = [
+    "(quita|quitame|quitar|desactiva|desactivar|apaga|apagar) [la|el] (luz nocturna|luz calida|filtro de luz azul|filtro azul)",
+]
+argumentos = { cuando = "nunca" }
