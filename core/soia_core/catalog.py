@@ -53,6 +53,8 @@ NOT_REPEATABLE = frozenset(
         "remember_expression",
         "add_search_folder",
         "remove_search_folder",
+        "move_files",
+        "rename_file",
     }
 )
 
