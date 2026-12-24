@@ -9,4 +9,4 @@ Terminal=false
 Categories=Qt;KDE;Settings;
 Keywords=ajustes;configuración;IA;privacidad;red;internet;voz;búsqueda;actualizar;actualizaciones;versión;volver;soia;
 StartupNotify=true
-StartupWMClass=org.soia.Asistente
+# Sin StartupWMClass: con él, Plasma pone este icono y este nombre a la ventana del Asistente.
