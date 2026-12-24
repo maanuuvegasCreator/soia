@@ -24,7 +24,7 @@ ListView {
     // Toca escribir: el foco vuelve al cuadro de texto.
     signal terminado
 
-    // La respuesta ya se lee en voz alta: el lector de pantalla no la repite.
+    // Las respuestas (no los cambios ni los errores) ya se leen en voz alta: no se dicen dos veces.
     property bool enVozAlta: false
     // Lo que ha llegado y falta por decir al lector de pantalla.
     property string porDecir: ""
@@ -42,7 +42,7 @@ ListView {
     }
 
     function sayNow() {
-        if (porDecir && !enVozAlta)
+        if (porDecir)
             list.Accessible.announce(porDecir, Accessible.Polite);
         porDecir = "";
     }
@@ -291,7 +291,8 @@ ListView {
             return;
         }
         addMessage(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
-        say(reply.respuesta);
+        if (reply.error || !enVozAlta)
+            say(reply.respuesta);
         if (!reply.error && !repasando)
             contestado(reply.respuesta || "");
         // Ha contado algo de sí. No lo ha pedido: se ofrece sin llevarse el foco.

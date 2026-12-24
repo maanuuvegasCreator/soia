@@ -441,7 +441,7 @@ Kirigami.ApplicationWindow {
         Conversacion {
             id: chat
 
-            enVozAlta: voice.readAloud
+            enVozAlta: voice.readAloud && voice.speechReady
             onTerminado: input.forceActiveFocus()
             onContestado: texto => {
                 if (voice.readAloud)
