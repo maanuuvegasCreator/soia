@@ -11,7 +11,7 @@ SRC="${1:-/src}"
 dnf5 install -y --setopt=install_weak_deps=False \
     cmake ninja-build gcc-c++ \
     qt6-qtbase-devel qt6-qtdeclarative-devel \
-    kf6-kcoreaddons-devel kf6-ki18n-devel kf6-kdbusaddons-devel
+    kf6-kcoreaddons-devel kf6-ki18n-devel kf6-kdbusaddons-devel kf6-kwindowsystem-devel
 
 cmake -S "${SRC}" -B /tmp/asistente -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
