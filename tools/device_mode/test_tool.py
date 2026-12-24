@@ -54,6 +54,9 @@ def test_game_mode_and_undo(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(plan.changes) == 2 and (bus.profile, bus.baloo) == ("balanced", 0)
     outcome = module.apply({"modo": "juego"}, plan)
     assert (bus.profile, bus.baloo) == ("performance", 1)
+    assert not plan.already
+    again = module.plan({"modo": "juego"})
+    assert again.already == "Ya está puesto el modo juego." and again.changes == ()
     assert outcome.result["indexacion_en_pausa"] is True
     module.undo(plan.undo_data)
     assert (bus.profile, bus.baloo) == ("balanced", 0)

@@ -22,6 +22,12 @@ Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuari
     → {"confirmar": "<id de pendiente>"}   ← ... "hecho": {entrada del historial}
     → {"cancelar": "<id de pendiente>"}
     → {"deshacer": "<id del historial>"}   ← ... "deshecho": {entrada del historial}
+
+  Si la petición pide varios cambios, la respuesta los trae en "pendientes" (y "pendiente" es null).
+  Esas tres acciones admiten varios ids separados por espacios («hacer todo»), y entonces devuelven
+  la lista: "hechos" o "deshechos". "contado" es lo que ya está contestado de esa petición, y
+  "despues", lo que se hará cuando se contesten los cambios («Abrir Firefox.»).
+
     → {"historial": true}                  ← ... "historial": [entradas, la última primero]
     → {"borrar_historial": true}
 
@@ -71,7 +77,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -81,6 +87,7 @@ from .executor import ExecutorError
 from .history import HistoryError
 from .llm import EmbeddingClient, LlamaClient
 from .memory import MemoryStoreError
+from .reminders import ReminderError, notice
 from .routines import RoutineError
 from .search import Index, Indexer
 from .suggestions import SuggestionError
@@ -104,6 +111,24 @@ def _text_field(data: dict[str, object], key: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError
     return value.strip()
+
+
+def _change(
+    do: Callable[[str], dict[str, object]], ids: Sequence[str], key: str
+) -> dict[str, object]:
+    """Hace (o deshace) uno o varios cambios. Si uno falla, los demás se hacen igual."""
+    if len(ids) == 1:
+        entry = do(ids[0])
+        return {**_reply(f"{key.capitalize()}: {entry['resumen']}"), key: entry}
+    entries, failed = [], []
+    for each in ids:
+        try:
+            entries.append(do(each))
+        except ExecutorError as exc:
+            failed.append(str(exc))
+    done = " ".join(str(entry["resumen"]) for entry in entries)
+    text = " ".join([f"{key.capitalize()}: {done}" if done else "", *failed]).strip()
+    return {**_reply(text, " ".join(failed) or None), f"{key}s": entries}
 
 
 def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[str, object]:
@@ -130,15 +155,20 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
         if key == "preparar" and data[key] is True:
             agent.prepare()
             return _reply("")
-        if key == "confirmar":
-            done = executor.confirm(_text_field(data, key))
-            return _reply(f"Hecho: {done['resumen']}", hecho=done)
-        if key == "cancelar":
-            executor.cancel(_text_field(data, key))
-            return _reply("De acuerdo, no cambio nada.")
-        if key == "deshacer":
-            undone = executor.undo(_text_field(data, key))
-            return _reply(f"Deshecho: {undone['resumen']}", deshecho=undone)
+        if key in ("confirmar", "cancelar"):
+            ids = _text_field(data, key).split()
+            try:
+                if key == "confirmar":
+                    reply = _change(executor.confirm, ids, "hecho")
+                else:
+                    reply = _reply("De acuerdo, no cambio nada.")
+                    for proposal in ids:
+                        executor.cancel(proposal)
+            finally:  # aunque el cambio haya fallado
+                later = agent.settled(ids)
+            return {**reply, "respuesta": f"{reply['respuesta']} {later}".strip()}
+        if key == "deshacer":  # lo último que se hizo, lo primero
+            return _change(executor.undo, _text_field(data, key).split()[::-1], "deshecho")
         if key == "historial" and data[key] is True:
             entries = [e.public() for e in executor.history.entries()]
             return _reply("", historial=entries)
@@ -157,9 +187,13 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
             agent.new_conversation()
             return _reply("He olvidado todo lo que recordaba de ti.")
         if key == "rutinas" and data[key] is True:
-            return _reply("", rutinas=agent.routines.public())
+            reminders = agent.reminders.public()
+            return _reply("", rutinas=agent.routines.public(), recordatorios=reminders)
         if key == "borrar_rutina":
-            removed = agent.routines.remove(_text_field(data, key))
+            wanted_id = _text_field(data, key)
+            if gone := agent.reminders.remove(wanted_id):
+                return _reply(f"He quitado el recordatorio «{gone.texto}».")
+            removed = agent.routines.remove(wanted_id)
             if removed is None:
                 return _reply("Esa rutina ya no existía.", "no existe")
             return _reply(f"He quitado la rutina «{removed.nombre}».")
@@ -195,35 +229,56 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
         return _reply("No he entendido la petición.", "formato no válido")
     except ExecutorError as exc:
         return _reply(str(exc), str(exc))
-    except (HistoryError, MemoryStoreError, RoutineError, SuggestionError, OSError) as exc:
+    except (HistoryError, MemoryStoreError, ReminderError, RoutineError) as exc:
+        return _reply("No puedo leer o guardar mis datos locales.", str(exc))
+    except (SuggestionError, OSError) as exc:
         return _reply("No puedo leer o guardar mis datos locales.", str(exc))
 
 
-Notifier = Callable[[str, str], None]
+Notifier = Callable[[str, str], object]
 
 
-def notify_desktop(title: str, body: str) -> None:
-    """Notificación del escritorio (la ve la persona aunque el Asistente esté cerrado)."""
+def notify_desktop(title: str, body: str, *hints: str) -> bool:
+    """Notificación del escritorio (la ve la persona aunque el Asistente esté cerrado).
+    Devuelve si ha salido."""
     program = shutil.which("notify-send")
     if program is None:
-        return
+        return False
     # Argumentos fijos, sin shell. El texto se escapa: las notificaciones entienden un poco
     # de HTML y el nombre de la rutina lo escribió el modelo (aunque la persona lo confirmó).
     command = [program, "--app-name=Asistente SOIA", "--icon=dialog-information"]
-    command += [html.escape(title), html.escape(body)]
+    command += [*hints, "--", html.escape(title), html.escape(body)]
     with contextlib.suppress(OSError, subprocess.SubprocessError):
-        subprocess.run(command, timeout=10, check=False, capture_output=True)
+        return subprocess.run(command, timeout=10, check=False, capture_output=True).returncode == 0
+    return False
+
+
+def remind_desktop(title: str, body: str) -> bool:
+    """Un recordatorio: se queda en la pantalla hasta que la persona lo cierra, y suena."""
+    sound = "--hint=string:sound-name:alarm-clock-elapsed"
+    return notify_desktop(title, body, "--urgency=critical", sound)
+
+
+def until_next_minute(now: datetime) -> float:
+    """Segundos hasta el minuto siguiente: lo de las 9:00 sale a las 9:00, no un rato después."""
+    return 60.1 - now.second - now.microsecond / 1e6
 
 
 class Scheduler:
-    """Ejecuta las rutinas que tocan (f6-automatizaciones), una vez por minuto."""
+    """Una vez por minuto, ejecuta las rutinas que tocan (f6-automatizaciones) y enseña los
+    recordatorios (f10-recordatorios)."""
 
     def __init__(
-        self, agent: Agent, lock: threading.Lock, notify: Notifier = notify_desktop
+        self,
+        agent: Agent,
+        lock: threading.Lock,
+        notify: Notifier = notify_desktop,
+        remind: Callable[[str, str], bool] = remind_desktop,
     ) -> None:
         self.agent = agent
         self.lock = lock
         self.notify = notify
+        self.remind = remind
         self._stop = threading.Event()
 
     def run_due(self, now: datetime | None = None) -> list[dict[str, object]]:
@@ -249,8 +304,21 @@ class Scheduler:
             done.append({"rutina": routine.nombre, "hecho": entry})
         return done
 
-    def loop(self, interval: float = 60) -> None:
-        while not self._stop.wait(interval):
+    def show_reminders(self, now: datetime | None = None) -> list[str]:
+        """Enseña los que tocan. Si el aviso no ha salido (el escritorio aún está cargando), se
+        queda para el minuto siguiente: un recordatorio no se puede perder."""
+        now = now or datetime.now()
+        shown = []
+        with contextlib.suppress(ReminderError, OSError):
+            for reminder in self.agent.reminders.due(now):
+                if self.remind(*notice(reminder, now)):
+                    self.agent.reminders.shown(reminder.id, now)
+                    shown.append(reminder.texto)
+        return shown
+
+    def loop(self) -> None:
+        while not self._stop.wait(until_next_minute(datetime.now())):
+            self.show_reminders()  # primero: una rutina puede tardar
             self.run_due()
 
     def start(self) -> None:

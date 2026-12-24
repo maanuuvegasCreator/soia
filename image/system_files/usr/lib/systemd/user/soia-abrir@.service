@@ -1,0 +1,16 @@
+[Unit]
+Description=SOIA: abrir %i porque la persona se lo ha pedido al asistente
+Documentation=https://github.com/maanuuvegasCreator/soia/blob/main/docs/arquitectura.md
+# Decisión 73: el agente no tiene red y lo que arrancara él tampoco la tendría. Con esta unidad lo
+# abre KDE, igual que desde el menú: %i es el nombre de su .desktop, y no admite nada más (ni
+# argumentos, ni archivos, ni direcciones).
+ConditionPathExists=!/etc/soia/ia-desactivada
+CollectMode=inactive-or-failed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/kstart --application %i
+# kstart termina al momento; el programa sigue abierto.
+KillMode=process
+# Si KDE no encuentra el programa, kstart se queda esperando.
+TimeoutStartSec=30s

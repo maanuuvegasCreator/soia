@@ -1,0 +1,22 @@
+nombre = "printer_status"
+titulo = "Impresoras"
+descripcion = "Dice qué le pasa a la impresora y cómo arreglarlo: por qué no imprime, qué documentos esperan, si le falta papel y cuánta tinta queda."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
+nivel_minimo = "medio"
+
+[[atajos]]
+frases = [
+    "[por que] no [me] (imprime|va|funciona|responde) [la|mi] impresora",
+    "[por que] [la|mi] impresora no [me] (imprime|va|funciona|responde)",
+    "[por que] no (puedo|me deja|consigo) imprimir",
+    "[por que] no [me] imprime",
+    "que le pasa a (la|mi) impresora",
+    "[como] (esta|va) (la|mi) impresora",
+    "(tengo|hay) [alguna|una] impresora [conectada|instalada]",
+    "que impresoras (tengo|hay)",
+    "cuanta tinta [me] (queda|le queda) [a la impresora|a mi impresora|en la impresora]",
+    "[me|le] queda [mucha|poca] tinta [a la impresora|a mi impresora|en la impresora]",
+    "que hay en la cola de (impresion|la impresora)",
+]

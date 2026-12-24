@@ -1,0 +1,19 @@
+nombre = "move_files"
+titulo = "Mover archivos"
+descripcion = "Mueve archivos o carpetas de la persona a otra carpeta: «mueve…», «pasa… a…», «guarda… en…». No copia ni borra."
+permiso = "usuario"
+reversible = true
+deshacer = "Cada archivo vuelve a la carpeta donde estaba."
+nivel_minimo = "medio"
+
+[argumentos.que]
+tipo = "texto"
+descripcion = "Qué archivos, con las palabras de la persona, p. ej. «la foto de la playa», «todos los PDF de Descargas» o «lo último que he descargado»."
+obligatorio = true
+max_longitud = 200
+
+[argumentos.destino]
+tipo = "texto"
+descripcion = "La carpeta adonde van, p. ej. «Documentos». Si es nueva, dentro de cuál: «Documentos/Facturas»."
+obligatorio = true
+max_longitud = 200

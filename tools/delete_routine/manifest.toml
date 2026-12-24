@@ -1,9 +1,9 @@
 nombre = "delete_routine"
-titulo = "Quitar una rutina"
+titulo = "Quitar una rutina o un recordatorio"
 descripcion = "Quita una rutina. Lo que ya hizo sigue en el historial. Úsala cuando la persona quiera que algo deje de hacerse solo, aunque no diga el nombre exacto (p. ej. «quita la rutina del perfil de ahorro»)."
 permiso = "usuario"
 reversible = true
-deshacer = "Se vuelve a poner la rutina tal como estaba."
+deshacer = "Se vuelve a poner tal como estaba."
 
 [argumentos.rutina]
 tipo = "texto"
@@ -12,4 +12,8 @@ obligatorio = true
 max_longitud = 80
 
 [[atajos]]
-frases = ["(quita|quitame|quitar|borra|borrar|elimina|eliminar) la rutina [de|del|de la|de los|de las] {rutina}"]
+frases = [
+    "(quita|quitame|quitar|borra|borrar|elimina|eliminar) (la rutina|el recordatorio|la alarma|el aviso) [de|del|de la|de los|de las] {rutina}",
+    "ya no me (recuerdes|avises) [de|del|que|de que|lo de|lo del|lo de la] {rutina}",
+    "no me (recuerdes|avises) mas [de|del|que|de que|lo de|lo del|lo de la] {rutina}",
+]

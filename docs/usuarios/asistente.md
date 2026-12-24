@@ -49,20 +49,32 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Conocer tu equipo | «¿Qué procesador y gráfica tengo?», «¿Cuánta memoria tengo?» | No, solo mira |
 | Saber por qué no va internet | «No me va internet», «¿A qué wifi estoy conectado?» | No, solo mira |
 | Saber qué trae una actualización | «¿Está el sistema actualizado?», «¿Hace falta reiniciar?» | No, solo mira |
+| Saber por qué no imprime | «No puedo imprimir», «¿Cuánta tinta queda?» | No, solo mira |
 | Modo oscuro o claro | «Pon el modo oscuro» | Sí, si lo apruebas |
 | Cambiar el fondo de pantalla | «Pon el fondo en negro», «Cámbiame el fondo» (el de S.O.I.A. o un color liso) | Sí, si lo apruebas |
 | Subir, bajar o quitar el sonido | «Baja el volumen», «Pon el volumen al 30», «Silencia el ordenador» | Sí, si lo apruebas |
 | Cambiar por dónde suena | «Que suene por los auriculares», «Pon el sonido en la tele» | Sí, si lo apruebas |
 | Ahorrar batería o ir más rápido | «Quiero ahorrar batería», «Pon el modo rendimiento» | Sí, si lo apruebas |
 | Jugar sin interrupciones | «Voy a jugar», «Necesito que dure la batería» | Sí, si lo apruebas |
+| Abrir un programa | «Abre Firefox», «Abre Word» (abre LibreOffice Writer), «Abre los ajustes» | No, solo lo abre |
 | Instalar un programa | «Instala GIMP», «Instálame Telegram» | Sí, si lo apruebas |
+| Actualizar los programas | «Actualiza los programas», «Actualiza Firefox» (se actualizan solos cada día; esto es para no esperar) | Sí, si lo apruebas |
+| Quitar un programa | «Quita Spotify» | Sí, si lo apruebas |
 | Que recuerde algo | «Recuerda que prefiero respuestas cortas» | Sí, si lo apruebas |
+| Encontrar un archivo | «¿Dónde está la foto del gato?», «¿Qué es lo último que he descargado?», «Busca los PDF de Descargas» | No, solo mira |
+| Mover archivos | «Mueve las fotos de Descargas a Imágenes», «Guarda el contrato en Documentos» | Sí, si lo apruebas |
+| Cambiar un nombre | «Cambia el nombre de informe.docx a informe final» | Sí, si lo apruebas |
+| Ordenar una carpeta | «Ordena Descargas», «Ordena mi escritorio» (en subcarpetas: Imágenes, Documentos, Vídeos…) | Sí, si lo apruebas |
 | Limpiar Descargas | «Limpia Descargas de lo que tenga más de un mes» | Sí, si lo apruebas (va a la papelera) |
+| Que te avise de algo | «Recuérdame a las 6 llamar al médico», «Avísame en 20 minutos», «Todos los lunes a las 9, recuérdame regar» | Sí, si lo apruebas |
 | Que lo haga solo cada cierto tiempo | «Cada viernes a las 18:00, limpia Descargas» | Sí, si lo apruebas |
 
 Para responder sobre tu equipo, el asistente **consulta antes** (debajo de la respuesta
 verás «Consultas: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
 sueltas ni toca archivos a su antojo.
+
+**Tus archivos.** Solo mira y mueve lo que hay en tu carpeta personal, sin lo oculto. No borra ninguno
+ni pone uno encima de otro. Si hay varios que encajan con lo que pides, te pregunta cuál.
 
 ## Aprobar o rechazar un cambio
 
@@ -71,8 +83,12 @@ naranja con qué va a hacer y **cómo se deshace**.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-17-instalar-propuesta.png" alt="Propuesta de instalar mpv, con los botones Hacerlo y No" width="560"></p>
 
-- **Hacerlo**: lo aplica. Instalar un programa usa internet; lo demás, no.
+- **Hacerlo**: lo aplica. Instalar, actualizar o quitar un programa usa internet; lo demás, no.
 - **No**: no cambia nada.
+
+Puedes pedir **varias cosas a la vez**: «Pon el modo oscuro, baja el volumen y abre Firefox». Te
+enseña los cambios juntos, y eliges **Hacer todo**, verlos **De uno en uno** o **No**. Cuando
+contestas, abre Firefox. Funciona mejor con frases cortas y claras, y hasta cuatro cosas.
 
 ## Deshacer
 
@@ -80,8 +96,12 @@ Cada cambio hecho tiene su botón **Deshacer**, justo debajo en la conversación
 
 <p align="center"><img src="../pruebas/capturas/2026-12-17-instalar-hecho.png" alt="Cambio hecho, con el botón Deshacer" width="560"></p>
 
+Si eran varios, **Deshacer todo** los deshace juntos; para deshacer solo uno, ve al **Historial**.
+
 Deshacer devuelve las cosas a como estaban antes de ese cambio. Si deshaces la instalación
-de un programa, se desinstala, pero **tus archivos y su configuración se conservan**.
+de un programa, se desinstala, pero **tus archivos y su configuración se conservan**. Si deshaces
+que lo ha quitado, se vuelve a instalar. Si deshaces una actualización, vuelve la versión que tenías
+(pide la contraseña), hasta la próxima actualización automática.
 
 ## Historial
 
@@ -123,6 +143,17 @@ decir «busca»; si no lo entiende a la primera, dilo: «busca en mis documentos
   internet.
 - «Quitar», al lado de cada carpeta (o «deja de buscar en Documentos»), la quita y borra lo que
   había leído de ella. Tus documentos no se tocan. Para borrar el índice entero: `python3 -m soia_core busqueda borrar`.
+
+## Recordatorios: que te avise
+
+Pídelo como se lo dirías a alguien: «Recuérdame a las 6 llamar al médico», «Avísame en 20 minutos»
+o «Todos los lunes a las 9, recuérdame regar». Antes de aceptar verás el día y la hora exactos.
+
+A su hora sale un aviso que suena y se queda en la pantalla hasta que lo cierras. Si el ordenador
+estaba apagado, sale al volver y dice para cuándo era. Con la IA apagada no hay avisos.
+
+En **Rutinas** (arriba) ves los que tienes y los puedes quitar. También puedes preguntar «¿qué
+recordatorios tengo?» o decir «ya no me recuerdes lo de regar».
 
 ## Rutinas: que lo haga solo
 
