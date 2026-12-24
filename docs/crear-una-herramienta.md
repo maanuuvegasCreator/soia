@@ -33,12 +33,14 @@ git switch -c luz-nocturna
 python3 -m pip install -r core/requirements-dev.txt   # pruebas, estilo y tipos; en Windows, «python»
 ```
 
-Comprueba que todo va antes de tocar nada:
+Comprueba que todo va antes de tocar nada (tarda medio minuto):
 
 ```bash
 cd core
-python3 -m pytest ../tools
+python3 -m pytest
 ```
+
+Las demás órdenes de esta guía también se lanzan desde `core/`.
 
 ## 3 · Averigua cómo se hace a mano
 
@@ -195,12 +197,13 @@ verdad, antes y después de tu cambio, y dice si algo ha empeorado.
 
 ## 8 · Comprueba y envía
 
-Desde `core/`, lo mismo que mirará GitHub:
+Lo mismo que mirará GitHub (`MYPYPATH=.` es de Linux, macOS y Git Bash; en PowerShell, antes,
+`$env:MYPYPATH = "."`):
 
 ```bash
-ruff format . ../tools
-ruff check . ../tools
-MYPYPATH=. mypy --strict --platform linux --python-version 3.11 ../tools/night_light/tool.py
+python3 -m ruff format . ../tools
+python3 -m ruff check . ../tools
+MYPYPATH=. python3 -m mypy --strict --platform linux --python-version 3.11 ../tools/night_light/tool.py
 python3 -m pytest
 python3 -m soia_core comprobar
 ```
