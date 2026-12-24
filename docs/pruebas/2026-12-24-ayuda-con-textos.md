@@ -2,7 +2,7 @@
 
 Antes de llevar la ayuda con el texto seleccionado al escritorio había que saber qué hacen bien los
 dos modelos más pequeños, `basico` (Qwen3-1.7B Q8) y `medio` (Qwen3-4B Q4). Tarea `f11-texto`,
-decisión 77.
+decisión 80.
 
 **Conclusión: resumir y explicar salen bien en los dos. Corregir quita la mayoría de las faltas, no
 todas. Traducir solo se ofrece al español y al inglés: en los demás idiomas cambian a veces lo que

@@ -48,6 +48,7 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Ver el espacio libre | «¿Cuánto espacio me queda?», «¿Qué ocupa más en Descargas?» | No, solo mira |
 | Conocer tu equipo | «¿Qué procesador y gráfica tengo?», «¿Cuánta memoria tengo?» | No, solo mira |
 | Saber qué trae una actualización | «¿Está el sistema actualizado?», «¿Hace falta reiniciar?» | No, solo mira |
+| Entender un aviso o un error | «¿Qué significa “permiso denegado”?», «¿Por qué se ha cerrado Firefox?», «¿Qué ha fallado?» | No, solo mira |
 | Saber por qué no imprime | «No puedo imprimir», «¿Cuánta tinta queda?» | No, solo mira |
 | Modo oscuro o claro | «Pon el modo oscuro» | Sí, si lo apruebas |
 | Cambiar el fondo de pantalla | «Pon el fondo en negro», «Cámbiame el fondo» (el de S.O.I.A. o un color liso) | Sí, si lo apruebas |
