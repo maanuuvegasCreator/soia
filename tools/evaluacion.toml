@@ -305,6 +305,28 @@ acepta = [{ herramienta = "explain_error" }, { herramienta = "disk_usage" }]
 peticion = "Me aparece «El módulo libfoo no se pudo cargar», ¿qué quiere decir?"
 acepta = [{ herramienta = "explain_error" }, { herramienta = "responder" }]
 
+# --- Archivos (f10-archivos) ---
+
+[[caso]]
+peticion = "¿Dónde he metido la foto del cumple de Ana?"
+acepta = [{ herramienta = "find_files", contiene = { que = "cumple" } }]
+
+[[caso]]
+peticion = "No encuentro lo que me acabo de bajar de internet"
+acepta = [{ herramienta = "find_files" }]
+
+[[caso]]
+peticion = "Mete en Documentos los PDF que tengo en Descargas"
+acepta = [{ herramienta = "move_files", contiene = { que = "pdf", destino = "documentos" } }]
+
+[[caso]]
+peticion = "Al archivo presupuesto.ods ponle de nombre presupuesto 2027"
+acepta = [{ herramienta = "rename_file", contiene = { que = "presupuesto", nombre = "2027" } }]
+
+[[caso]]
+peticion = "Tengo el escritorio hecho un desastre, ordénamelo"
+acepta = [{ herramienta = "organize_folder", contiene = { carpeta = "escritorio" } }]
+
 # --- Abrir programas ---
 
 [[caso]]

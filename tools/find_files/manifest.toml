@@ -1,0 +1,13 @@
+nombre = "find_files"
+titulo = "Encontrar archivos"
+descripcion = "Encuentra archivos y carpetas de la persona por su nombre, su tipo, su fecha o dónde están: «¿dónde está la foto de…?», «¿qué es lo último que he descargado?», «busca el PDF del contrato». Si busca un dato que está escrito dentro de un documento, search_documents."
+permiso = "leer"
+reversible = true
+deshacer = "No cambia nada."
+nivel_minimo = "medio"
+
+[argumentos.que]
+tipo = "texto"
+descripcion = "Qué archivos, con las palabras de la persona, p. ej. «la foto de la playa», «los PDF de Descargas» o «lo último que he descargado»."
+obligatorio = true
+max_longitud = 200

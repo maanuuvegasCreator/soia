@@ -117,6 +117,18 @@ def test_two_tools_that_understand_the_same_are_for_the_model(catalog: Catalog) 
     assert shortcut_call("Pon el modo oscuro", Catalog((dark, other))) is None
 
 
+def test_what_a_tool_cannot_understand_is_for_the_model(catalog: Catalog) -> None:
+    """«Busca el contrato en Papeles», sin ninguna carpeta que se llame así, no es un error."""
+
+    def understand(request: str) -> dict[str, object] | None:
+        raise ArgumentError("no hay ninguna carpeta «Papeles»")
+
+    dark = catalog.get("color_scheme")
+    assert dark is not None
+    tools = Catalog((replace(dark, understand=understand),))
+    assert shortcut_call("Busca el contrato en Papeles", tools) is None
+
+
 def test_an_exact_phrase_beats_one_with_any_text(catalog: Catalog) -> None:
     dark = catalog.get("color_scheme")
     assert dark is not None
