@@ -66,6 +66,11 @@ def catalog() -> Catalog:
         ("¿Qué recordatorios tengo?", "list_routines", {}),
         ("Ya no me recuerdes lo de las plantas", "delete_routine", {"rutina": "las plantas"}),
         ("Quita la alarma de las 7", "delete_routine", {"rutina": "las 7"}),
+        ("No me va internet", "network_status", {}),
+        ("¿Por qué no funciona el Wi-Fi?", "network_status", {}),
+        ("La wifi va fatal, ¿qué le pasa?", "network_status", {}),
+        ("¿A qué wifi estoy conectada?", "network_status", {}),
+        ("¿Tengo internet?", "network_status", {}),
     ],
 )
 def test_clear_requests(
@@ -96,6 +101,9 @@ def test_clear_requests(
         "Actualiza el sistema",
         "Reinicia el ordenador",
         "¿Tengo Firefox actualizado?",
+        "Busca en internet qué tiempo hará mañana",
+        "Quita la wifi",
+        "¿Tú tienes internet?",
         "Limpia la carpeta de Documentos",
         "Quita de Descargas lo que tenga más de 0 días",  # el argumento no vale
         "Quita de Descargas lo que tenga más de -5 días",
@@ -115,6 +123,18 @@ def test_two_tools_that_understand_the_same_are_for_the_model(catalog: Catalog) 
     assert dark is not None
     other = replace(dark, manifest=replace(dark.manifest, name="otra"))
     assert shortcut_call("Pon el modo oscuro", Catalog((dark, other))) is None
+
+
+def test_what_a_tool_cannot_understand_is_for_the_model(catalog: Catalog) -> None:
+    """«Busca el contrato en Papeles», sin ninguna carpeta que se llame así, no es un error."""
+
+    def understand(request: str) -> dict[str, object] | None:
+        raise ArgumentError("no hay ninguna carpeta «Papeles»")
+
+    dark = catalog.get("color_scheme")
+    assert dark is not None
+    tools = Catalog((replace(dark, understand=understand),))
+    assert shortcut_call("Busca el contrato en Papeles", tools) is None
 
 
 def test_an_exact_phrase_beats_one_with_any_text(catalog: Catalog) -> None:

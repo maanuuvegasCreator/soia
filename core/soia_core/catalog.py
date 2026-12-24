@@ -32,7 +32,7 @@ from .manifest import (
     validate_arguments,
 )
 from .phrases import Words, split
-from .tool import Tool, ToolError, load_tool_module
+from .tool import ArgumentError, Tool, ToolError, load_tool_module
 
 RESPOND = "responder"  # respuesta de texto: no ejecuta nada
 MAX_RESPONSE = 20_000  # caracteres: una respuesta más larga se rechaza sin leerla
@@ -53,6 +53,8 @@ NOT_REPEATABLE = frozenset(
         "remember_expression",
         "add_search_folder",
         "remove_search_folder",
+        "move_files",
+        "rename_file",
     }
 )
 
@@ -259,7 +261,10 @@ def call_errors(tool: Tool, arguments: Mapping[str, object], catalog: Catalog) -
 def _understood(tool: Tool, request: str, words: Words, free: bool) -> dict[str, object] | None:
     found = tool.manifest.understand(words, free)
     if found is None and free and tool.understand is not None:
-        return tool.understand(request)
+        try:
+            return tool.understand(request)
+        except (ArgumentError, OSError):  # nombra algo que no existe: que lo explique el modelo
+            return None
     return found
 
 

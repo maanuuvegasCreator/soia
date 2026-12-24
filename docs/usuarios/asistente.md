@@ -47,7 +47,9 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Saber por qué va lento | «¿Por qué va lento el ordenador?» | No, solo mira |
 | Ver el espacio libre | «¿Cuánto espacio me queda?», «¿Qué ocupa más en Descargas?» | No, solo mira |
 | Conocer tu equipo | «¿Qué procesador y gráfica tengo?», «¿Cuánta memoria tengo?» | No, solo mira |
+| Saber por qué no va internet | «No me va internet», «¿A qué wifi estoy conectado?» | No, solo mira |
 | Saber qué trae una actualización | «¿Está el sistema actualizado?», «¿Hace falta reiniciar?» | No, solo mira |
+| Entender un aviso o un error | «¿Qué significa “permiso denegado”?», «¿Por qué se ha cerrado Firefox?», «¿Qué ha fallado?» | No, solo mira |
 | Saber por qué no imprime | «No puedo imprimir», «¿Cuánta tinta queda?» | No, solo mira |
 | Modo oscuro o claro | «Pon el modo oscuro» | Sí, si lo apruebas |
 | Cambiar el fondo de pantalla | «Pon el fondo en negro», «Cámbiame el fondo» (el de S.O.I.A. o un color liso) | Sí, si lo apruebas |
@@ -60,6 +62,10 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Actualizar los programas | «Actualiza los programas», «Actualiza Firefox» (se actualizan solos cada día; esto es para no esperar) | Sí, si lo apruebas |
 | Quitar un programa | «Quita Spotify» | Sí, si lo apruebas |
 | Que recuerde algo | «Recuerda que prefiero respuestas cortas» | Sí, si lo apruebas |
+| Encontrar un archivo | «¿Dónde está la foto del gato?», «¿Qué es lo último que he descargado?», «Busca los PDF de Descargas» | No, solo mira |
+| Mover archivos | «Mueve las fotos de Descargas a Imágenes», «Guarda el contrato en Documentos» | Sí, si lo apruebas |
+| Cambiar un nombre | «Cambia el nombre de informe.docx a informe final» | Sí, si lo apruebas |
+| Ordenar una carpeta | «Ordena Descargas», «Ordena mi escritorio» (en subcarpetas: Imágenes, Documentos, Vídeos…) | Sí, si lo apruebas |
 | Limpiar Descargas | «Limpia Descargas de lo que tenga más de un mes» | Sí, si lo apruebas (va a la papelera) |
 | Que te avise de algo | «Recuérdame a las 6 llamar al médico», «Avísame en 20 minutos», «Todos los lunes a las 9, recuérdame regar» | Sí, si lo apruebas |
 | Que lo haga solo cada cierto tiempo | «Cada viernes a las 18:00, limpia Descargas» | Sí, si lo apruebas |
@@ -67,6 +73,9 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 Para responder sobre tu equipo, el asistente **consulta antes** (debajo de la respuesta
 verás «Consultas: …»). No puede hacer nada fuera de esta lista: no ejecuta órdenes
 sueltas ni toca archivos a su antojo.
+
+**Tus archivos.** Solo mira y mueve lo que hay en tu carpeta personal, sin lo oculto. No borra ninguno
+ni pone uno encima de otro. Si hay varios que encajan con lo que pides, te pregunta cuál.
 
 ## Aprobar o rechazar un cambio
 
