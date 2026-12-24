@@ -171,6 +171,11 @@ class LlamaClient:
         """Si el modelo sigue cargado con el prompt fijo procesado, por lo que se sabe aquí."""
         return self._last_use is not None and time.monotonic() - self._last_use <= IDLE_RELOAD
 
+    def forget_prompt(self) -> None:
+        """Otra tarea (ayudar con un texto) ha ocupado la memoria del motor: la próxima pregunta
+        tiene que recuperar antes el prompt fijo. Con 2 núcleos, releerlo son minutos."""
+        self._last_use = None
+
     def prepare(self) -> bool:
         """Deja el motor listo para contestar: modelo cargado y prompt fijo procesado. Para
         llamarla al abrir el Asistente, antes de que la persona termine de escribir. Si ya

@@ -180,6 +180,19 @@ def test_first_question_fills_and_saves_cache_then_reuses_it(
 
 
 @unix_only
+def test_after_helping_with_a_text_the_prompt_is_recovered(
+    fake_llama: _FakeLlama, tmp_path: Path
+) -> None:
+    """Un texto ocupa la memoria del motor: el prompt fijo vuelve de la caché, no se relee."""
+    c = client(fake_llama, tmp_path)
+    c.chat(MESSAGES, SCHEMA)
+    fake_llama.calls.clear()
+    c.forget_prompt()
+    assert c.prepare() and c.warm()
+    assert paths(fake_llama) == ["POST /slots/0?action=restore"]
+
+
+@unix_only
 def test_cache_key_depends_on_model_and_prompt(fake_llama: _FakeLlama, tmp_path: Path) -> None:
     c = client(fake_llama, tmp_path)
     other = tmp_path / "otro"
