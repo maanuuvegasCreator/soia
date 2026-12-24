@@ -61,6 +61,11 @@ def plan(args: Mapping[str, object]) -> Plan:
         summary=f"Poner el perfil de energía «{args['perfil']}».",
         changes=(f"Perfil de energía: {NAMES[before]} → {args['perfil']}",),
         undo_data={"perfil": before},
+        already=(
+            f"Ya está puesto el perfil de energía «{args['perfil']}»."
+            if before == PROFILES[str(args["perfil"])]
+            else ""
+        ),
     )
 
 

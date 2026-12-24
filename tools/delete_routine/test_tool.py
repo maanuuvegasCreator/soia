@@ -91,7 +91,9 @@ def test_nothing_matches_lists_what_there_is(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     delete = _with_routines(monkeypatch, tmp_path)
-    with pytest.raises(ArgumentError, match="ninguna rutina «la del fondo»") as error:
+    with pytest.raises(
+        ArgumentError, match="ninguna rutina ni recordatorio «la del fondo»"
+    ) as error:
         delete.plan({"rutina": "la del fondo"})
     assert "«Limpiar Descargas»" in str(error.value)
 
@@ -105,7 +107,7 @@ def test_only_generic_words_do_not_choose(tmp_path: Path, monkeypatch: pytest.Mo
 
 def test_without_routines(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     delete = _module(monkeypatch, tmp_path)
-    with pytest.raises(ArgumentError, match="no tiene rutinas"):
+    with pytest.raises(ArgumentError, match="no tiene ninguna rutina"):
         delete.plan({"rutina": "la del perfil de ahorro"})
 
 

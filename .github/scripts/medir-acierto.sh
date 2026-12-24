@@ -6,6 +6,7 @@
 #
 # Pasa tools/evaluacion.toml de cada árbol, con su propio core/, por el motor y el modelo que ya
 # reciben los usuarios (los publicados), en la misma máquina y sin ejecutar ninguna herramienta.
+# Lo que el modelo ve exactamente igual en los dos no se le vuelve a preguntar (decisión 64).
 # Deja el resumen en <carpeta>/resumen.md y termina con error si el cambio empeora al asistente.
 set -euo pipefail
 
@@ -57,18 +58,18 @@ for _ in $(seq 1 120); do
     sleep 1
 done
 
-evaluate() { # <árbol> <resultado>
+evaluate() { # <árbol> <resultado> [opciones de evaluar]
     local -a level=()
     # Las versiones anteriores a la decisión 67 ofrecían todo a todos los modelos.
     if grep -q '"--nivel"' "$1/core/soia_core/__main__.py"; then level=(--nivel "${LEVEL}"); fi
     PYTHONPATH="$1/core" python3 -P -m soia_core evaluar --json \
-        --motor "${WORK}/motor/llama.sock" --herramientas "$1/tools" "${level[@]}" >"$2" ||
+        --motor "${WORK}/motor/llama.sock" --herramientas "$1/tools" "${level[@]}" "${@:3}" >"$2" ||
         { podman logs --tail 30 "${NAME}"; exit 1; }
 }
 echo "== $(date +%T) Antes del cambio"
 evaluate "${BEFORE}" "${OUT}/${LEVEL}-antes.json"
 echo "== $(date +%T) Después del cambio"
-evaluate "${AFTER}" "${OUT}/${LEVEL}-despues.json"
+evaluate "${AFTER}" "${OUT}/${LEVEL}-despues.json" --anterior "${OUT}/${LEVEL}-antes.json"
 echo "== $(date +%T) Comparar"
 
 rc=0

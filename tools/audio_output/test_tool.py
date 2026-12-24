@@ -39,6 +39,7 @@ def test_change_and_undo(loaded: tuple[ModuleType, FakeSound]) -> None:
 def test_already_there_changes_nothing(loaded: tuple[ModuleType, FakeSound]) -> None:
     module, fake = loaded
     args = {"salida": "altavoces"}
+    assert module.plan(args).already.startswith("Ya suena por")
     assert module.apply(args, module.plan(args)).result["ya_estaba"] is True
     assert not fake.changes
 

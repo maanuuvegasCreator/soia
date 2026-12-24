@@ -53,6 +53,7 @@ def test_already_set_changes_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     bus = FakeBus("performance")
     module = _module(monkeypatch, bus)
     plan = module.plan({"perfil": "rendimiento"})
+    assert plan.already and not module.plan({"perfil": "ahorro"}).already
     assert module.apply({"perfil": "rendimiento"}, plan).result["ya_estaba"] is True
     assert not any(c[2] == "set-property" for c in bus.commands)
 

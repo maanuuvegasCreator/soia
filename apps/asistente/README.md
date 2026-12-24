@@ -10,8 +10,9 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
 - **Sin red** (principio 2). Habla solo con el agente, por el socket Unix
   `$XDG_RUNTIME_DIR/soia/agente.sock` (`QLocalSocket`). `tests/sin-red.sh` falla si el
   código usa sockets TCP/UDP, HTTP o vistas web; lo ejecutan `just check` y el CI.
-- **Cambios en el sistema:** si el agente propone uno, la app lo muestra como aviso. Aplicarlo
-  (confirmar y deshacer) llega con la fase 4 (`f4-plan-apply-undo`, `f4-historial`).
+- **Cambios en el sistema:** si el agente propone uno, la app lo enseña en una tarjeta con lo que
+  cambia y cómo se deshace; solo se hace al pulsar «Hacerlo», y después queda «Deshacer». Si son
+  varios (decisión 74), van en la misma tarjeta: «Hacer todo», «De uno en uno» o «No».
 - **Voz, solo si la persona la activa** (decisión 51). La página «Voz» enseña que existe,
   cuánto ocupa y un botón «Activar la voz»; el botón del micrófono lleva a ella mientras no
   esté descargada. Para eso la app lanza programas fijos del sistema, con argumentos fijos y
@@ -49,7 +50,7 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   así que otros idiomas se añaden traduciendo.
 
 Protocolo con el agente: una línea JSON de ida (`{"peticion": "..."}`) y una de vuelta
-(`respuesta`, `acciones`, `pendiente`, `error`). Ver `core/soia_core/daemon.py`.
+(`respuesta`, `acciones`, `pendiente` o `pendientes`, `error`). Ver `core/soia_core/daemon.py`.
 
 ## Construir y probar
 

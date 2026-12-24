@@ -39,6 +39,7 @@ def plan(args: Mapping[str, object]) -> Plan:
         summary=f"Hacer que suene por «{output.title}».",
         changes=(f"Salida: {now.title if now else 'ninguna'} → {output.title}",),
         undo_data={"salida": now.name if now else output.name},
+        already=f"Ya suena por «{output.title}»." if output == now else "",
     )
 
 

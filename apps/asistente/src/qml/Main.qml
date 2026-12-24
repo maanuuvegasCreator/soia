@@ -17,7 +17,8 @@ Kirigami.ApplicationWindow {
     minimumHeight: Kirigami.Units.gridUnit * 20
 
     // Cada mensaje: autor (usuario|asistente|propuesta|error), texto, detalle, y los ids para
-    // los botones: propuesta (pendiente de confirmar) o entrada (se puede deshacer).
+    // los botones: propuesta (pendiente de confirmar) o entrada (se puede deshacer). Si son
+    // varios cambios, los ids van separados por espacios, como los espera el agente.
     function add(autor, texto, detalle, propuesta, entrada) {
         const mensaje = {
             autor: autor,
@@ -93,6 +94,29 @@ Kirigami.ApplicationWindow {
         return lines.join("\n");
     }
 
+    // Los cambios de cada propuesta que lleva varios, por si se piden de uno en uno, y los ids
+    // de los que ya se han pedido así.
+    property var grupos: ({})
+    property var separados: []
+
+    function addProposal(pendiente, despues) {
+        const detalle = [proposalDetail(pendiente), afterwards(despues)].filter(l => l);
+        add("propuesta", proposalText(pendiente), detalle.join("\n"), pendiente.id);
+    }
+
+    // Lo que se hará al contestar: abrir un programa antes taparía la pregunta.
+    function afterwards(despues) {
+        return despues ? i18n("Cuando contestes: %1", despues) : "";
+    }
+
+    function addProposals(pendientes, despues) {
+        const ids = pendientes.map(p => p.id).join(" ");
+        grupos[ids] = pendientes;
+        const avisos = pendientes.filter(p => p.aviso).map(p => i18n("Atención: %1", p.aviso));
+        const detalle = [...avisos, i18n("Cada uno se puede deshacer después, junto con los demás o por separado."), afterwards(despues)].filter(l => l);
+        add("propuesta", pendientes.map(proposalText).join("\n\n"), detalle.join("\n"), ids);
+    }
+
     function addReply(reply) {
         if (preguntando && !reply.error)
             siguiendo = true;
@@ -101,7 +125,12 @@ Kirigami.ApplicationWindow {
             add("asistente", reply.respuesta, "", "", puede ? reply.hecho.id : "");
             return;
         }
-        if (reply.deshecho) {
+        if (reply.hechos) {
+            const deshacibles = reply.hechos.filter(h => h.se_puede_deshacer).map(h => h.id);
+            add(reply.hechos.length > 0 ? "asistente" : "error", reply.respuesta, "", "", deshacibles.join(" "));
+            return;
+        }
+        if (reply.deshecho || reply.deshechos) {
             add("asistente", reply.respuesta);
             return;
         }
@@ -111,8 +140,15 @@ Kirigami.ApplicationWindow {
             detalle = i18n("Consultas: %1", acciones.map(a => a.resumen || a.herramienta).join(" "));
         if (reply.error)
             detalle = (detalle ? detalle + "\n" : "") + i18n("Detalle: %1", reply.error);
-        if (reply.pendiente) {
-            add("propuesta", proposalText(reply.pendiente), proposalDetail(reply.pendiente), reply.pendiente.id);
+        const varios = reply.pendientes || [];
+        if (reply.pendiente || varios.length > 0) {
+            // Lo que ya está contestado de la misma petición («abre Firefox y baja el volumen»).
+            if (reply.contado)
+                add("asistente", reply.contado, detalle);
+            if (reply.pendiente)
+                addProposal(reply.pendiente, reply.despues);
+            else
+                addProposals(varios, reply.despues);
             // Con teclado (o lector de pantalla) se llega a la propuesta sin ratón: Espacio la
             // confirma y Tab pasa a «No». Intro no confirma nada por accidente.
             Qt.callLater(focusLastMessage);
@@ -189,6 +225,18 @@ Kirigami.ApplicationWindow {
         const item = list.itemAtIndex(conversation.count - 1);
         if (!item || !item.enfocar())
             input.forceActiveFocus();
+    }
+
+    // De uno en uno: el foco va al primero que falte por contestar, y al contestarlo, al siguiente.
+    function focusNextProposal() {
+        for (let i = 0; i < conversation.count; ++i) {
+            if (separados.includes(conversation.get(i).propuesta)) {
+                list.positionViewAtIndex(i, ListView.Contain);
+                const item = list.itemAtIndex(i);
+                return item !== null && item.enfocar();
+            }
+        }
+        return false;
     }
 
     // Sugerencias aprendidas del uso (f6-sugerencias-uso): las calcula el agente en local. Se
@@ -271,6 +319,7 @@ Kirigami.ApplicationWindow {
             if (!busy) {
                 slowTimer.slow = false;
                 input.forceActiveFocus();
+                Qt.callLater(root.focusNextProposal);
             }
         }
     }
@@ -544,7 +593,7 @@ Kirigami.ApplicationWindow {
                 text: i18n("Rutinas")
                 icon.name: "view-calendar-tasks"
                 displayHint: Kirigami.DisplayHint.KeepVisible
-                tooltip: i18n("Lo que se hace solo cada día, semana o mes")
+                tooltip: i18n("Lo que se hace solo y los recordatorios")
                 onTriggered: root.pageStack.push(routinesPage)
             },
             Kirigami.Action {
@@ -615,6 +664,8 @@ Kirigami.ApplicationWindow {
                     list.headerItem.enfocar();
                     return;
                 }
+                if (root.focusNextProposal())
+                    return;
                 for (let i = conversation.count - 1; i >= 0; --i) {
                     const item = list.itemAtIndex(i);
                     if (item && item.enfocar()) {
@@ -742,6 +793,14 @@ Kirigami.ApplicationWindow {
                     root.preguntando = false;
                     root.answered(index);
                     agent.confirm(id);
+                }
+                onSeparar: {
+                    const cambios = root.grupos[propuesta];
+                    root.answered(index);
+                    conversation.remove(index);
+                    cambios.forEach(cambio => root.addProposal(cambio));
+                    root.separados = cambios.map(c => c.id);
+                    Qt.callLater(root.focusNextProposal);
                 }
                 onRechazar: {
                     const id = propuesta;

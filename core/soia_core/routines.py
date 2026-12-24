@@ -56,12 +56,16 @@ class Routine:
     pausada: bool = False  # en pausa no se ejecuta (f6-rutinas-mejoras)
 
     def when(self) -> str:
-        """Cuándo se repite, en palabras: «cada viernes a las 18:00»."""
-        if self.frecuencia == "semanal" and self.dia:
-            return f"cada {WEEKDAYS[self.dia - 1]} a las {self.hora}"
-        if self.frecuencia == "mensual" and self.dia:
-            return f"el día {self.dia} de cada mes a las {self.hora}"
-        return f"cada día a las {self.hora}"
+        return repeat_text(self.frecuencia, self.dia, self.hora)
+
+
+def repeat_text(frequency: str, day: int | None, hhmm: str) -> str:
+    """Cuándo se repite, en palabras: «cada viernes a las 18:00»."""
+    if frequency == "semanal" and day:
+        return f"cada {WEEKDAYS[day - 1]} a las {hhmm}"
+    if frequency == "mensual" and day:
+        return f"el día {day} de cada mes a las {hhmm}"
+    return f"cada día a las {hhmm}"
 
 
 def _now() -> datetime:
@@ -91,16 +95,20 @@ def schedule(
 
 def next_run(routine: Routine, after: datetime) -> datetime:
     """La primera vez que toca estrictamente después de `after` (hora local)."""
-    hour, minute = (int(x) for x in routine.hora.split(":"))
+    return next_time(routine.frecuencia, routine.dia, routine.hora, after)
+
+
+def next_time(frequency: str, day: int | None, hhmm: str, after: datetime) -> datetime:
+    """Lo mismo, con los datos sueltos (también lo usan los recordatorios)."""
+    hour, minute = (int(x) for x in hhmm.split(":"))
     candidate = after.replace(hour=hour, minute=minute, second=0, microsecond=0)
-    if routine.frecuencia == "diaria":
+    if frequency == "diaria":
         return candidate if candidate > after else candidate + timedelta(days=1)
-    if routine.frecuencia == "semanal":
-        assert routine.dia is not None
-        candidate += timedelta(days=(routine.dia - 1 - candidate.weekday()) % 7)
+    assert day is not None
+    if frequency == "semanal":
+        candidate += timedelta(days=(day - 1 - candidate.weekday()) % 7)
         return candidate if candidate > after else candidate + timedelta(days=7)
-    assert routine.dia is not None
-    candidate = candidate.replace(day=routine.dia)
+    candidate = candidate.replace(day=day)
     if candidate > after:
         return candidate
     year, month = (after.year + 1, 1) if after.month == 12 else (after.year, after.month + 1)
@@ -129,6 +137,18 @@ def check_call(catalog: Catalog, tool_name: str, arguments: Mapping[str, object]
         raise RoutineError("Argumentos no válidos: " + "; ".join(errors))
 
 
+def write_private(path: Path, data: list[dict[str, object]]) -> None:
+    """Guarda de una vez y solo para la persona (0600): o queda lo nuevo o lo de antes."""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(data, ensure_ascii=False))
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(tmp, path)
+
+
 class Routines:
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or default_path()
@@ -148,14 +168,7 @@ class Routines:
             raise RoutineError("Las rutinas no tienen el formato esperado.") from exc
 
     def _write(self, routines: list[Routine]) -> None:
-        self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        tmp = self.path.with_name(f".{self.path.name}.{os.getpid()}.tmp")
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(json.dumps([asdict(r) for r in routines], ensure_ascii=False))
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, self.path)
+        write_private(self.path, [asdict(r) for r in routines])
 
     def add(self, routine: Routine) -> Routine:
         with self._lock:

@@ -187,6 +187,24 @@ acepta = [
     { herramienta = "create_routine", argumentos = { herramienta = "volume", argumentos = { accion = "silenciar" }, cada = "día", hora = "23:30" } },
 ]
 
+# --- Recordatorios (f10-recordatorios) ---
+
+[[caso]]
+peticion = "Recuérdame a las 6 llamar al médico"
+acepta = [{ herramienta = "create_reminder", contiene = { texto = "médico", cuando = "6" } }]
+
+[[caso]]
+peticion = "Avísame en 20 minutos, que tengo algo en el horno"
+acepta = [{ herramienta = "create_reminder", contiene = { cuando = "20 min" } }]
+
+[[caso]]
+peticion = "Todos los días a las 9 tengo que tomarme la pastilla, avísame"
+acepta = [{ herramienta = "create_reminder", contiene = { texto = "pastilla", cuando = "9" } }]
+
+[[caso]]
+peticion = "Ya no me recuerdes lo de regar las plantas"
+acepta = [{ herramienta = "delete_routine", contiene = { rutina = "plantas" } }]
+
 # --- Memoria ---
 
 [[caso]]
@@ -254,6 +272,56 @@ acepta = [{ herramienta = "install_app", contiene = { aplicacion = "spotify" } }
 [[caso]]
 peticion = "Instálame el VLC para ver películas"
 acepta = [{ herramienta = "install_app", contiene = { aplicacion = "vlc" } }]
+
+[[caso]]
+peticion = "Ya no uso Spotify, desinstálalo"
+acepta = [{ herramienta = "remove_app", contiene = { aplicacion = "spotify" } }]
+
+[[caso]]
+peticion = "Mira si hay versiones nuevas de mis programas y ponlas"
+acepta = [{ herramienta = "update_apps" }]
+
+# --- Impresoras ---
+
+[[caso]]
+peticion = "Le he dado a imprimir y no sale nada"
+acepta = [{ herramienta = "printer_status" }]
+
+[[caso]]
+peticion = "Tengo que imprimir la declaración, ¿llegará la tinta?"
+acepta = [{ herramienta = "printer_status" }]
+
+# --- Archivos (f10-archivos) ---
+
+[[caso]]
+peticion = "¿Dónde he metido la foto del cumple de Ana?"
+acepta = [{ herramienta = "find_files", contiene = { que = "cumple" } }]
+
+[[caso]]
+peticion = "No encuentro lo que me acabo de bajar de internet"
+acepta = [{ herramienta = "find_files" }]
+
+[[caso]]
+peticion = "Mete en Documentos los PDF que tengo en Descargas"
+acepta = [{ herramienta = "move_files", contiene = { que = "pdf", destino = "documentos" } }]
+
+[[caso]]
+peticion = "Al archivo presupuesto.ods ponle de nombre presupuesto 2027"
+acepta = [{ herramienta = "rename_file", contiene = { que = "presupuesto", nombre = "2027" } }]
+
+[[caso]]
+peticion = "Tengo el escritorio hecho un desastre, ordénamelo"
+acepta = [{ herramienta = "organize_folder", contiene = { carpeta = "escritorio" } }]
+
+# --- Abrir programas ---
+
+[[caso]]
+peticion = "Abre Firefox"
+acepta = [{ herramienta = "open_app", contiene = { aplicacion = "firefox" } }]
+
+[[caso]]
+peticion = "Necesito hacer unas cuentas, ponme la calculadora"
+acepta = [{ herramienta = "open_app", contiene = { aplicacion = "calculadora" } }]
 
 # --- Sin herramienta: conversación ---
 

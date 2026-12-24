@@ -145,6 +145,19 @@ check_system() {
     photo
 }
 
+# check_open: el asistente abre un programa de verdad. El agente no tiene red y el programa sí tiene
+# que tenerla: lo arranca systemd (soia-abrir@.service), no el agente. Sin pantalla (offscreen).
+# shellcheck disable=SC2016  # las comillas simples son intencionadas: se evalúa en la VM
+check_open() {
+    vm 'useradd --create-home abre && loginctl enable-linger abre &&
+        for _ in $(seq 1 20); do systemctl --user -M abre@ is-active soia-agente.service && break; sleep 1; done
+        systemctl --user -M abre@ set-environment QT_QPA_PLATFORM=offscreen' >/dev/null || true
+    vm 'runuser -u abre -- env XDG_RUNTIME_DIR=/run/user/$(id -u abre) PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core preguntar "abre Dolphin"' || true
+    check "El asistente abre un programa" 'for _ in $(seq 1 20); do pgrep -u abre -x dolphin && exit 0; sleep 1; done; exit 1'
+    check "El programa que abre no hereda el aislamiento del agente" 'p=$(pgrep -u abre -x dolphin | head -1) && [ "$(readlink "/proc/$p/ns/net")" = "$(readlink /proc/1/ns/net)" ] && ! grep -q soia-agente "/proc/$p/cgroup"'
+    vm 'journalctl -b --no-pager _UID=$(id -u abre) | grep -i "soia-abrir\|kstart" | tail -5; loginctl disable-linger abre; loginctl terminate-user abre; sleep 2; userdel --force --remove abre' 2>&1 || true
+}
+
 # check_privacy <qué> <condición de jq>: lo que dice la página «Privacidad» del Centro a una persona
 # sin permisos (soia-privacy-check --json).
 check_privacy() {

@@ -11,6 +11,12 @@ Cada `tool.py` del catálogo define tres funciones:
     def undo(undo_data: Mapping[str, object]) -> None
         Deshace un `apply` con los datos que devolvió.
 
+Y, si las frases de sus `[[atajos]]` no bastan para entender algunas peticiones claras, una más:
+
+    def understand(request: str) -> dict[str, object] | None
+        Los argumentos de la petición, entendida con reglas fijas y SIN efectos; None si no está
+        claro que pida esto (decisión 72).
+
 Los datos para deshacer se guardan ANTES de actuar (principio 4): el ejecutor
 (`executor.py`) calcula el plan justo antes de actuar y anota su `undo_data` en el historial;
 después llama a `apply`. Si `apply` necesita añadir algo que solo sabe al actuar, lo devuelve
@@ -36,6 +42,15 @@ class Plan:
     changes: tuple[str, ...] = ()
     # Instantánea del estado anterior, para deshacer (f4-snapshot). Sin efectos al leerla.
     undo_data: dict[str, object] | None = None
+    # Los argumentos ya concretos, si dependen del momento («en 20 minutos» → las 10:40): al
+    # confirmar se usan estos, para hacer justo lo que se ha enseñado.
+    fixed_arguments: dict[str, object] | None = None
+    # «Ya está puesto el modo oscuro.»: si ya está como se pide. El asistente contesta esto y no
+    # propone nada. Una rutina no lo mira: puede estar así hoy y no el día que toque.
+    already: str = ""
+    # Abre una ventana. Si en la misma petición hay cambios que confirmar, se deja para después de
+    # contestarlos: taparía la pregunta.
+    opens_window: bool = False
 
 
 @dataclass(frozen=True)
@@ -61,6 +76,7 @@ def size_text(mib: float) -> str:
 PlanFn = Callable[[Mapping[str, object]], Plan]
 ApplyFn = Callable[[Mapping[str, object], Plan], Outcome]
 UndoFn = Callable[[Mapping[str, object]], None]
+UnderstandFn = Callable[[str], dict[str, object] | None]
 
 
 class ToolError(Exception):
@@ -70,7 +86,18 @@ class ToolError(Exception):
 class ArgumentError(ValueError):
     """`plan()` rechaza los argumentos (p. ej. una rutina semanal sin día). El agente le pasa el
     motivo al modelo para que corrija la llamada; nada se ha cambiado todavía. Los fallos del
-    entorno (un servicio que no responde) no son esto: siguen siendo errores normales."""
+    entorno (un servicio que no responde) no son esto: siguen siendo errores normales.
+
+    `hint` es lo que debe hacer el modelo («pregúntale cuándo»): a la persona no se le enseña."""
+
+    def __init__(self, reason: str, hint: str = "") -> None:
+        super().__init__(reason)
+        self.hint = hint
+
+
+class NothingToDo(ArgumentError):
+    """No hay nada que cambiar («GIMP ya está instalada.»). El motivo es la respuesta: se le dice a
+    la persona tal cual, sin confirmar nada ni volver a preguntarle al modelo."""
 
 
 # Cualquier fallo al ejecutar el código de una herramienta (p. ej. un programa que devuelve
@@ -86,6 +113,7 @@ class Tool:
     plan: PlanFn
     apply: ApplyFn
     undo: UndoFn
+    understand: UnderstandFn | None = None
 
     @property
     def name(self) -> str:
@@ -109,12 +137,14 @@ def load_tool_module(manifest: Manifest, path: Path) -> Tool:
         raise ToolError(f"{source}: no se puede cargar.")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    understand = _function(module, "understand", source) if hasattr(module, "understand") else None
     return Tool(
         manifest=manifest,
         path=path,
         plan=_function(module, "plan", source),  # type: ignore[arg-type]
         apply=_function(module, "apply", source),  # type: ignore[arg-type]
         undo=_function(module, "undo", source),  # type: ignore[arg-type]
+        understand=understand,  # type: ignore[arg-type]
     )
 
 

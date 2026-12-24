@@ -52,6 +52,27 @@ def pending_id(reply: dict[str, object]) -> str:
     return value
 
 
+def test_several_changes_together(tmp_path: Path) -> None:
+    """«Hacer todo» y «Deshacer todo»: en orden, y si uno falla los demás se hacen igual."""
+    first, second = tmp_path / "uno.txt", tmp_path / "dos.txt"
+    for config in (first, second):
+        config.write_text("Hola", encoding="utf-8")
+    agent, history = setup(
+        tmp_path, greeting("Buenas", first), greeting("Qué tal", first), greeting("Buenas", second)
+    )
+    ids = [pending_id(send(agent, {"peticion": "x"})) for _ in range(3)]
+    done = send(agent, {"confirmar": " ".join([ids[0], "no-existe", *ids[1:]])})
+    assert first.read_text(encoding="utf-8") == "Qué tal"
+    assert second.read_text(encoding="utf-8") == "Buenas"
+    entries = done["hechos"]
+    assert isinstance(entries, list) and len(entries) == len(history.entries()) == 3
+    assert "ya no está disponible" in str(done["error"])
+    undone = send(agent, {"deshacer": " ".join(entry["id"] for entry in entries)})
+    assert undone["error"] is None and isinstance(undone["deshechos"], list)
+    assert [c.read_text(encoding="utf-8") for c in (first, second)] == ["Hola", "Hola"]
+    assert "hechos" not in send(agent, {"cancelar": "no-existe tampoco"})
+
+
 def test_confirm_applies_and_undo_restores(tmp_path: Path) -> None:
     config = tmp_path / "saludo.txt"
     config.write_text("Hola", encoding="utf-8")

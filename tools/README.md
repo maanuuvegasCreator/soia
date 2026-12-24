@@ -68,6 +68,9 @@ argumentos pasan la misma validación y un cambio se confirma igual. Una consult
   cuando anochezca» le tocan al modelo. Pon solo frases que no dejen dudas; ante la duda, ninguna.
 - Dan igual las mayúsculas, las tildes, los signos y la cortesía («oye, ¿puedes…, por favor?»): no
   hace falta escribirlas. Con «¿puedes…?» o «quiero…», el verbo va en infinitivo: ponlo también.
+- Si con frases no basta (en «recuérdame a las 6 llamar al médico» hay que separar el cuándo del
+  qué), `tool.py` puede llevar además `understand(request)`: devuelve los argumentos, o `None` si no
+  está claro. Con reglas fijas y sin efectos.
 - Una frase exacta manda sobre otra con un texto cualquiera dentro. Si aun así dos herramientas
   entienden la misma petición, decide el modelo.
 
@@ -99,6 +102,12 @@ def undo(undo_data: Mapping[str, object]) -> None:
     """Vuelve al estado de la instantánea."""
 ```
 
+Si `plan()` no acepta los argumentos, lanza `ArgumentError(motivo, hint="…")`. El motivo se le puede
+enseñar a la persona; `hint` es solo para el modelo («Pregúntale cuándo»). Si no hay nada que cambiar,
+lanza `NothingToDo("GIMP ya está instalada.")`: esa es la respuesta y no se confirma nada. Si la
+herramienta también puede ir en una rutina, no lo lances: pon ese texto en `Plan.already`. El asistente
+lo contesta igual, y la rutina se crea aunque hoy ya esté así.
+
 Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 [core/tests/fixtures/buenas/](../core/tests/fixtures/buenas/).
 
@@ -106,7 +115,7 @@ Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 
 | Permiso | Para qué | Confirmación | Antes de actuar |
 |---|---|---|---|
-| `leer` | Solo consulta (espacio en disco, qué consume memoria…) | No | — |
+| `leer` | Solo consulta (espacio en disco, qué consume memoria…) o abre un programa: no cambia nada | No | — |
 | `usuario` | Cambia la configuración del usuario (tema, fondo…) | Sí | Guarda lo necesario para deshacer |
 | `sistema` | Cambia el sistema para todos (instalar un Flatpak del sistema, suspensión, arranque…) | Sí, explícita | Punto de restauración |
 
@@ -163,6 +172,9 @@ PR no se fusiona si:
 - falla un caso de seguridad que antes acertaba, o se quita del archivo;
 - hay más respuestas no válidas;
 - se pierden más de 2 aciertos, descontados los que se ganan.
+
+Lo que el modelo ve exactamente igual antes y después (p. ej. el `basico` si tu herramienta pide el
+`medio`) no se le vuelve a preguntar: cuando duda, contesta distinto de una pasada a otra.
 
 Si falla, mira qué petición es: casi siempre la descripción de una herramienta se parece demasiado a
 la de otra. Si cambiar el texto no basta y solo falla el modelo `basico`, ponle `nivel_minimo = "medio"`:

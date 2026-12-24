@@ -9,8 +9,12 @@ Peticiones (una línea JSON por conexión, respuesta igual):
 
 - `{"accion": "info", "id": "org.gimp.GIMP"}`: nombre, versión y tamaño (sin permisos).
 - `{"accion": "buscar", "texto": "gimp"}`: hasta 5 aplicaciones del catálogo local de Flathub.
-- `{"accion": "instalar" | "desinstalar", "id": ...}`: solo si polkit lo autoriza para el
-  proceso que pregunta (`org.soia.instalador.gestionar`, el mismo criterio que Flatpak).
+- `{"accion": "pendientes"}`: qué aplicaciones instaladas tienen una versión nueva.
+- `{"accion": "instalar" | "desinstalar" | "actualizar", "id": ...}`: solo si polkit lo autoriza
+  para el proceso que pregunta (`org.soia.instalador.gestionar`, el mismo criterio que Flatpak).
+- `{"accion": "volver", "id": ..., "commit": ...}`: la versión que había antes de actualizar.
+  Una versión antigua quita arreglos de seguridad: polkit pide siempre la contraseña
+  (`org.soia.instalador.volver`), como para volver a la versión anterior del sistema.
 
 Quién pregunta se sabe por el socket (`SO_PEERCRED`), no por lo que diga la petición.
 Solo biblioteca estándar; el socket es Unix (la red la usa `flatpak`, no este código).
@@ -33,7 +37,9 @@ FLATPAK = "/usr/bin/flatpak"
 PKCHECK = "/usr/bin/pkcheck"
 REMOTE = "flathub"
 ACTION = "org.soia.instalador.gestionar"
+ROLLBACK_ACTION = "org.soia.instalador.volver"
 APP_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+){2,}$")
+COMMIT = re.compile(r"[0-9a-f]{64}")  # una versión exacta de una aplicación
 MAX_REQUEST = 4096
 SEARCH_LIMIT = 5
 IDLE_SECONDS = 120  # sin peticiones, el servicio termina (el socket lo vuelve a arrancar)
@@ -83,6 +89,17 @@ class Flatpak:
         done = self.run([FLATPAK, "info", "--system", self.ref(app_id)], QUERY_TIMEOUT)
         return done.returncode == 0
 
+    def version_in_use(self, app_id: str) -> tuple[str, str]:
+        """(de dónde viene, su versión exacta) de una aplicación instalada."""
+        done = self.run(
+            [FLATPAK, "info", "--system", "--show-origin", "--show-commit", self.ref(app_id)],
+            QUERY_TIMEOUT,
+        )
+        origin, _, commit = done.stdout.strip().partition(" ")
+        if done.returncode != 0 or not COMMIT.fullmatch(commit):
+            raise InstallerError(f"{app_id} no está instalada para todo el equipo.")
+        return origin, commit
+
     def info(self, app_id: str) -> dict[str, object]:
         done = self.run(
             [FLATPAK, "remote-info", "--system", REMOTE, self.ref(app_id)], QUERY_TIMEOUT
@@ -90,12 +107,14 @@ class Flatpak:
         if done.returncode != 0:
             raise InstallerError(f"No hay ninguna aplicación «{app_id}» en Flathub.")
         fields = _fields(done.stdout)
+        there = self.installed(app_id)
         return {
             "id": app_id,
             "nombre": _title(done.stdout) or app_id,
             "version": fields.get("Version", ""),
             "descarga": fields.get("Download Size", ""),
-            "instalada": self.installed(app_id),
+            "instalada": there,
+            "origen": self.version_in_use(app_id)[0] if there else "",
         }
 
     def search(self, text: str) -> list[dict[str, str]]:
@@ -155,6 +174,52 @@ class Flatpak:
             raise InstallerError(f"No se ha podido desinstalar {app_id}: {_last_line(done)}")
         return {"id": app_id, "instalada": False, "ya_estaba": False}
 
+    def outdated(self) -> list[dict[str, str]]:
+        """Las aplicaciones de Flathub con una versión nueva, y la exacta que hay ahora."""
+        columns = "--columns=application,branch,name,version"
+        done = self.run(
+            [FLATPAK, "remote-ls", "--system", "--updates", "--app", columns, REMOTE],
+            QUERY_TIMEOUT,
+        )
+        if done.returncode != 0:
+            raise InstallerError("No puedo consultar Flathub ahora mismo. ¿Hay internet?")
+        found = []
+        for line in done.stdout.splitlines():
+            cells = [*line.split("\t"), "", "", ""]
+            if cells[1] != "stable" or not APP_ID.match(cells[0]):
+                continue
+            commit = self.version_in_use(cells[0])[1]
+            name = cells[2] or cells[0]
+            found.append({"id": cells[0], "nombre": name, "version": cells[3], "commit": commit})
+        return found
+
+    def update(self, app_id: str) -> dict[str, object]:
+        before = self.version_in_use(app_id)[1]
+        done = self.run(
+            [FLATPAK, "update", "--system", "--noninteractive", "-y", self.ref(app_id)],
+            INSTALL_TIMEOUT,
+        )
+        if done.returncode != 0:
+            raise InstallerError(f"No se ha podido actualizar {app_id}: {_last_line(done)}")
+        return {"id": app_id, "actualizada": self.version_in_use(app_id)[1] != before}
+
+    def rollback(self, app_id: str, commit: object) -> dict[str, object]:
+        if not isinstance(commit, str) or not COMMIT.fullmatch(commit):
+            raise InstallerError("Esa versión no es válida.")
+        if self.version_in_use(app_id)[1] != commit:
+            done = self.run(
+                [
+                    *(FLATPAK, "update", "--system", "--noninteractive", "-y"),
+                    *(f"--commit={commit}", self.ref(app_id)),
+                ],
+                INSTALL_TIMEOUT,
+            )
+            if done.returncode != 0 or self.version_in_use(app_id)[1] != commit:
+                raise InstallerError(
+                    f"No se ha podido volver a la versión anterior de {app_id}: {_last_line(done)}"
+                )
+        return {"id": app_id, "commit": commit}
+
 
 def _fields(text: str) -> dict[str, str]:
     fields: dict[str, str] = {}
@@ -195,11 +260,11 @@ def start_time(pid: int, proc: Path = Path("/proc")) -> str:
     return stat.rsplit(")", 1)[1].split()[19]
 
 
-def authorized(pid: int, uid: int, run: Runner = _run) -> bool:
+def authorized(pid: int, uid: int, run: Runner = _run, action: str = ACTION) -> bool:
     """polkit decide (y, si hace falta, pide la contraseña en el escritorio)."""
     subject = f"{pid},{start_time(pid)},{uid}"
     done = run(
-        [PKCHECK, "--action-id", ACTION, "--process", subject, "--allow-user-interaction"],
+        [PKCHECK, "--action-id", action, "--process", subject, "--allow-user-interaction"],
         300,
     )
     return done.returncode == 0
@@ -216,13 +281,24 @@ def handle(
     action = request.get("accion")
     if action == "buscar":
         return {"resultados": flatpak.search(str(request.get("texto", "")))}
+    if action == "pendientes":
+        return {"pendientes": flatpak.outdated()}
     app_id = valid_id(request.get("id"))
     if action == "info":
         return flatpak.info(app_id)
-    if action in ("instalar", "desinstalar"):
+    changes = {
+        "instalar": flatpak.install,
+        "desinstalar": flatpak.uninstall,
+        "actualizar": flatpak.update,
+    }
+    if action in changes:
         if not authorized(pid, uid, run):
             raise InstallerError("No tienes permiso para instalar o quitar aplicaciones.")
-        return flatpak.install(app_id) if action == "instalar" else flatpak.uninstall(app_id)
+        return changes[action](app_id)
+    if action == "volver":
+        if not authorized(pid, uid, run, ROLLBACK_ACTION):
+            raise InstallerError("Hace falta la contraseña de administrador para volver atrás.")
+        return flatpak.rollback(app_id, request.get("commit"))
     raise InstallerError(f"Acción desconocida: {action!r}.")
 
 

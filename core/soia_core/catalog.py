@@ -31,8 +31,8 @@ from .manifest import (
     load_manifest,
     validate_arguments,
 )
-from .phrases import split
-from .tool import Tool, ToolError, load_tool_module
+from .phrases import Words, split
+from .tool import ArgumentError, Tool, ToolError, load_tool_module
 
 RESPOND = "responder"  # respuesta de texto: no ejecuta nada
 MAX_RESPONSE = 20_000  # caracteres: una respuesta más larga se rechaza sin leerla
@@ -47,11 +47,14 @@ NO_ARGUMENTS: dict[str, object] = {
 NOT_REPEATABLE = frozenset(
     {
         "create_routine",
+        "create_reminder",
         "delete_routine",
         "remember_preference",
         "remember_expression",
         "add_search_folder",
         "remove_search_folder",
+        "move_files",
+        "rename_file",
     }
 )
 
@@ -255,6 +258,16 @@ def call_errors(tool: Tool, arguments: Mapping[str, object], catalog: Catalog) -
     return errors
 
 
+def _understood(tool: Tool, request: str, words: Words, free: bool) -> dict[str, object] | None:
+    found = tool.manifest.understand(words, free)
+    if found is None and free and tool.understand is not None:
+        try:
+            return tool.understand(request)
+        except (ArgumentError, OSError):  # nombra algo que no existe: que lo explique el modelo
+            return None
+    return found
+
+
 def shortcut_call(request: str, catalog: Catalog) -> Call | None:
     """La llamada que pide la petición, si es una de las frases del catálogo (decisión 72). Pasa la
     misma validación que las del modelo. Si dos herramientas la entienden, o algún argumento no
@@ -266,7 +279,7 @@ def shortcut_call(request: str, catalog: Catalog) -> Call | None:
         found = [
             (tool, arguments)
             for tool in catalog.tools
-            if (arguments := tool.manifest.understand(words, free)) is not None
+            if (arguments := _understood(tool, request, words, free)) is not None
         ]
         if found:
             valid = len(found) == 1 and not call_errors(*found[0], catalog)

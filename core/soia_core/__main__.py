@@ -105,6 +105,12 @@ def main(argv: list[str] | None = None) -> int:
         "--nivel", choices=LEVELS, default=None, help="el del modelo (el instalado si no se dice)"
     )
     evaluar.add_argument("--json", action="store_true", help="resultado completo en JSON")
+    evaluar.add_argument(
+        "--anterior",
+        type=Path,
+        default=None,
+        help="otro resultado con el mismo motor: lo que el modelo ve igual no se repite",
+    )
     comparar = sub.add_parser(
         "comparar", help="compara dos resultados de «evaluar --json»; 1 si el cambio empeora"
     )
@@ -259,7 +265,7 @@ def main(argv: list[str] | None = None) -> int:
         model = LlamaClient(args.motor or DEFAULT_SOCKET, temperature=0.0)
         cases_path = args.casos or args.herramientas / CASES_FILE
         level = args.nivel or installed_level()
-        return evaluate_command(catalog, cases_path, model, args.json, level)
+        return evaluate_command(catalog, cases_path, model, args.json, level, args.anterior)
     names = ", ".join(catalog.names) or "ninguna todavía"
     print(f"OK: catálogo válido ({len(catalog.tools)} herramientas: {names}).")
     cases_path = args.herramientas / CASES_FILE

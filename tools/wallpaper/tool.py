@@ -169,6 +169,12 @@ def describe(desktops: list[dict[str, object]]) -> str:
     return ", ".join(seen)
 
 
+def _shown(desktops: list[dict[str, object]], name: str) -> bool:
+    """¿Se ve ya ese fondo en todas las pantallas?"""
+    url = image_url(name)
+    return all(d["plugin"] == IMAGE_PLUGIN and d["image"] == url for d in desktops)
+
+
 def plan(args: Mapping[str, object]) -> Plan:
     name = str(args["fondo"])
     before = current()
@@ -176,15 +182,15 @@ def plan(args: Mapping[str, object]) -> Plan:
         summary=f"Poner el fondo de pantalla {name}.",
         changes=(f"Fondo de pantalla: {describe(before)} → {name}",),
         undo_data={"escritorios": before},
+        already="Ese fondo de pantalla ya está puesto." if _shown(before, name) else "",
     )
 
 
 def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
     name = str(args["fondo"])
-    url = image_url(name)
-    if all(d["plugin"] == IMAGE_PLUGIN and d["image"] == url for d in current()):
+    if _shown(current(), name):
         return Outcome(result={"fondo": name, "ya_estaba": True})
-    _evaluate(SET_SCRIPT % _js(url))
+    _evaluate(SET_SCRIPT % _js(image_url(name)))
     return Outcome(result={"fondo": name})
 
 
