@@ -45,9 +45,11 @@ from pathlib import Path
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 ARG_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
 MANIFEST_KEYS = {"nombre", "descripcion", "permiso", "reversible", "red", "deshacer", "aviso"}
-MANIFEST_KEYS |= {"argumentos", "titulo"}
+MANIFEST_KEYS |= {"argumentos", "titulo", "nivel_minimo"}
 ARG_KEYS = {"tipo", "descripcion", "obligatorio", "opciones", "minimo", "maximo", "max_longitud"}
 ARG_KEYS |= {"solo_si", "de"}
+# Los niveles de modelos.toml, del modelo más pequeño al más grande.
+LEVELS = ("basico", "medio", "alto", "maximo")
 MAX_TEXT = 2000  # ningún argumento de texto puede ser más largo, aunque no lo limite el manifiesto
 
 
@@ -107,6 +109,7 @@ class Manifest:
     warning: str | None
     arguments: tuple[ArgSpec, ...]
     title: str = ""  # su nombre para la persona; el modelo no lo lee
+    min_level: str = LEVELS[0]  # el modelo más pequeño al que se le ofrece (decisión 67)
 
     def argument(self, name: str) -> ArgSpec | None:
         return next((a for a in self.arguments if a.name == name), None)
@@ -256,6 +259,9 @@ def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Man
             errors.append(f"{where}.aviso: obligatorio si no es reversible (qué se pierde).")
     elif warning is not None and not _text(warning):
         errors.append(f"{where}.aviso: debe ser texto.")
+    min_level = data.get("nivel_minimo", LEVELS[0])
+    if min_level not in LEVELS:
+        errors.append(f"{where}.nivel_minimo: debe ser uno de {list(LEVELS)}.")
     args_raw = data.get("argumentos", {})
     args: list[ArgSpec] = []
     if not isinstance(args_raw, dict):
@@ -279,6 +285,7 @@ def parse_manifest(data: dict[str, object], where: str = "manifest.toml") -> Man
         warning=str(warning).strip() if _text(warning) else None,
         arguments=tuple(args),
         title=str(title).strip(),
+        min_level=str(min_level),
     )
 
 

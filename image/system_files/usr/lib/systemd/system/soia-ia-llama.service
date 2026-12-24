@@ -18,11 +18,16 @@ Slice=soia.slice
 # Escucha SOLO en un socket Unix (llama-server usa AF_UNIX si --host acaba en .sock).
 # Sin interfaz web y sin poder descargar nada (compilado sin OpenSSL, decisión 34).
 # Es el socket interno: al agente le llega por el proxy (/run/soia-ia/llama.sock).
+# Contexto de 6144 con la mitad de la memoria de trabajo comprimida (--cache-type-k): caben unas
+# 35 herramientas y ocupa entre 65 y 85 MB más que 4096 sin comprimir (decisión 67). La otra
+# mitad (--cache-type-v) no se comprime: exige «flash attention» y, en una gráfica que no la
+# tenga, el motor no arranca. El CI mide el acierto con estas mismas opciones (medir-acierto.sh).
 ExecStart=/usr/libexec/soia/llama-server \
     --host /run/soia-ia-motor/llama.sock \
     --model /var/lib/soia/modelos/actual.gguf \
     --no-webui \
-    --ctx-size 4096 \
+    --ctx-size 6144 \
+    --cache-type-k q8_0 \
     --parallel 1 \
     --slot-save-path /var/cache/soia-ia-motor
 # Caché del prompt fijo (instrucciones y herramientas, nunca datos de la persona) ya procesado,

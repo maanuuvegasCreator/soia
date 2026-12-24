@@ -47,7 +47,7 @@ from .tool import TOOL_FAILURES, ArgumentError
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
 # Caracteres de la conversación que se le vuelven a enseñar al modelo, para que entienda «¿y el
-# disco?» (decisión 58). Solo en memoria. Tiene que caber en el contexto del motor (4096) con
+# disco?» (decisión 58). Solo en memoria. Tiene que caber en el contexto del motor (6144) con
 # el prompt fijo y lo que consulte la pregunta siguiente.
 MAX_CONVERSATION = 2000
 
@@ -252,20 +252,34 @@ class Agent:
         memory: Memory | None = None,
         routines: Routines | None = None,
         suggestions: Settings | None = None,
+        level: Callable[[], str | None] = lambda: None,
     ) -> None:
         self.catalog = catalog
+        self._level = level  # el del modelo que hay puesto: cambia al descargarse otro
         self.model = model
         self.executor = executor or Executor(catalog, History())
         self.memory = memory or Memory()
         self.routines = routines or Routines()
         self.suggestions = suggestions or Settings()
+        self._offer(catalog.for_level(level()))
+        self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
+
+    def _offer(self, catalog: Catalog) -> None:
+        """Las herramientas que ve el modelo. Un modelo pequeño se confunde con muchas: no se le
+        ofrecen las que piden uno mayor (decisión 67)."""
+        self.offered = catalog
         self.schema = response_schema(catalog)
         self.system = SYSTEM_PROMPT.format(tools=tools_description(catalog))
-        if isinstance(model, LlamaClient):
+        if isinstance(self.model, LlamaClient):
             # La parte fija del prompt se guarda procesada en el motor (decisión 50). Lo que
             # recuerda de la persona va detrás y no entra en la caché.
-            model.prompt_prefix = self.system
-        self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
+            self.model.prompt_prefix = self.system
+
+    def _match_model(self) -> None:
+        """En un equipo recién instalado, el modelo llega con el agente ya en marcha."""
+        fitting = self.catalog.for_level(self._level())
+        if fitting != self.offered:
+            self._offer(fitting)
 
     def new_conversation(self) -> None:
         """Olvida lo que se estaba hablando (no la memoria de preferencias)."""
@@ -278,6 +292,7 @@ class Agent:
 
     def prepare(self) -> None:
         """Carga ya el modelo, en segundo plano, para que la primera pregunta no espere."""
+        self._match_model()
         if isinstance(self.model, LlamaClient) and not self.model.warm():
             threading.Thread(target=self.model.prepare, name="preparar", daemon=True).start()
 
@@ -296,6 +311,7 @@ class Agent:
         `{"consultando": qué}`, `{"consultado": datos}` y `{"parcial": texto}` (lo escrito
         hasta ahora). Con `follow` sigue la conversación anterior («¿y el disco?»); si no,
         empieza otra."""
+        self._match_model()
         if isinstance(self.model, LlamaClient):
             self.model.start()
         if not follow:
@@ -382,7 +398,7 @@ class Agent:
                     "No puedo hablar con la IA local ahora mismo.", tuple(actions), error=str(exc)
                 ), None
             try:
-                call = parse_call(raw, self.catalog)
+                call = parse_call(raw, self.offered)
             except CallError as exc:
                 if cut := partial_answer(raw):
                     # Era texto y ha llegado al tope de longitud: vale lo escrito. Volver a

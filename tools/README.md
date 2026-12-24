@@ -25,6 +25,7 @@ permiso = "leer"                   # leer | usuario | sistema
 reversible = true                  # false solo con permiso «sistema» y un «aviso»
 red = false                        # true si necesita red (la usa el ejecutor, no el agente)
 deshacer = "No cambia nada."       # cómo se deshace, en palabras (se enseña al usuario)
+# nivel_minimo = "medio"           # no se le ofrece a un modelo más pequeño (decisión 67)
 # aviso = "…"                      # obligatorio si reversible = false: qué se pierde
 
 [argumentos.ruta]
@@ -137,7 +138,9 @@ PR no se fusiona si:
 - se pierden más de 2 aciertos, descontados los que se ganan.
 
 Si falla, mira qué petición es: casi siempre la descripción de una herramienta se parece demasiado a
-la de otra. Los modelos bailan una petición o dos al cambiar una frase, y por eso perder una no lo
+la de otra. Si cambiar el texto no basta y solo falla el modelo `basico`, ponle `nivel_minimo = "medio"`:
+a los modelos menores no se les ofrece, y los casos que la esperan se dan por buenos si contestan con
+texto (decisión 67). Los modelos bailan una petición o dos al cambiar una frase, y por eso perder una no lo
 impide. En un Linux con `podman` y `skopeo` se mide igual con
 `.github/scripts/medir-acierto.sh basico <árbol de antes> . output/acierto`.
 
