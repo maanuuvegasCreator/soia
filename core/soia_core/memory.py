@@ -26,6 +26,9 @@ from pathlib import Path
 
 MAX_ITEMS = 50
 MAX_TEXT = 200
+# Caracteres de lo recordado que ve el modelo. Una memoria llena (50 líneas de 200) no cabría en
+# su contexto y fallarían todas las preguntas. Lo normal ocupa mucho menos.
+MAX_PROMPT = 2000
 
 
 def default_path() -> Path:
@@ -116,10 +119,18 @@ class Memory:
 
 
 def prompt_section(texts: list[str]) -> str:
-    """El trozo del prompt con lo recordado (también lo usa `evaluar` con memoria inventada)."""
-    if not texts:
+    """El trozo del prompt con lo recordado (también lo usa `evaluar` con memoria inventada).
+    Si es demasiado, lo último que se ha pedido recordar."""
+    lines, room = "", MAX_PROMPT
+    for text in reversed(texts):
+        line = f"- {text}\n"
+        room -= len(line)
+        if room < 0:
+            break
+        lines = line + lines
+    if not lines:
         return ""
-    lines = "\n".join(f"- {t}" for t in texts)
+    lines = lines.rstrip("\n")
     return f"\n\nLo que la persona te ha pedido que recuerdes (tenlo en cuenta):\n{lines}"
 
 

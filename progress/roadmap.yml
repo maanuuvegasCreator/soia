@@ -229,7 +229,7 @@ fases:
       - {id: f11-texto, titulo: "Resumir, corregir, traducir o explicar el texto seleccionado", estado: pendiente, responsable: Ramirazo, suplente: Alejandro}
       - {id: f11-archivo, titulo: "Preguntar por un archivo desde el explorador", estado: pendiente, responsable: Alejandro, suplente: Donovan}
       - {id: f11-explicar-error, titulo: "Explicar un aviso o un error y qué se puede hacer", estado: pendiente, responsable: Donovan, suplente: Ramirazo}
-      - {id: f11-conocer, titulo: "Proponer recordar algo de la persona cuando lo nota, siempre con permiso", estado: en_curso, nota: "Escrita y con pruebas; falta verla en una VM.", responsable: Donovan, suplente: Ramirazo}
+      - {id: f11-conocer, titulo: "Proponer recordar algo de la persona cuando lo nota, siempre con permiso", estado: hecho, fecha: 2026-12-24, nota: "Vista en una VM el 24/12.", responsable: Donovan, suplente: Ramirazo}
       - {id: f11-vision, titulo: "Experimento: entender imágenes y capturas en un equipo de 8 GB", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
 
   - id: f12

@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.server
 import json
 import os
+import re
 import socket
 import socketserver
 import sys
@@ -23,16 +24,26 @@ from soia_core.agent import (
     Agent,
     partial_answer,
     plain_names,
+    system_prompt,
     tidy_cut,
     tools_description,
 )
 from soia_core.catalog import Catalog, load_catalog
 from soia_core.daemon import answer, ask, read_ahead, serve, warm_up
-from soia_core.llm import NO_MODEL, ContextFullError, LlamaClient, LlmError, NoModelError
+from soia_core.llm import (
+    MAX_REPLY_TOKENS,
+    NO_MODEL,
+    ContextFullError,
+    LlamaClient,
+    LlmError,
+    NoModelError,
+)
+from soia_core.memory import MAX_PROMPT
 from soia_core.tool import NothingToDo, Outcome, Plan
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
 REPO_TOOLS = Path(__file__).resolve().parents[2] / "tools"
+ENGINE = REPO_TOOLS.parent / "image/system_files/usr/lib/systemd/system/soia-ia-llama.service"
 unix_only = pytest.mark.skipif(not hasattr(socket, "AF_UNIX") or os.name == "nt", reason="AF_UNIX")
 
 
@@ -594,3 +605,16 @@ def test_closing_the_window_cancels_the_question(tmp_path: Path) -> None:
         assert started.wait(5) and not cancelled.is_set()
     assert cancelled.wait(5)
     assert a._talk.turns == []
+
+
+def test_the_whole_catalog_fits_in_the_model() -> None:
+    """Las instrucciones con todas las herramientas dejan sitio para lo recordado, la respuesta y
+    una pregunta con lo que se consulte para contestarla. Si falla al añadir una herramienta, hay
+    que acortar descripciones o repensar el catálogo: si no, lo descubriría la persona."""
+    found = re.search(r"--ctx-size (\d+)", ENGINE.read_text("utf-8"))
+    assert found is not None
+    chars_per_token = 3.4  # medido con Qwen3: 13 708 caracteres son 4010
+    left = int(found[1]) - MAX_REPLY_TOKENS - 500 - MAX_PROMPT / chars_per_token
+    for level in ("basico", "medio", None):
+        prompt = system_prompt(load_catalog(REPO_TOOLS).for_level(level))
+        assert len(prompt) / chars_per_token < left, level

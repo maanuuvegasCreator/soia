@@ -28,7 +28,8 @@ MAX_REQUEST = 300  # caracteres: algo más largo no es una orden corta, y le toc
 # Lo que se dice alrededor sin cambiar lo que se pide. Con la misma escritura que las frases.
 BEFORE = (
     "(oye|hola|buenas|buenos dias|buenas tardes|buenas noches|eh|venga|anda|a ver|por favor|porfa"
-    "|porfavor|asistente|soia|s o i a|ahora)"
+    "|porfavor|asistente|soia|s o i a|ahora|y|vale|ok|bueno|bien|perfecto|genial|gracias|pues"
+    "|muchas gracias|luego|despues|ademas|tambien)"
 )
 ASKING = "[me] (puedes|podrias|quiero|quisiera|gustaria|necesito)"
 AFTER = "(por favor|porfa|porfavor|gracias|muchas gracias|anda|venga|ya|ahora|ahora mismo)"

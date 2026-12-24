@@ -50,6 +50,9 @@ def catalog() -> Catalog:
         ("Cambia el fondo a gris oscuro", "wallpaper", {"fondo": "gris oscuro"}),
         ("Vuelve a poner el fondo de S.O.I.A.", "wallpaper", {"fondo": "soia"}),
         ("Sube el volumen", "volume", {"accion": "subir"}),
+        ("Y ahora baja el volumen", "volume", {"accion": "bajar"}),  # sigue lo que se hablaba
+        ("Vale, gracias. ¿Y cuánto espacio me queda?", "disk_usage", {}),
+        ("Bien, pues sube el volumen", "volume", {"accion": "subir"}),
         ("baja un poco la música", "volume", {"accion": "bajar"}),
         ("Quita el sonido", "volume", {"accion": "silenciar"}),
         ("Pon el sonido en silencio", "volume", {"accion": "silenciar"}),  # no es una salida
