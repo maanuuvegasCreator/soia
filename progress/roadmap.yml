@@ -208,7 +208,7 @@ fases:
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
       - {id: f10-dos-pasos, titulo: "Que el catálogo crezca sin que la IA se equivoque más", estado: hecho, fecha: 2026-12-23, responsable: Ramirazo, suplente: Donovan, depende: [f8-acierto-ci], nota: "Elegir en dos pasos empeoraba y se descartó: cada herramienta dice desde qué modelo se ofrece (decisión 67)."}
-      - {id: f10-atajos, titulo: "Las frases claras se entienden al momento, sin preguntar a la IA", estado: en_curso, responsable: Manu, suplente: Ramirazo, depende: [f10-dos-pasos], nota: "Hecho; falta que el CI mida el acierto."}
+      - {id: f10-atajos, titulo: "Las frases claras se entienden al momento, sin preguntar a la IA", estado: hecho, fecha: 2026-12-24, responsable: Manu, suplente: Ramirazo, depende: [f10-dos-pasos], pr: 150}
       - {id: f10-varios-cambios, titulo: "Varios cambios en una petición, que se aprueban y se deshacen juntos o por separado", estado: pendiente, responsable: Donovan, suplente: Alejandro}
       - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
       - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: hecho, fecha: 2026-12-24, pr: 140, responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
