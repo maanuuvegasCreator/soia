@@ -10,3 +10,17 @@ tipo = "texto"
 descripcion = "Modo de colores que se quiere."
 obligatorio = true
 opciones = ["claro", "oscuro"]
+
+[[atajos]]
+frases = [
+    "[pon|ponme|poner|vuelve a poner|activa|activar|cambia a|cambiar a|pasa a] [el] (modo|tema) {modo}",
+    "(pon|ponme|poner) [el escritorio|el ordenador|la pantalla|todo] en [modo] {modo}",
+]
+
+[[atajos]]
+frases = ["(quita|quitame|quitar|desactiva|desactivar) [el] (modo|tema) oscuro"]
+argumentos = { modo = "claro" }
+
+[[atajos]]
+frases = ["(quita|quitame|quitar|desactiva|desactivar) [el] (modo|tema) claro"]
+argumentos = { modo = "oscuro" }

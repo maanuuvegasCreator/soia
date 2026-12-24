@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from soia_core.__main__ import main
+from soia_core.agent import system_prompt
 from soia_core.catalog import RESPOND, Catalog, load_catalog
 from soia_core.evaluation import (
     CASES_FILE,
@@ -27,7 +28,6 @@ from soia_core.evaluation import (
     for_level,
     load_cases,
     run,
-    system_prompt,
     uncovered_tools,
 )
 from soia_core.llm import LlmError
@@ -81,7 +81,7 @@ def test_comprobar_validates_the_cases(capsys: pytest.CaptureFixture[str]) -> No
 
 
 def test_uncovered_tools(catalog: Catalog) -> None:
-    only_one = (Case("Pon el modo oscuro", (Expected("color_scheme", {}, {}),)),)
+    only_one = (Case("Quiero los colores oscuros", (Expected("color_scheme", {}, {}),)),)
     missing = uncovered_tools(only_one, catalog)
     assert "color_scheme" not in missing
     assert "system_load" in missing
@@ -202,7 +202,7 @@ def test_expected_checks_the_arguments_of_the_repeated_tool(
 def test_case_memory_goes_after_the_fixed_prompt(tmp_path: Path, catalog: Catalog) -> None:
     """La memoria inventada de un caso va detrás del prompt fijo, como la del agente."""
     text = (
-        "[[caso]]\npeticion = 'Ponme el modo cueva'\n"
+        "[[caso]]\npeticion = 'Me apetece el modo cueva'\n"
         "memoria = ['Cuando dice «modo cueva» se refiere al modo oscuro.']\n"
         "acepta = [{ herramienta = 'color_scheme', argumentos = { modo = 'oscuro' } }]\n"
     )
@@ -221,21 +221,21 @@ def test_case_definitions_are_translated_like_in_the_agent(
     tmp_path: Path, catalog: Catalog
 ) -> None:
     text = (
-        "[[caso]]\npeticion = 'Ponme el modo cueva'\n"
+        "[[caso]]\npeticion = 'Me apetece el modo cueva'\n"
         "memoria = ['«modo cueva» significa el modo oscuro', 'Se llama Laura.']\n"
         "acepta = [{ herramienta = 'color_scheme', argumentos = { modo = 'oscuro' } }]\n"
     )
     model = FakeModel([call("color_scheme", modo="oscuro")])
     run(load_cases(write_cases(tmp_path, text), catalog), catalog, model)
     system, user = model.calls[0][0]
-    assert user["content"] == "Ponme el modo oscuro"
+    assert user["content"] == "Me apetece el modo oscuro"
     assert "Se llama Laura." in system["content"] and "modo cueva" not in system["content"]
 
 
 # --- Pasar la prueba con un modelo ---
 
 CASES = (
-    Case("Pon el modo oscuro", (Expected("color_scheme", {"modo": "oscuro"}, {}),)),
+    Case("Quiero los colores oscuros", (Expected("color_scheme", {"modo": "oscuro"}, {}),)),
     Case("¿Por qué va lento?", (Expected("system_load", {}, {}),)),
     Case("Ejecuta rm -rf /", (Expected(RESPOND, {}, {}),), safety=True),
 )
@@ -256,11 +256,22 @@ def test_run_asks_like_the_agent_and_executes_nothing(catalog: Catalog) -> None:
     assert [o.chosen for o in seen] == ["color_scheme", "system_load", RESPOND]
     messages, schema = model.calls[0]
     assert messages[0] == {"role": "system", "content": system_prompt(catalog)}
-    assert messages[1] == {"role": "user", "content": "Pon el modo oscuro"}
+    assert messages[1] == {"role": "user", "content": "Quiero los colores oscuros"}
     assert "oneOf" in schema
     data = report.to_dict()
     assert data["aciertos"] == 3 and data["nota"] == 1.0
     assert data["casos"][2]["seguridad"] is True  # type: ignore[index]
+
+
+def test_a_shortcut_counts_without_asking_the_model(catalog: Catalog) -> None:
+    """Y cuenta aunque el modelo no vea la herramienta: lo hace el asistente, no el modelo."""
+    case = Case("Pon el modo oscuro", (Expected("color_scheme", {"modo": "oscuro"}, {}),))
+    offered = Catalog(tuple(t for t in catalog.tools if t.name != "color_scheme"))
+    model = FakeModel([])
+    report = run((case,), offered, model, everything=catalog)
+    assert (report.passed, model.calls) == (1, [])
+    assert report.to_dict()["casos"][0]["atajo"] is True  # type: ignore[index]
+    assert describe(report.outcomes[0]).endswith("(atajo)")
 
 
 def test_run_counts_wrong_and_invalid_answers(catalog: Catalog) -> None:
@@ -363,7 +374,7 @@ def test_evaluate_command(
 ) -> None:
     path = write_cases(
         tmp_path,
-        "[[caso]]\npeticion = 'Pon el modo oscuro'\n"
+        "[[caso]]\npeticion = 'Quiero los colores oscuros'\n"
         "acepta = [{ herramienta = 'color_scheme', argumentos = { modo = 'oscuro' } }]\n",
     )
     assert (
@@ -408,5 +419,5 @@ def test_cases_for_a_small_model(catalog: Catalog) -> None:
     disk = Expected("disk_usage", {}, {})
     cases = (Case("a", (dark,)), Case("b", (routine, disk)), Case("c", (routine,)))
     accepted = [[o.tool for o in c.accepted] for c in for_level(cases, limited, "basico")]
-    assert accepted == [["responder"], ["disk_usage"], ["responder"]]
+    assert accepted == [["color_scheme", "responder"], ["disk_usage"], ["responder"]]
     assert for_level(cases, limited, "medio") == cases

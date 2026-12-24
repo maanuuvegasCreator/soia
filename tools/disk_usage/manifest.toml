@@ -9,3 +9,9 @@ deshacer = "No cambia nada."
 tipo = "texto"
 descripcion = "Carpeta dentro de la carpeta personal a analizar (p. ej. «Descargas»). Si no se indica, solo se mide el espacio libre."
 max_longitud = 200
+
+[[atajos]]
+frases = [
+    "[dime] (cuanto|cuanta) (espacio|sitio|disco) [libre] [me] (queda|tengo|hay) [libre] [en (el|este) (disco|ordenador|equipo)]",
+    "[me] (queda|tengo|hay) [mucho|algo de|poco] (espacio|sitio) [libre] [en (el|este) (disco|ordenador|equipo)]",
+]
