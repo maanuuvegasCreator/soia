@@ -166,7 +166,7 @@ check() {
     check "Instalador de aplicaciones: solo el socket se habilita (Unix, nunca TCP)" '[ "$(systemctl is-enabled soia-instalador.socket 2>/dev/null)" = enabled ] && [ "$(systemctl is-enabled soia-instalador.service 2>/dev/null)" = static ] && grep -qx "ListenStream=/run/soia-instalador.sock" /usr/lib/systemd/system/soia-instalador.socket'
     check "Instalador: solo escribe en las aplicaciones del sistema" 'u=/usr/lib/systemd/system/soia-instalador.service; for k in ProtectSystem=strict ReadWritePaths=/var/lib/flatpak ProtectHome=yes PrivateDevices=yes NoNewPrivileges=yes "SystemCallFilter=@system-service @mount"; do grep -qx "$k" "$u" || exit 1; done'
     check "Instalador: polkit decide (contraseña salvo administrador en la sesión activa)" 'grep -q "<allow_active>auth_admin_keep</allow_active>" /usr/share/polkit-1/actions/org.soia.instalador.policy && grep -q "org.soia.instalador.gestionar" /usr/share/polkit-1/rules.d/50-soia-instalador.rules'
-    check "Instalador: volver a una versión anterior pide siempre la contraseña" '! grep -rq org.soia.instalador.volver /usr/share/polkit-1/rules.d && pkaction --action-id org.soia.instalador.volver --verbose | grep -q "implicit active: *auth_admin"'
+    check "Instalador: volver a una versión anterior pide siempre la contraseña" '! grep -rq org.soia.instalador.volver /usr/share/polkit-1/rules.d && sed -n "/id=.org.soia.instalador.volver./,/<.action>/p" /usr/share/polkit-1/actions/org.soia.instalador.policy | grep -q "<allow_active>auth_admin</allow_active>"'
     check "Instalador: sin arrancarlo desde su socket no hace nada" '! PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core instalador'
 
     echo "== Interruptor de la IA (principio 5)"

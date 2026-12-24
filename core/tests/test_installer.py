@@ -183,7 +183,7 @@ def test_going_back_always_asks_for_the_password() -> None:
     polkit = Path(__file__).parents[2] / "image/system_files/usr/share/polkit-1"
     policy = (polkit / "actions/org.soia.instalador.policy").read_text(encoding="utf-8")
     action = policy.split(f'<action id="{installer.ROLLBACK_ACTION}">')[1].split("</action>")[0]
-    assert "<allow_active>auth_admin" in action and "yes" not in action
+    assert action.count(">auth_admin<") == 3  # cada vez, sin guardarla ni unos minutos
     rules = [p.read_text(encoding="utf-8") for p in (polkit / "rules.d").iterdir()]
     assert not any(installer.ROLLBACK_ACTION in rule for rule in rules)
 
