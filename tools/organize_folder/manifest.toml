@@ -1,0 +1,13 @@
+nombre = "organize_folder"
+titulo = "Ordenar una carpeta"
+descripcion = "Ordena una carpeta: pone los archivos sueltos en subcarpetas por tipo (Imágenes, Documentos, Vídeos, Música…). Úsala cuando pida ordenar u organizar Descargas, el escritorio u otra carpeta. No borra nada."
+permiso = "usuario"
+reversible = true
+deshacer = "Cada archivo vuelve a donde estaba y se quitan las subcarpetas nuevas."
+nivel_minimo = "medio"
+
+[argumentos.carpeta]
+tipo = "texto"
+descripcion = "Qué carpeta, p. ej. «Descargas» o «Escritorio»."
+obligatorio = true
+max_longitud = 200

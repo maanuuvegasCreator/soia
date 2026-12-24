@@ -1,0 +1,19 @@
+nombre = "rename_file"
+titulo = "Cambiar el nombre de un archivo"
+descripcion = "Cambia el nombre de un archivo o de una carpeta de la persona."
+permiso = "usuario"
+reversible = true
+deshacer = "Vuelve a tener el nombre de antes."
+nivel_minimo = "medio"
+
+[argumentos.que]
+tipo = "texto"
+descripcion = "Qué archivo, con las palabras de la persona, p. ej. «informe.docx», «la última captura» o «la carpeta Viaje»."
+obligatorio = true
+max_longitud = 200
+
+[argumentos.nombre]
+tipo = "texto"
+descripcion = "El nombre nuevo, tal como lo dice la persona."
+obligatorio = true
+max_longitud = 200
