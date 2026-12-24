@@ -7,7 +7,7 @@ import os
 import subprocess
 import threading
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -15,7 +15,7 @@ import pytest
 from soia_core import daemon
 from soia_core.agent import Agent
 from soia_core.catalog import load_catalog
-from soia_core.daemon import Scheduler, answer
+from soia_core.daemon import Scheduler, answer, until_next_minute
 from soia_core.executor import Executor
 from soia_core.history import History
 from soia_core.memory import Memory
@@ -136,3 +136,9 @@ def test_file_is_private_and_limits_are_kept(tmp_path: Path) -> None:
         store.items()
     with pytest.raises(ReminderError, match="falta decir"):
         new("  ", parse("mañana", NOW))
+
+
+def test_reminders_are_looked_at_on_the_minute() -> None:
+    now = datetime(2026, 12, 24, 8, 59, 29, 500_000)
+    woken = now + timedelta(seconds=until_next_minute(now))
+    assert (woken.hour, woken.minute, woken.second) == (9, 0, 0)

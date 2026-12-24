@@ -211,12 +211,12 @@ fases:
       - {id: f10-atajos, titulo: "Las frases claras se entienden al momento, sin preguntar a la IA", estado: en_curso, responsable: Manu, suplente: Ramirazo, depende: [f10-dos-pasos], nota: "Hecho; falta que el CI mida el acierto."}
       - {id: f10-varios-cambios, titulo: "Varios cambios en una petición, que se aprueban y se deshacen juntos o por separado", estado: pendiente, responsable: Donovan, suplente: Alejandro}
       - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: pendiente, responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
-      - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: en_curso, nota: "En main y con el acierto medido; falta oírlo en una VM con sonido.", responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
+      - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: hecho, fecha: 2026-12-24, pr: 140, responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-programas, titulo: "Programas: abrir, actualizar y quitar", estado: pendiente, responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
       - {id: f10-archivos, titulo: "Archivos: encontrar, mover, renombrar y ordenar, sin borrar nunca", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f10-dos-pasos]}
       - {id: f10-impresoras, titulo: "Impresoras: por qué no imprime", estado: pendiente, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-novedades, titulo: "Actualizaciones: qué ha cambiado y si falta reiniciar", estado: hecho, fecha: 2026-12-24, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos], pr: 141}
-      - {id: f10-recordatorios, titulo: "Recordatorios y alarmas", estado: en_curso, nota: "Escrita y con pruebas; falta medir el acierto y ver y oír el aviso en la VM.", responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
+      - {id: f10-recordatorios, titulo: "Recordatorios y alarmas", estado: en_curso, nota: "Visto y oído en una VM el 24/12; falta medir el acierto.", responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
 
   - id: f11
     nombre: "La IA en todo el escritorio"
