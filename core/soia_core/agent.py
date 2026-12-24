@@ -43,6 +43,7 @@ from .llm import (
 )
 from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section, translate
+from .reminders import Reminders
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
 from .tool import TOOL_FAILURES, ArgumentError
@@ -96,8 +97,8 @@ nada fuera del equipo."}}
 desemboca en Lisboa."}}
 
 Si la persona te pide que recuerdes algo, guárdalo con remember_preference en vez de hacer el \
-cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression. Si quiere \
-que algo se repita (cada día, cada semana…), no lo hagas ahora: \
+cambio; si te explica cómo llama ella a algo, guárdalo con remember_expression.{reminders} \
+Si quiere que algo se repita (cada día, cada semana…), no lo hagas ahora: \
 crea una rutina con create_routine. Por ejemplo:
 - «Los domingos a las 20:00 pon el perfil equilibrado» → {{"create_routine": {{"cada": \
 "domingo", "hora": "20:00", "herramienta": "power_profile", "argumentos": {{"perfil": \
@@ -114,6 +115,13 @@ puede hacer.
 Contesta en español, claro y muy breve: una o dos frases, solo con lo que te han \
 preguntado. Da más detalle si te lo piden. Si una herramienta cambia algo, la persona \
 tendrá que confirmarlo antes; explícale qué va a pasar."""
+
+
+# Solo si se le ofrece create_reminder (decisión 67): un modelo pequeño se confunde con cualquier
+# cambio en sus instrucciones.
+REMINDERS = (
+    " Si quiere que la avises de algo más tarde («recuérdame…», «avísame…»), usa create_reminder."
+)
 
 
 @dataclass(frozen=True)
@@ -258,7 +266,8 @@ def tools_description(catalog: Catalog) -> str:
 
 def system_prompt(catalog: Catalog) -> str:
     """Las instrucciones del modelo, sin la memoria de la persona."""
-    return SYSTEM_PROMPT.format(tools=tools_description(catalog))
+    reminders = REMINDERS if catalog.get("create_reminder") else ""
+    return SYSTEM_PROMPT.format(tools=tools_description(catalog), reminders=reminders)
 
 
 class Agent:
@@ -270,6 +279,7 @@ class Agent:
         memory: Memory | None = None,
         routines: Routines | None = None,
         suggestions: Settings | None = None,
+        reminders: Reminders | None = None,
         level: Callable[[], str | None] = lambda: None,
     ) -> None:
         self.catalog = catalog
@@ -279,6 +289,7 @@ class Agent:
         self.memory = memory or Memory()
         self.routines = routines or Routines()
         self.suggestions = suggestions or Settings()
+        self.reminders = reminders or Reminders()
         self._offer(catalog.for_level(level()))
         self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
 
@@ -496,6 +507,7 @@ class Agent:
                     # Los fallos del entorno no son ArgumentError y no se reintentan.
                     rejected += 1
                     last_rejection = str(exc)
+                    why = f"{exc}. {exc.hint}" if exc.hint else str(exc)
                     if rejected > MAX_INVALID:
                         return Reply(
                             "No puedo preparar ese cambio ahora mismo.",
@@ -506,7 +518,7 @@ class Agent:
                         {"role": "assistant", "content": raw[:2000]},
                         {
                             "role": "user",
-                            "content": f"{call.tool.name} no acepta esos argumentos: {exc}. "
+                            "content": f"{call.tool.name} no acepta esos argumentos: {why}. "
                             "Todavía no se ha hecho nada: no digas que está hecho. Corrige la "
                             "llamada o explica con texto qué falta. Si ninguna herramienta hace "
                             "lo que pide, dile que no puedes en vez de usar una parecida.",
