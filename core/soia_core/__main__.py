@@ -33,6 +33,7 @@ from pathlib import Path
 
 from .catalog import Catalog, CatalogError, load_catalog, response_schema
 from .hardware import detect
+from .manifest import LEVELS
 
 DEFAULT_TOOLS = Path(__file__).resolve().parents[2] / "tools"
 
@@ -100,6 +101,9 @@ def main(argv: list[str] | None = None) -> int:
     evaluar.add_argument("--motor", type=Path, default=None, help="socket de llama-server")
     evaluar.add_argument("--herramientas", type=Path, default=DEFAULT_TOOLS)
     evaluar.add_argument("--casos", type=Path, default=None, help="evaluacion.toml")
+    evaluar.add_argument(
+        "--nivel", choices=LEVELS, default=None, help="el del modelo (el instalado si no se dice)"
+    )
     evaluar.add_argument("--json", action="store_true", help="resultado completo en JSON")
     comparar = sub.add_parser(
         "comparar", help="compara dos resultados de «evaluar --json»; 1 si el cambio empeora"
@@ -235,10 +239,12 @@ def main(argv: list[str] | None = None) -> int:
         from .agent import Agent
         from .daemon import default_socket, serve
         from .llm import DEFAULT_SOCKET, LlamaClient
+        from .models import installed_level
 
         path = args.socket or default_socket()
         print(f"Agente escuchando en {path} (motor: {args.motor or DEFAULT_SOCKET}).", flush=True)
-        serve(Agent(catalog, LlamaClient(args.motor or DEFAULT_SOCKET)), path)
+        engine = LlamaClient(args.motor or DEFAULT_SOCKET)
+        serve(Agent(catalog, engine, level=installed_level), path)
         return 0
     if args.command == "esquema":
         print(json.dumps(response_schema(catalog), ensure_ascii=False, indent=2))
@@ -248,10 +254,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "evaluar":
         from .evaluation import evaluate_command
         from .llm import DEFAULT_SOCKET, LlamaClient
+        from .models import installed_level
 
         model = LlamaClient(args.motor or DEFAULT_SOCKET, temperature=0.0)
         cases_path = args.casos or args.herramientas / CASES_FILE
-        return evaluate_command(catalog, cases_path, model, args.json)
+        level = args.nivel or installed_level()
+        return evaluate_command(catalog, cases_path, model, args.json, level)
     names = ", ".join(catalog.names) or "ninguna todavía"
     print(f"OK: catálogo válido ({len(catalog.tools)} herramientas: {names}).")
     cases_path = args.herramientas / CASES_FILE

@@ -40,6 +40,7 @@ from typing import Protocol, runtime_checkable
 DEFAULT_SOCKET = Path("/run/soia-ia/llama.sock")
 # El modelo activo (lo pone soia-modelos): su nombre forma parte de la clave de la caché.
 DEFAULT_MODEL_LINK = Path("/var/lib/soia/modelos/actual.gguf")
+KV_FORMAT = "k-q8_0"  # --cache-type-k de soia-ia-llama.service
 # Con la IA apagada («soia-ia apagar») tampoco hay motor, pero no porque falte el modelo.
 DISABLED_MARK = Path("/etc/soia/ia-desactivada")
 NO_MODEL = (
@@ -358,7 +359,8 @@ class LlamaClient:
             model = os.readlink(self.model_link)
         except OSError:
             return None  # sin saber qué modelo es, no se arriesga a usar una caché ajena
-        digest = hashlib.sha256(f"{model}\n{prefix}".encode()).hexdigest()
+        # Una caché escrita con otro formato de memoria no se puede leer (ver el servicio).
+        digest = hashlib.sha256(f"{model}\n{KV_FORMAT}\n{prefix}".encode()).hexdigest()
         return f"prompt-{digest[:32]}.bin"
 
     def _prepare_cache(self, prefix: str) -> None:

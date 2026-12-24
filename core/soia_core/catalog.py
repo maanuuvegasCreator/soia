@@ -6,6 +6,8 @@
 - `response_schema(catalog)`: el JSON Schema que se pasa a llama.cpp para que el modelo SOLO
   pueda responder con una llamada válida a una herramienta del catálogo, o con texto.
 - `repeatable(tool)`: qué herramientas pueden ir dentro de otra que las repite (las rutinas).
+- `shortcut_call(request, catalog)`: la llamada de una petición tan clara que no hace falta
+  preguntarle al modelo (los `[[atajos]]` de los manifiestos).
 - `parse_call(text, catalog)`: lee la respuesta del modelo como DATOS (JSON), nunca la ejecuta,
   y la valida contra el manifiesto.
 """
@@ -20,6 +22,7 @@ from itertools import product
 from pathlib import Path
 
 from .manifest import (
+    LEVELS,
     ArgType,
     Manifest,
     ManifestError,
@@ -28,6 +31,7 @@ from .manifest import (
     load_manifest,
     validate_arguments,
 )
+from .phrases import split
 from .tool import Tool, ToolError, load_tool_module
 
 RESPOND = "responder"  # respuesta de texto: no ejecuta nada
@@ -83,6 +87,14 @@ class Catalog:
     @property
     def names(self) -> list[str]:
         return [t.name for t in self.tools]
+
+    def for_level(self, level: str | None) -> Catalog:
+        """Las herramientas que se le ofrecen a un modelo de ese nivel (decisión 67). Sin saber
+        cuál es, todas."""
+        if level not in LEVELS:
+            return self
+        fits = LEVELS.index(level)
+        return Catalog(tuple(t for t in self.tools if LEVELS.index(t.manifest.min_level) <= fits))
 
 
 @dataclass(frozen=True)
@@ -238,6 +250,25 @@ def call_errors(tool: Tool, arguments: Mapping[str, object], catalog: Catalog) -
         if inner is not None and repeatable(inner):
             errors += [f"«{spec.name}»: {e}" for e in validate_arguments(inner.manifest, nested)]
     return errors
+
+
+def shortcut_call(request: str, catalog: Catalog) -> Call | None:
+    """La llamada que pide la petición, si es una de las frases del catálogo (decisión 72). Pasa la
+    misma validación que las del modelo. Si dos herramientas la entienden, o algún argumento no
+    vale («el volumen al 300»), None: que lo decida el modelo."""
+    words = split(request)
+    if words is None:
+        return None
+    for free in (False, True):  # lo exacto manda sobre lo que lleva un texto cualquiera
+        found = [
+            (tool, arguments)
+            for tool in catalog.tools
+            if (arguments := tool.manifest.understand(words, free)) is not None
+        ]
+        if found:
+            valid = len(found) == 1 and not call_errors(*found[0], catalog)
+            return Call(*found[0]) if valid else None
+    return None
 
 
 def _reject_constant(value: str) -> object:

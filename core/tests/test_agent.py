@@ -87,6 +87,22 @@ def test_text_answer_uses_catalog_schema_and_spanish_prompt() -> None:
     assert "oneOf" in model.schemas[0]
 
 
+def test_offers_only_the_tools_the_installed_model_can_handle() -> None:
+    """El modelo llega (o cambia) con el agente en marcha: lo que se le ofrece va con él."""
+    small, large = load_catalog(GOOD).tools
+    large = replace(large, manifest=replace(large.manifest, min_level="medio"))
+    level = "basico"
+    model = FakeModel(*[call("responder", texto="Vale.")] * 2)
+    a = Agent(Catalog((small, large)), model, level=lambda: level)
+    a.handle("hola")
+    assert large.name not in model.calls[0][0]["content"]
+    assert large.name not in json.dumps(model.schemas[0])
+    level = "medio"
+    a.handle("hola")
+    assert large.name in model.calls[1][0]["content"]
+    assert large.name in json.dumps(model.schemas[1])
+
+
 def test_read_tool_runs_and_result_goes_back_to_model() -> None:
     a, model = agent(call("echo_text", texto="ab", veces=2), call("responder", texto="Listo."))
     reply = a.handle("repite ab dos veces")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.server
 import json
 import os
+import re
 import socket
 import socketserver
 import sys
@@ -189,6 +190,14 @@ def test_cache_key_depends_on_model_and_prompt(fake_llama: _FakeLlama, tmp_path:
     assert c.cache_name(PREFIX) != c.cache_name(PREFIX + " ")
     name = c.cache_name(PREFIX)
     assert name is not None and name.startswith("prompt-") and name.endswith(".bin")
+
+
+def test_cache_key_knows_the_memory_format_of_the_engine() -> None:
+    """Si cambia el formato en el servicio, una caché guardada con el de antes no se puede leer."""
+    unit = Path(__file__).parents[2] / "image/system_files/usr/lib/systemd/system"
+    text = (unit / "soia-ia-llama.service").read_text(encoding="utf-8")
+    kinds = re.findall(r"^ +--cache-type-([kv]) (\w+)", text, re.MULTILINE)
+    assert "-".join(f"{part}-{kind}" for part, kind in kinds) == llm.KV_FORMAT
 
 
 @unix_only

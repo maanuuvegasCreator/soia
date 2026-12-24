@@ -21,6 +21,9 @@ Pulsa uno de los ejemplos o escribe tu pregunta abajo y pulsa **Enviar** (o Intr
 espacio libre de los discos…») y la respuesta según la escribe. Si no te hace falta más,
 pulsa **Cancelar** y para al momento.
 
+Lo más corriente, dicho en pocas palabras («pon el modo oscuro», «¿cuánto espacio me queda?»), lo
+entiende al momento. Lo demás lo piensa la IA y tarda unos segundos.
+
 Puedes seguir la conversación: después de «¿cuánta memoria queda?», basta con «¿y el
 disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la ventana también.
 
