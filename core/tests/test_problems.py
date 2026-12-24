@@ -114,6 +114,11 @@ def test_a_full_disk(look: Look, free: float, low: bool) -> None:
     assert bool(look(free=free)) is low
 
 
+def test_what_was_closed_goes_before_what_does_not_work(look: Look) -> None:
+    told = look(crash(1, "firefox-bin", FIREFOX), failed=("cups.service",), free=1)
+    assert [t.split()[0] for t in told] == ["El", "Firefox", "No"]
+
+
 def test_only_the_most_important_is_told(look: Look) -> None:
     look(*(crash(m, "dolphin", DOLPHIN) for m in (3, 2)), crash(1, "firefox-bin", FIREFOX))
     found = problems.recent(NOW)

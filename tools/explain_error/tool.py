@@ -59,7 +59,6 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
     if asked and (notice := problems.known(asked)):
         return Outcome(result={"aviso": asked, "significa": notice.text}, brief=notice.text)
     found = problems.recent()
-    result: dict[str, object] = {"fallos": problems.as_data(found)}
     called = apps.exact(asked) if asked else []
     if called:
         app = called[0]
@@ -67,7 +66,8 @@ def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
         brief = problems.told(own) or (
             f"No consta que {app.name} haya fallado en las últimas 24 horas. {WRITE_IT}"
         )
-        return Outcome(result=result, brief=brief)
+        return Outcome(result={"fallos": problems.as_data(own)}, brief=brief)
+    result: dict[str, object] = {"fallos": problems.as_data(found)}
     if asked:
         # Ni aviso conocido ni programa: que lo explique el modelo, con lo que se ve en el equipo.
         return Outcome(result={"aviso": asked, "conocido": False, **result})

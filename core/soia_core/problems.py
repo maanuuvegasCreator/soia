@@ -409,7 +409,8 @@ def _low_disk(home: Path) -> list[Problem]:
 def recent(now: float | None = None, home: Path | None = None) -> list[Problem]:
     """Lo que ha fallado en el último día y la persona puede notar, lo más urgente primero."""
     now = time.time() if now is None else now
-    return [*_low_disk(home or Path.home()), *_failed_services(), *_closed(now)]
+    # El disco lleno, lo que se le ha cerrado delante y, al final, lo que no funciona.
+    return [*_low_disk(home or Path.home()), *_closed(now), *_failed_services()]
 
 
 def told(found: Iterable[Problem]) -> str:
