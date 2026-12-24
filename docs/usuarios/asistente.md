@@ -78,9 +78,9 @@ naranja con qué va a hacer y **cómo se deshace**.
 - **Hacerlo**: lo aplica. Instalar, actualizar o quitar un programa usa internet; lo demás, no.
 - **No**: no cambia nada.
 
-Puedes pedir **varias cosas a la vez**: «Pon el modo oscuro, baja el volumen y abre Firefox». Lo que no
-cambia nada lo hace al momento; los cambios te los enseña juntos, y eliges **Hacer todo**, verlos
-**De uno en uno** o **No**. Funciona mejor con frases cortas y claras, y hasta cuatro cosas.
+Puedes pedir **varias cosas a la vez**: «Pon el modo oscuro, baja el volumen y abre Firefox». Te
+enseña los cambios juntos, y eliges **Hacer todo**, verlos **De uno en uno** o **No**. Cuando
+contestas, abre Firefox. Funciona mejor con frases cortas y claras, y hasta cuatro cosas.
 
 ## Deshacer
 

@@ -30,7 +30,7 @@ def understand(request: str) -> dict[str, object] | None:
 
 def plan(args: Mapping[str, object]) -> Plan:
     app = apps.one(str(args["aplicacion"]))
-    return Plan(summary=f"Abrir {app.name}.")
+    return Plan(summary=f"Abrir {app.name}.", opens_window=True)
 
 
 def apply(args: Mapping[str, object], plan: Plan) -> Outcome:

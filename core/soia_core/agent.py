@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -47,7 +47,7 @@ from .phrases import orders, verb
 from .reminders import Reminders
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
-from .tool import TOOL_FAILURES, ArgumentError, NothingToDo
+from .tool import TOOL_FAILURES, ArgumentError, NothingToDo, Tool
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
@@ -167,6 +167,7 @@ class Reply:
     error: str | None = None
     several: tuple[Pending, ...] = ()  # si pide varios cambios a la vez (y entonces no `pending`)
     told: str = ""  # lo que ya está contestado, si además hay algo que confirmar
+    later: str = ""  # lo que se hará cuando se conteste («Abrir Firefox.»)
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -183,8 +184,14 @@ class Reply:
             "pendiente": self.pending.to_dict() if self.pending else None,
             "pendientes": [p.to_dict() for p in self.several],
             "contado": self.told,
+            "despues": self.later,
             "error": self.error,
         }
+
+
+def _reads(tool: Tool) -> bool:
+    """Solo mira (o abre algo): no hay nada que confirmar."""
+    return tool.manifest.permission is Permission.READ
 
 
 def _to_confirm(pending: Pending, actions: tuple[Action, ...] = ()) -> Reply:
@@ -296,6 +303,8 @@ class Agent:
         self.reminders = reminders or Reminders()
         self._offer(catalog.for_level(level()))
         self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
+        # Lo que espera a que se contesten unos cambios, y los ids que faltan por contestar.
+        self._waiting: tuple[set[str], list[Call]] = (set(), [])
 
     def _offer(self, catalog: Catalog) -> None:
         """Las herramientas que ve el modelo. Un modelo pequeño se confunde con muchas: no se le
@@ -417,10 +426,16 @@ class Agent:
         told: list[str] = []
         actions: list[Action] = []
         changes: list[Pending] = []
-        for call in calls:
+        later: list[tuple[Call, str]] = []
+        # Los cambios, primero: así se sabe si abrir una ventana taparía la pregunta.
+        for call in sorted(calls, key=lambda c: c.tool is not None and _reads(c.tool)):
             assert call.tool is not None
             try:
-                if call.tool.manifest.permission is Permission.READ:
+                if _reads(call.tool):
+                    plan = call.tool.plan(call.arguments)
+                    if changes and plan.opens_window:
+                        later.append((call, plan.summary))
+                        continue
                     action, brief = self._consult(call, progress)
                     actions.append(action)
                     told.append(brief or action.summary)
@@ -435,12 +450,34 @@ class Agent:
             text = _to_confirm(changes[0]).text + "".join(f" {c.summary}" for c in changes[1:])
             one = changes[0] if len(changes) == 1 else None
             several = () if one else tuple(changes)
-            reply = Reply(text, tuple(actions), one, several=several, told=said)
+            after = " ".join(summary for _, summary in later)
+            reply = Reply(text, tuple(actions), one, several=several, told=said, later=after)
+            self._waiting = ({c.id for c in changes}, [call for call, _ in later])
         else:
             reply = Reply(said, tuple(actions))
         whole = f"{said} {reply.text}".strip() if changes else said
         self._remember_turn([{"role": "user", "content": asked}, _said(whole)])
         return reply
+
+    def settled(self, ids: Sequence[str]) -> str:
+        """Se han contestado estos cambios (sí o no). Si eran los últimos, hace lo que esperaba:
+        «abre Firefox y baja el volumen» abre Firefox ahora. Devuelve lo que hay que contar."""
+        missing, calls = self._waiting
+        if not missing or not calls:
+            return ""
+        self._waiting = (missing - set(ids), calls)
+        if self._waiting[0]:
+            return ""
+        self._waiting = (set(), [])
+        told = []
+        for call in calls:
+            assert call.tool is not None
+            try:
+                action, brief = self._consult(call, None)
+                told.append(brief or action.summary)
+            except TOOL_FAILURES as exc:
+                told.append(f"{call.tool.manifest.title}: no puedo, {str(exc).rstrip('.')}.")
+        return " ".join(told)
 
     def _orders(self, asked: str, opening: list[dict[str, str]]) -> list[Call] | None:
         """Las llamadas de una petición que lleva varias. La primera tiene que ser una frase clara:

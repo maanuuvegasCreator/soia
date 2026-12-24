@@ -99,15 +99,21 @@ Kirigami.ApplicationWindow {
     property var grupos: ({})
     property var separados: []
 
-    function addProposal(pendiente) {
-        add("propuesta", proposalText(pendiente), proposalDetail(pendiente), pendiente.id);
+    function addProposal(pendiente, despues) {
+        const detalle = [proposalDetail(pendiente), afterwards(despues)].filter(l => l);
+        add("propuesta", proposalText(pendiente), detalle.join("\n"), pendiente.id);
     }
 
-    function addProposals(pendientes) {
+    // Lo que se hará al contestar: abrir un programa antes taparía la pregunta.
+    function afterwards(despues) {
+        return despues ? i18n("Cuando contestes: %1", despues) : "";
+    }
+
+    function addProposals(pendientes, despues) {
         const ids = pendientes.map(p => p.id).join(" ");
         grupos[ids] = pendientes;
         const avisos = pendientes.filter(p => p.aviso).map(p => i18n("Atención: %1", p.aviso));
-        const detalle = [...avisos, i18n("Cada uno se puede deshacer después, junto con los demás o por separado.")];
+        const detalle = [...avisos, i18n("Cada uno se puede deshacer después, junto con los demás o por separado."), afterwards(despues)].filter(l => l);
         add("propuesta", pendientes.map(proposalText).join("\n\n"), detalle.join("\n"), ids);
     }
 
@@ -140,9 +146,9 @@ Kirigami.ApplicationWindow {
             if (reply.contado)
                 add("asistente", reply.contado, detalle);
             if (reply.pendiente)
-                addProposal(reply.pendiente);
+                addProposal(reply.pendiente, reply.despues);
             else
-                addProposals(varios);
+                addProposals(varios, reply.despues);
             // Con teclado (o lector de pantalla) se llega a la propuesta sin ratón: Espacio la
             // confirma y Tab pasa a «No». Intro no confirma nada por accidente.
             Qt.callLater(focusLastMessage);
@@ -692,7 +698,7 @@ Kirigami.ApplicationWindow {
                     const cambios = root.grupos[propuesta];
                     root.answered(index);
                     conversation.remove(index);
-                    cambios.forEach(root.addProposal);
+                    cambios.forEach(cambio => root.addProposal(cambio));
                     root.separados = cambios.map(c => c.id);
                     Qt.callLater(root.focusNextProposal);
                 }

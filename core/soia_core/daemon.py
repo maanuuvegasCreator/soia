@@ -25,7 +25,8 @@ Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuari
 
   Si la petición pide varios cambios, la respuesta los trae en "pendientes" (y "pendiente" es null).
   Esas tres acciones admiten varios ids separados por espacios («hacer todo»), y entonces devuelven
-  la lista: "hechos" o "deshechos".
+  la lista: "hechos" o "deshechos". "contado" es lo que ya está contestado de esa petición, y
+  "despues", lo que se hará cuando se contesten los cambios («Abrir Firefox.»).
 
     → {"historial": true}                  ← ... "historial": [entradas, la última primero]
     → {"borrar_historial": true}
@@ -154,12 +155,18 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
         if key == "preparar" and data[key] is True:
             agent.prepare()
             return _reply("")
-        if key == "confirmar":
-            return _change(executor.confirm, _text_field(data, key).split(), "hecho")
-        if key == "cancelar":
-            for proposal in _text_field(data, key).split():
-                executor.cancel(proposal)
-            return _reply("De acuerdo, no cambio nada.")
+        if key in ("confirmar", "cancelar"):
+            ids = _text_field(data, key).split()
+            try:
+                if key == "confirmar":
+                    reply = _change(executor.confirm, ids, "hecho")
+                else:
+                    reply = _reply("De acuerdo, no cambio nada.")
+                    for proposal in ids:
+                        executor.cancel(proposal)
+            finally:  # aunque el cambio haya fallado
+                later = agent.settled(ids)
+            return {**reply, "respuesta": f"{reply['respuesta']} {later}".strip()}
         if key == "deshacer":  # lo último que se hizo, lo primero
             return _change(executor.undo, _text_field(data, key).split()[::-1], "deshecho")
         if key == "historial" and data[key] is True:

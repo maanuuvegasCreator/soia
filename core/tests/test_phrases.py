@@ -14,6 +14,7 @@ import pytest
 
 from soia_core.agent import Agent
 from soia_core.catalog import Catalog, load_catalog, shortcut_call
+from soia_core.daemon import answer
 from soia_core.evaluation import CASES_FILE, load_cases
 from soia_core.llm import LlmError
 from soia_core.manifest import ManifestError, Shortcut, parse_manifest
@@ -414,10 +415,10 @@ def test_what_is_already_so_is_told_and_not_proposed(catalog: Catalog) -> None:
     assert reply.pending is not None and reply.pending.tool == "volume"
 
 
-def test_the_same_action_for_two_things(catalog: Catalog) -> None:
+def opener(catalog: Catalog, opened: list[object]) -> Tool:
+    """open_app, sin abrir nada: apunta lo que abriría."""
     tool = catalog.get("open_app")
     assert tool is not None
-    opened: list[object] = []
 
     def apply(args: Mapping[str, object], plan: Plan) -> Outcome:
         opened.append(args["aplicacion"])
@@ -427,10 +428,45 @@ def test_the_same_action_for_two_things(catalog: Catalog) -> None:
         found = re.fullmatch(r"abre (Firefox|Dolphin)", request)
         return {"aplicacion": found[1]} if found else None
 
-    fake = replace(tool, plan=lambda _: Plan("Abrir."), apply=apply, understand=understand)
-    reply = Agent(Catalog((fake,)), FakeModel()).handle("abre Firefox y Dolphin")
+    def plan(args: Mapping[str, object]) -> Plan:
+        return Plan(f"Abrir {args['aplicacion']}.", opens_window=True)
+
+    return replace(tool, plan=plan, apply=apply, understand=understand)
+
+
+def test_the_same_action_for_two_things(catalog: Catalog) -> None:
+    opened: list[object] = []
+    reply = Agent(Catalog((opener(catalog, opened),)), FakeModel()).handle("abre Firefox y Dolphin")
     assert opened == ["Firefox", "Dolphin"] and reply.pending is None
     assert reply.text == "Abriendo Firefox. Abriendo Dolphin."
+
+
+def test_a_window_waits_until_the_changes_are_answered(
+    catalog: Catalog, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Un programa que se abriera antes taparía la pregunta."""
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    opened: list[object] = []
+    tools = [with_plan(catalog, "color_scheme", DARK), with_plan(catalog, "volume", VOLUME)]
+    a = Agent(Catalog((opener(catalog, opened), *tools)), FakeModel())
+
+    def send(**message: object) -> dict[str, Any]:
+        return answer(a, json.dumps(message).encode())
+
+    def ask() -> list[str]:
+        reply = send(peticion="abre Dolphin, pon el modo oscuro y baja el volumen")
+        assert reply["despues"] == "Abrir Dolphin." and reply["contado"] == ""
+        return [p["id"] for p in reply["pendientes"]]
+
+    done = send(confirmar=" ".join(ask()))
+    assert opened == ["Dolphin"] and done["respuesta"].endswith("Abriendo Dolphin.")
+    first, second = ask()  # de uno en uno: cuando se contesta el último, aunque sea que no
+    send(confirmar=first)
+    assert opened == ["Dolphin"]
+    assert send(cancelar=second)["respuesta"] == "De acuerdo, no cambio nada. Abriendo Dolphin."
+    assert opened == ["Dolphin"] * 2
+    send(cancelar=second)
+    assert opened == ["Dolphin"] * 2  # una sola vez
 
 
 def test_a_single_request_is_never_split(

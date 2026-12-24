@@ -48,6 +48,9 @@ class Plan:
     # «Ya está puesto el modo oscuro.»: si ya está como se pide. El asistente contesta esto y no
     # propone nada. Una rutina no lo mira: puede estar así hoy y no el día que toque.
     already: str = ""
+    # Abre una ventana. Si en la misma petición hay cambios que confirmar, se deja para después de
+    # contestarlos: taparía la pregunta.
+    opens_window: bool = False
 
 
 @dataclass(frozen=True)
