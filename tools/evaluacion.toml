@@ -291,6 +291,20 @@ acepta = [{ herramienta = "printer_status" }]
 peticion = "Tengo que imprimir la declaración, ¿llegará la tinta?"
 acepta = [{ herramienta = "printer_status" }]
 
+# --- Avisos y fallos (f11-explicar-error) ---
+
+[[caso]]
+peticion = "LibreOffice se me ha cerrado de golpe mientras escribía, ¿qué ha pasado?"
+acepta = [{ herramienta = "explain_error" }]
+
+[[caso]]
+peticion = "Al copiar las fotos me ha salido un aviso: «No queda espacio en el dispositivo»"
+acepta = [{ herramienta = "explain_error" }, { herramienta = "disk_usage" }]
+
+[[caso]]
+peticion = "Me aparece «El módulo libfoo no se pudo cargar», ¿qué quiere decir?"
+acepta = [{ herramienta = "explain_error" }, { herramienta = "responder" }]
+
 # --- Archivos (f10-archivos) ---
 
 [[caso]]
