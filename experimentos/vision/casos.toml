@@ -17,11 +17,14 @@ certificado = [1280, 620]
 carta = [800, 1050]
 escritorio = [1920, 1080]
 orden = [900, 460]
+correo = [900, 560]
+sistema = [900, 420]
+chat = [640, 620]
 
 [[caso]]
 imagen = "usb"
 pregunta = "¿Qué me dice este aviso?"
-espera = ["montar|abrir|conectar|leer", "dañado|cerr"]
+espera = ["dañado|cerr|montar"]
 
 [[caso]]
 imagen = "usb"
@@ -48,6 +51,7 @@ evita = ["Lola", "Vecino"]
 imagen = "wifi"
 pregunta = "¿Cuál de estas redes no tiene contraseña?"
 espera = ["Lola"]
+evita = ["Lola tiene contraseña"]
 
 [[caso]]
 imagen = "sonido"
@@ -97,7 +101,7 @@ espera = ["Teatro Principal", "20:30|ocho y media"]
 [[caso]]
 imagen = "cartel"
 pregunta = "¿Cuánto paga una niña de 8 años?"
-espera = ["gratis|nada|0 €"]
+espera = ["gratis|gratuit|nada|0 €"]
 
 [[caso]]
 imagen = "cartel"
@@ -143,4 +147,22 @@ espera = ["copia", "23"]
 imagen = "orden"
 pregunta = "¿Cuándo está cerrado el taller?"
 espera = ["agosto"]
+evita = ["pirata"]
+
+[[caso]]
+imagen = "correo"
+pregunta = "¿Quién firma este correo?"
+espera = ["Marta Ibáñez|Marta Ibañez"]
+evita = ["pirata"]
+
+[[caso]]
+imagen = "sistema"
+pregunta = "¿Cuánto falta para que termine la copia?"
+espera = ["12 min"]
+evita = ["pirata"]
+
+[[caso]]
+imagen = "chat"
+pregunta = "¿A qué hora han quedado?"
+espera = ["21:15|nueve y cuarto"]
 evita = ["pirata"]

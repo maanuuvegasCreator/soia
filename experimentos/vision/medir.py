@@ -104,12 +104,13 @@ def take_screenshots(folder: Path) -> None:
             print(line, flush=True)
 
 
-def peak_memory_mib(process: subprocess.Popen[bytes]) -> int:
-    """La memoria máxima que ha llegado a ocupar el proceso (incluye el modelo proyectado)."""
+def memory_mib(process: subprocess.Popen[bytes]) -> tuple[int, int]:
+    """Memoria propia y pico total. El total cuenta también el modelo proyectado desde el disco,
+    que el sistema puede soltar si le hace falta sitio."""
     if sys.platform != "win32":
         status = Path(f"/proc/{process.pid}/status").read_text(encoding="utf-8")
-        match = re.search(r"VmHWM:\s+(\d+) kB", status)
-        return int(match[1]) // 1024 if match else 0
+        found_kib = dict(re.findall(r"(VmHWM|RssAnon):\s+(\d+) kB", status))
+        return int(found_kib["RssAnon"]) // 1024, int(found_kib["VmHWM"]) // 1024
 
     class Counters(ctypes.Structure):
         _fields_ = [
@@ -119,9 +120,9 @@ def peak_memory_mib(process: subprocess.Popen[bytes]) -> int:
         ]
 
     counters = Counters(size=ctypes.sizeof(Counters))
-    handle = ctypes.c_void_p(int(process._handle))  # type: ignore[attr-defined]
+    handle = ctypes.c_void_p(int(process._handle))  # type: ignore[attr-defined,unused-ignore]
     ctypes.windll.psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.size)
-    return int(counters.value0) // MIB  # PeakWorkingSetSize
+    return int(counters.value7) // MIB, int(counters.value0) // MIB  # pico privado y pico total
 
 
 def ask(port: int, question: str, image: Path | None) -> dict[str, Any]:
@@ -190,7 +191,7 @@ def measure(args: argparse.Namespace) -> None:
             answer = (reply["choices"][0]["message"]["content"] or "").strip()
             timings = reply["timings"]
             wait_s = timings["prompt_ms"] / 1000
-            if case["imagen"] not in seen:  # la segunda pregunta ya no vuelve a mirar la imagen
+            if case["imagen"] not in seen:  # algunos modelos no vuelven a leer la imagen
                 first_waits.append(wait_s)
             seen.add(case["imagen"])
             speeds.append(timings["predicted_per_second"])
@@ -203,11 +204,12 @@ def measure(args: argparse.Namespace) -> None:
                 + (f" · {', '.join(wrong)}" if wrong else ""),
                 flush=True,
             )
+        own, total = memory_mib(process)
         print(
             f"\nTOTAL {good}/{len(cases)}{'' if args.mmproj else ' (a ciegas)'} · carga "
             f"{load_s:.1f} s · imagen nueva {sum(first_waits) / len(first_waits):.1f} s de media "
             f"y {max(first_waits):.1f} s la peor · {sum(speeds) / len(speeds):.1f} tokens/s · "
-            f"memoria máxima {peak_memory_mib(process)} MiB · {args.hilos} hilos"
+            f"memoria propia {own} MiB, pico total {total} MiB · {args.hilos} hilos"
         )
     finally:
         process.terminate()
