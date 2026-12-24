@@ -593,4 +593,4 @@ def test_closing_the_window_cancels_the_question(tmp_path: Path) -> None:
         s.sendall(b'{"peticion": "hola", "en_directo": true}\n')
         assert started.wait(5) and not cancelled.is_set()
     assert cancelled.wait(5)
-    assert a._turns == []
+    assert a._talk.turns == []
