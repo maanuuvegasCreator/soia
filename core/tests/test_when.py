@@ -6,7 +6,7 @@ from datetime import datetime
 
 import pytest
 
-from soia_core.when import WhenError, day_text, parse
+from soia_core.when import WhenError, day_text, parse, split
 
 NOW = datetime(2026, 12, 23, 10, 20, 45)  # miércoles
 
@@ -150,3 +150,50 @@ def test_says_the_day_as_a_person_would() -> None:
     assert said("mañana") == "mañana, jueves 24/12, a las 09:00"
     assert said("el viernes") == "el viernes 25/12 a las 09:00"
     assert said("el 3 de enero") == "el domingo 03/01/2027 a las 09:00"
+
+
+def test_a_bare_hour_is_not_in_the_small_hours() -> None:
+    evening = datetime(2026, 12, 23, 19, 0)
+    assert at("a las 6", evening) == "2026-12-24 18:00"
+    assert at("a las 7", evening) == "2026-12-24 07:00"
+    assert at("a las 6 de la mañana", evening) == "2026-12-24 06:00"
+    assert at("a las 6", datetime(2026, 12, 23, 1, 0)) == "2026-12-23 06:00"  # de noche, sí
+
+
+@pytest.mark.parametrize(
+    ("text", "when", "what"),
+    [
+        ("a las 6 llamar al médico", "a las 6", "llamar al médico"),
+        ("llamar al médico a las 6", "a las 6", "llamar al médico"),
+        ("que mañana tengo dentista a las 5", "mañana a las 5", "tengo dentista"),
+        ("en 20 minutos, que tengo algo en el horno", "en 20 minutos", "tengo algo en el horno"),
+        ("a las 5 de la reunión", "a las 5", "la reunión"),
+        ("la cita del lunes a las 5", "del lunes a las 5", "la cita"),
+        ("mañana una cita", "mañana", "una cita"),
+        ("a la una comer", "a la una", "comer"),
+        ("comer a la una y media", "a la una y media", "comer"),
+        ("a las 6 y comprar pan", "a las 6", "comprar pan"),
+        ("comprar 2 barras mañana a las 9:30", "mañana a las 9:30", "comprar 2 barras"),
+        ("el lunes que viene la revisión", "el lunes que viene", "la revisión"),
+        ("sacar la basura todas las noches", "todas las noches", "sacar la basura"),
+        ("para las 7 y media", "para las 7 y media", ""),
+        ("el 25/12 felicitar a mi madre", "el 25/12", "felicitar a mi madre"),
+        ("a las 25 algo", "a las 25", "algo"),  # no vale, pero es lo que ha dicho
+        ("comprar pan", "", "comprar pan"),
+        ("", "", ""),
+    ],
+)
+def test_split(text: str, when: str, what: str) -> None:
+    assert split(text) == (when, what)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "a las 6 2 cafés",  # ¿a las 6:02?
+        "a las 5 que llega Marta a las 6",
+        "mañana a las 9 dar las",  # falta algo detrás
+    ],
+)
+def test_split_does_not_guess(text: str) -> None:
+    assert split(text) is None

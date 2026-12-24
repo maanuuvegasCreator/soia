@@ -1,9 +1,10 @@
 nombre = "create_reminder"
 titulo = "Crear un recordatorio"
-descripcion = "Avisa a la persona de algo a una hora o un día, una vez o cada cierto tiempo. Úsala cuando diga «recuérdame…», «avísame…» o pida una alarma (p. ej. «recuérdame a las 6 llamar al médico»)."
+descripcion = "Avisa a la persona de algo a una hora o un día, una vez o cada cierto tiempo. Úsala cuando diga «recuérdame…», «avísame…» o pida una alarma (p. ej. «recuérdame a las 6 llamar al médico»). Para verlos, list_routines; para quitar uno, delete_routine."
 permiso = "usuario"
 reversible = true
 deshacer = "Se quita el recordatorio."
+nivel_minimo = "medio"
 
 [argumentos.texto]
 tipo = "texto"

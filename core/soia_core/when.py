@@ -30,7 +30,7 @@ MAX_AHEAD = timedelta(days=2 * 366)
 _DAY = "|".join(["lunes", "martes", "miercoles", "jueves", "viernes", "sabados?", "domingos?"])
 _MONTH = "|".join(_MONTHS)
 _CLOCK = re.compile(
-    r"\ba las? (?P<h>\d{1,2})(?:[:.h](?P<m>\d{2}))?(?: ?h(?:oras?)?\b)?"
+    r"\b(?:a|para|sobre|hacia) las? (?P<h>\d{1,2})(?:[:.h](?P<m>\d{2}))?(?: ?h(?:oras?)?\b)?"
     r"(?: (?P<sign>y|menos) (?P<extra>media|cuarto|\d{1,2})\b)?(?: ?(?P<half>[ap]\.?m\b\.?))?"
 )
 _BARE_CLOCK = re.compile(
@@ -45,6 +45,10 @@ _PART = re.compile(
 
 class WhenError(ValueError):
     """No se entiende cuándo, o ya ha pasado (mensaje en español)."""
+
+
+class NoWhenError(WhenError):
+    """No se dice cuándo."""
 
 
 class When(NamedTuple):
@@ -223,7 +227,9 @@ def parse(text: str, now: datetime) -> When:
     date = None if repeats else _date(plain, now)
     if clock is None:
         if part is None and (date is None or date.date() == now.date()) and not repeats:
-            raise WhenError("falta la hora" if date else "no se entiende cuándo es")
+            if date is None:
+                raise NoWhenError("no se entiende cuándo es")
+            raise WhenError("falta la hora")
         clock = (DEFAULT_HOURS.get(part or "", DEFAULT_HOUR), 0, False)
     hour, minute, either = clock
     small_hours = part in ("noche", "medianoche") and hour < 5  # ya es el día siguiente
@@ -244,14 +250,94 @@ def parse(text: str, now: datetime) -> When:
     return When(_reasonable(moment, now), hour=hhmm)
 
 
+# --- «mañana llamar al médico a las 6»: qué parte es el cuándo ---------------------------------
+
+_WORD = re.compile(r"\w+(?:[:./-]\w+)*")
+_TIME = "a al la las el los de del en por y menos media cuarto cuartos hora horas h minuto minutos"
+_TIME += " min hoy manana mananas pasado tarde tardes noche noches madrugada mediodia medianoche"
+_TIME += " esta este cada todos todas dia dias semana semanas mes meses viene proximo proxima"
+_TIME += " siguiente dentro aqui punto para sobre hacia am pm diario un una uno lunes martes"
+_TIME += " miercoles jueves viernes sabado sabados domingo domingos"
+_TIME_WORDS = frozenset([*_TIME.split(), *_MONTHS, *_NUMBERS])
+# Con lo que no acaba un cuándo: son ya de lo que hay que recordar.
+_ENDINGS = "a al la las el los de del en por y para sobre hacia cada todos todas un"
+_LINKS = frozenset(_ENDINGS.split())
+_JOINS = frozenset(("que", "de", "para", "y"))  # «avísame a las 6 [de que] tengo médico»
+
+
+def split(text: str) -> tuple[str, str] | None:
+    """Separa cuándo es y qué hay que recordar: («mañana a las 6», «llamar al médico»). El cuándo
+    puede ir delante, detrás o repartido, y cualquiera de los dos puede faltar (""). None si no
+    está claro: con reglas no se adivina."""
+    tokens = list(_WORD.finditer(text))
+    words = [_plain(token[0]) for token in tokens]
+
+    def is_time(i: int) -> bool:
+        if words[i] == "que":  # solo en «la semana que viene»
+            return words[i + 1 : i + 2] == ["viene"]
+        return words[i] in _TIME_WORDS or words[i][:1].isdigit()
+
+    def said(start: int, end: int) -> str:
+        return text[tokens[start].start() : tokens[end - 1].end()] if start < end else ""
+
+    start, end = 0, len(tokens)
+    while start < end and words[start] in _JOINS - {"para"}:
+        start += 1
+    first = start
+    while first < end and is_time(first):
+        first += 1
+    while first > start and words[first - 1] in _LINKS:
+        first -= 1
+    if words[first - 1 : first] == ["1"] and first > start and tokens[first - 1][0][:1].isalpha():
+        # «mañana una cita»: ese «una» no es la hora, salvo en «a la una».
+        first -= words[max(first - 2, start) : first - 1] != ["la"]
+    before = said(start, first)
+    if not _says_when(before):
+        before, first = "", start
+    last = end
+    while last > first and is_time(last - 1):
+        last -= 1
+    after = said(last, end)
+    if not _says_when(after):
+        after, last = "", end
+    while first < last and words[first] in _JOINS:
+        first += 1
+    what = said(first, last)
+    when = f"{before} {after}".strip()
+    if re.search(r"(?<![\w:./-])\d+ \d+(?![\w:./-])", _plain(when)):
+        return None  # «a las 6 2 cafés»: ¿es la hora o es lo que hay que recordar?
+    if before and after and _names_hour(before) and _names_hour(after):
+        return None
+    if what and words[last - 1] in _LINKS:
+        return None  # se ha quedado a medias: «dar las [gracias]»
+    return when, what
+
+
+def _says_when(text: str) -> bool:
+    try:
+        return bool(text) and parse(text, datetime.now()) is not None
+    except NoWhenError:
+        return False
+    except WhenError:  # lo dice, pero no vale («a las 25»): que se explique
+        return True
+
+
+def _names_hour(text: str) -> bool:
+    plain = _plain(text)
+    return bool(_CLOCK.search(plain) or _BARE_CLOCK.search(plain) or _delay(plain))
+
+
 def _soonest(now: datetime, hour: int, minute: int, either: bool, only_today: bool) -> When:
-    """La próxima vez que sea esa hora: «a las 6», dicho a las 10, son las 18:00."""
+    """La próxima vez que sea esa hora: «a las 6», dicho a las 10, son las 18:00. De día, una hora
+    sin más nunca es de madrugada: dicho a las 19, son las 18:00 de mañana."""
     first = now.replace(hour=hour, minute=minute)
     options = [first]
     if either:
         options.append(first.replace(hour=(hour + 12) % 24) + timedelta(days=int(hour == 12)))
     if not only_today:
         options += [option + timedelta(days=1) for option in options]
+    if either and 7 <= now.hour < 22:
+        options = [option for option in options if option.hour >= 7]
     moment = min((option for option in options if option > now), default=None)
     if moment is None:
         raise WhenError("esa hora ya ha pasado")

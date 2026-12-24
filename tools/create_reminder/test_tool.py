@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from soia_core.catalog import load_catalog, repeatable
+from soia_core.catalog import load_catalog, repeatable, shortcut_call
 from soia_core.reminders import Reminders
 from soia_core.tool import ArgumentError, Tool
 
@@ -66,8 +66,10 @@ def test_what_repeats_is_kept_too(tools: dict[str, Tool], when: str) -> None:
 
 @pytest.mark.parametrize("when", ["cuando puedas", "cada 8 horas", "ayer"])
 def test_asks_when_it_is_not_clear(tools: dict[str, Tool], when: str) -> None:
-    with pytest.raises(ArgumentError, match="pregúntale cuándo"):
+    with pytest.raises(ArgumentError) as error:
         tools["create_reminder"].plan({"texto": "La pastilla", "cuando": when})
+    assert "pregúntale cuándo" in error.value.hint  # al modelo; a la persona no se le enseña
+    assert "pregúntale" not in str(error.value)
 
 
 def test_reminders_are_listed_and_removed_like_routines(tools: dict[str, Tool]) -> None:
@@ -92,3 +94,47 @@ def test_reminders_are_listed_and_removed_like_routines(tools: dict[str, Tool]) 
 
 def test_a_routine_cannot_create_reminders(tools: dict[str, Tool]) -> None:
     assert not repeatable(tools["create_reminder"])
+
+
+@pytest.mark.parametrize(
+    ("request_", "text", "when"),
+    [
+        ("Recuérdame a las 6 llamar al médico", "llamar al médico", "a las 6"),
+        ("¿Me puedes avisar mañana de que hay que regar?", "hay que regar", "mañana"),
+        ("Quiero que me avises a las 5 de la reunión, por favor", "la reunión", "a las 5"),
+        (
+            "Cada día a las 9 me tomo la pastilla, avísame",
+            "me tomo la pastilla",
+            "Cada día a las 9",
+        ),
+        ("Todos los lunes a las 9, recuérdame regar", "regar", "Todos los lunes a las 9"),
+        ("Ponme una alarma a las 7", "Alarma", "a las 7"),
+        ("Despiértame mañana a las 8", "Alarma", "mañana a las 8"),
+        ("Avísame en media hora", "Aviso", "en media hora"),
+        ("Recuérdame comprar pan", "comprar pan", ""),
+    ],
+)
+def test_clear_requests_do_not_need_the_model(request_: str, text: str, when: str) -> None:
+    call = shortcut_call(request_, load_catalog(TOOLS))
+    assert call is not None and call.tool is not None and call.tool.name == "create_reminder"
+    assert call.arguments == {"texto": text, "cuando": when}
+
+
+@pytest.mark.parametrize(
+    "request_",
+    [
+        "Recuerda que prefiero el modo oscuro",
+        "No me avises a las 6",
+        "Dile a Ana recuérdame a las 6 llamar al médico",
+        "Recuérdame a las 6 2 cafés",
+        "Avísame",
+        "¿Qué es un recordatorio?",
+    ],
+)
+def test_other_requests_are_not_reminders(request_: str) -> None:
+    assert shortcut_call(request_, load_catalog(TOOLS)) is None
+
+
+def test_without_a_when_it_says_how_to_ask(tools: dict[str, Tool]) -> None:
+    with pytest.raises(ArgumentError, match=r"falta decir cuándo, p\. ej\. «recuérdame a las 6"):
+        tools["create_reminder"].plan({"texto": "Comprar pan", "cuando": " "})

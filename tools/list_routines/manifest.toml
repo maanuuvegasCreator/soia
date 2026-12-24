@@ -1,6 +1,15 @@
 nombre = "list_routines"
 titulo = "Ver rutinas y recordatorios"
-descripcion = "Lista las rutinas y los recordatorios de la persona: qué son y cuándo tocan. Úsala cuando pregunte qué rutinas, tareas automáticas, recordatorios o alarmas tiene."
+descripcion = "Lista las rutinas de la persona: qué hace cada una, cuándo y cuándo toca la próxima vez. Úsala cuando pregunte qué rutinas o tareas automáticas tiene."
 permiso = "leer"
 reversible = true
 deshacer = "No cambia nada."
+
+[[atajos]]
+frases = [
+    "que rutinas (tengo|hay|tienes) [puestas|activas|programadas]",
+    "[dime|muestrame|ensename|ver] [cuales son] (mis|las) rutinas",
+    "que (recordatorios|alarmas|avisos) (tengo|hay) [puestos|puestas|pendientes]",
+    "[dime|muestrame|ensename|ver] [cuales son] mis (recordatorios|alarmas|avisos)",
+    "(tengo|hay) [algun|alguna] (recordatorio|recordatorios|alarma|alarmas) [puesto|puesta|puestos|puestas|pendiente|pendientes]",
+]
