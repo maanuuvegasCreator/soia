@@ -33,6 +33,21 @@ def _text(level: Level) -> str:
     return f"{level.percent} %" + (" (en silencio)" if level.muted else "")
 
 
+def _already(action: object, now: Level) -> str:
+    """Lo que se contesta si el sonido ya está como se pide."""
+    match action:
+        case "silenciar":
+            return "El sonido ya está en silencio."
+        case "quitar_silencio":
+            return f"El sonido no está en silencio: el volumen está al {now.percent} %."
+        case "subir":
+            return "El volumen ya está al máximo."
+        case "bajar":
+            return "El volumen ya está al mínimo."
+        case _:
+            return f"El volumen ya está al {now.percent} %."
+
+
 def plan(args: Mapping[str, object]) -> Plan:
     output = sound.current()
     now = sound.level(output)
@@ -48,6 +63,7 @@ def plan(args: Mapping[str, object]) -> Plan:
         summary=summary,
         changes=(f"{output.title}: {_text(now)} → {_text(wanted)}",),
         undo_data={"salida": output.name, "porcentaje": now.percent, "silencio": now.muted},
+        already=_already(args["accion"], now) if wanted == now else "",
     )
 
 

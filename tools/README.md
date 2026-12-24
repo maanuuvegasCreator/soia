@@ -104,7 +104,9 @@ def undo(undo_data: Mapping[str, object]) -> None:
 
 Si `plan()` no acepta los argumentos, lanza `ArgumentError(motivo, hint="…")`. El motivo se le puede
 enseñar a la persona; `hint` es solo para el modelo («Pregúntale cuándo»). Si no hay nada que cambiar,
-lanza `NothingToDo("GIMP ya está instalada.")`: esa es la respuesta y no se confirma nada.
+lanza `NothingToDo("GIMP ya está instalada.")`: esa es la respuesta y no se confirma nada. Si la
+herramienta también puede ir en una rutina, no lo lances: pon ese texto en `Plan.already`. El asistente
+lo contesta igual, y la rutina se crea aunque hoy ya esté así.
 
 Ejemplos completos (una de lectura y una reversible con su prueba de deshacer):
 [core/tests/fixtures/buenas/](../core/tests/fixtures/buenas/).

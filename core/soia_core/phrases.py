@@ -142,12 +142,24 @@ def _translate(phrase: str, capture: Callable[[str], str]) -> str:
     return "".join(out)
 
 
+# Lo que separa dos peticiones: «pon el modo oscuro y baja el volumen», «sube el volumen, luego…».
+_AND = "(?:y|e|luego|despu[eé]s|adem[aá]s|tambi[eé]n),?"
+JOINED = re.compile(rf"(?:\s*[,;.]\s+|\s+(?={_AND}\s))(?:{_AND}\s+)*", re.IGNORECASE)
+MAX_ORDERS = 4  # más cosas en una frase ya no son una lista de órdenes
+# «Baja la música, que es muy tarde»: tras una coma, esto aclara lo anterior; no pide otra cosa.
+_ASIDE = re.compile(
+    r"(?:que|porque|pues|pero|si|cuando|como|aunque|para|as[ií]|sin|hasta|menos|salvo)\b",
+    re.IGNORECASE,
+)
+
+
 def _no_capture(name: str) -> str:
     raise PhraseError(f"{{{name}}} no va aquí.")
 
 
 _BEFORE = f"(?:{_translate(BEFORE, _no_capture)})*(?:{_translate(ASKING, _no_capture)})?"
 _AFTER = f"(?:{_translate(AFTER, _no_capture)})*"
+_COURTESY = re.compile(_BEFORE + _AFTER)
 
 
 @dataclass(frozen=True)
@@ -189,3 +201,27 @@ def compile_phrase(phrase: str, slot: Callable[[str], Slot]) -> Phrase:
     if pattern.fullmatch("") or pattern.fullmatch("cualquiera "):
         raise PhraseError("vale para cualquier petición: necesita alguna palabra fija.")
     return Phrase(phrase, pattern, tuple(captures))
+
+
+def orders(request: str) -> list[tuple[int, int]]:
+    """Dónde empieza y acaba cada petición, si la frase lleva varias; [] si lleva una."""
+    places, start, joint = [], 0, ""
+    for found in [*JOINED.finditer(request), None]:
+        end = found.start() if found else len(request)
+        if joint.strip() in {",", ";"} and _ASIDE.match(request, start):
+            return []
+        words = split(request[start:end])
+        if words is None:
+            return []
+        if not _COURTESY.fullmatch(words.text):  # «oye, …» no es una petición
+            places.append((start, end))
+        start, joint = (found.end(), found[0]) if found else (end, "")
+    return places if 1 < len(places) <= MAX_ORDERS else []
+
+
+def verb(request: str) -> str:
+    """La primera palabra de una petición, sin la cortesía: «abre», en «oye, abre Firefox»."""
+    words = split(request)
+    courtesy = re.match(_BEFORE, words.text) if words else None
+    left = words.text[courtesy.end() :].split() if words and courtesy else []
+    return left[0] if left else ""

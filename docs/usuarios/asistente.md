@@ -78,11 +78,17 @@ naranja con qué va a hacer y **cómo se deshace**.
 - **Hacerlo**: lo aplica. Instalar, actualizar o quitar un programa usa internet; lo demás, no.
 - **No**: no cambia nada.
 
+Puedes pedir **varias cosas a la vez**: «Pon el modo oscuro, baja el volumen y abre Firefox». Lo que no
+cambia nada lo hace al momento; los cambios te los enseña juntos, y eliges **Hacer todo**, verlos
+**De uno en uno** o **No**. Funciona mejor con frases cortas y claras, y hasta cuatro cosas.
+
 ## Deshacer
 
 Cada cambio hecho tiene su botón **Deshacer**, justo debajo en la conversación.
 
 <p align="center"><img src="../pruebas/capturas/2026-12-17-instalar-hecho.png" alt="Cambio hecho, con el botón Deshacer" width="560"></p>
+
+Si eran varios, **Deshacer todo** los deshace juntos; para deshacer solo uno, ve al **Historial**.
 
 Deshacer devuelve las cosas a como estaban antes de ese cambio. Si deshaces la instalación
 de un programa, se desinstala, pero **tus archivos y su configuración se conservan**. Si deshaces

@@ -118,6 +118,7 @@ def test_undo_without_chosen_image_puts_the_soia_one(monkeypatch: pytest.MonkeyP
 def test_already_there(monkeypatch: pytest.MonkeyPatch) -> None:
     module, plasma = _plasma(monkeypatch, {1: ("org.kde.image", SOIA)})
     plan = module.plan({"fondo": "soia"})
+    assert plan.already and not module.plan({"fondo": "negro"}).already
     assert module.apply({"fondo": "soia"}, plan).result["ya_estaba"] is True
     assert all(s == module.READ_SCRIPT for s in plasma.scripts)
 

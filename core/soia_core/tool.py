@@ -45,6 +45,9 @@ class Plan:
     # Los argumentos ya concretos, si dependen del momento («en 20 minutos» → las 10:40): al
     # confirmar se usan estos, para hacer justo lo que se ha enseñado.
     fixed_arguments: dict[str, object] | None = None
+    # «Ya está puesto el modo oscuro.»: si ya está como se pide. El asistente contesta esto y no
+    # propone nada. Una rutina no lo mira: puede estar así hoy y no el día que toque.
+    already: str = ""
 
 
 @dataclass(frozen=True)

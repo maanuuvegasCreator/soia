@@ -19,6 +19,7 @@ from soia_core.tool import Outcome, Plan
 # Los esquemas del tema de S.O.I.A. (decisión 48). El claro es el del sistema: lo fija
 # /etc/xdg/kdeglobals, así que es el que hay si el kdeglobals de la persona no dice nada.
 SCHEMES = {"claro": "SOIAClaro", "oscuro": "SOIAOscuro"}
+NAMES = {scheme: mode for mode, scheme in SCHEMES.items()}
 DEFAULT_SCHEME = "SOIAClaro"
 APPLY = "/usr/bin/plasma-apply-colorscheme"
 SCHEME_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$")  # nunca empieza por «-»
@@ -72,8 +73,9 @@ def plan(args: Mapping[str, object]) -> Plan:
     before = current_scheme()
     return Plan(
         summary=f"Poner el escritorio en modo {mode}.",
-        changes=(f"Esquema de colores: {before} → {target}",),
+        changes=(f"Colores: {NAMES.get(before, before)} → {mode}",),
         undo_data={"esquema": before},
+        already=f"Ya está puesto el modo {mode}." if before == target else "",
     )
 
 

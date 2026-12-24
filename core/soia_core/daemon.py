@@ -22,6 +22,11 @@ Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuari
     → {"confirmar": "<id de pendiente>"}   ← ... "hecho": {entrada del historial}
     → {"cancelar": "<id de pendiente>"}
     → {"deshacer": "<id del historial>"}   ← ... "deshecho": {entrada del historial}
+
+  Si la petición pide varios cambios, la respuesta los trae en "pendientes" (y "pendiente" es null).
+  Esas tres acciones admiten varios ids separados por espacios («hacer todo»), y entonces devuelven
+  la lista: "hechos" o "deshechos".
+
     → {"historial": true}                  ← ... "historial": [entradas, la última primero]
     → {"borrar_historial": true}
 
@@ -71,7 +76,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -107,6 +112,24 @@ def _text_field(data: dict[str, object], key: str) -> str:
     return value.strip()
 
 
+def _change(
+    do: Callable[[str], dict[str, object]], ids: Sequence[str], key: str
+) -> dict[str, object]:
+    """Hace (o deshace) uno o varios cambios. Si uno falla, los demás se hacen igual."""
+    if len(ids) == 1:
+        entry = do(ids[0])
+        return {**_reply(f"{key.capitalize()}: {entry['resumen']}"), key: entry}
+    entries, failed = [], []
+    for each in ids:
+        try:
+            entries.append(do(each))
+        except ExecutorError as exc:
+            failed.append(str(exc))
+    done = " ".join(str(entry["resumen"]) for entry in entries)
+    text = " ".join([f"{key.capitalize()}: {done}" if done else "", *failed]).strip()
+    return {**_reply(text, " ".join(failed) or None), f"{key}s": entries}
+
+
 def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[str, object]:
     """Atiende una línea del protocolo. Nunca lanza: siempre devuelve una respuesta."""
     if len(line) > MAX_REQUEST:
@@ -132,14 +155,13 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
             agent.prepare()
             return _reply("")
         if key == "confirmar":
-            done = executor.confirm(_text_field(data, key))
-            return _reply(f"Hecho: {done['resumen']}", hecho=done)
+            return _change(executor.confirm, _text_field(data, key).split(), "hecho")
         if key == "cancelar":
-            executor.cancel(_text_field(data, key))
+            for proposal in _text_field(data, key).split():
+                executor.cancel(proposal)
             return _reply("De acuerdo, no cambio nada.")
-        if key == "deshacer":
-            undone = executor.undo(_text_field(data, key))
-            return _reply(f"Deshecho: {undone['resumen']}", deshecho=undone)
+        if key == "deshacer":  # lo último que se hizo, lo primero
+            return _change(executor.undo, _text_field(data, key).split()[::-1], "deshecho")
         if key == "historial" and data[key] is True:
             entries = [e.public() for e in executor.history.entries()]
             return _reply("", historial=entries)
