@@ -26,7 +26,8 @@ Window {
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop
     LayerShell.Window.margins.top: Math.round(Screen.height * 0.18)
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
+    // KWin le da el teclado a la que lo admite en cuanto aparece: un aviso no lo admite.
+    LayerShell.Window.keyboardInteractivity: aviso ? LayerShell.Window.KeyboardInteractivityNone : LayerShell.Window.KeyboardInteractivityOnDemand
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.activateOnShow: !aviso
 
@@ -48,6 +49,7 @@ Window {
         volver = false;
         cierre.stop();
         aviso = true;
+        input.focus = false;
         visible = true;
         despedida.restart();
     }
@@ -55,13 +57,14 @@ Window {
     function showBar() {
         volver = false;
         cierre.stop();
+        despedida.stop();
         if (aviso) {
-            // Con el teclado se pide al crearla: hay que volver a enseñarla.
+            // KWin da el teclado al crear la ventana: hay que volver a enseñarla.
             visible = false;
             aviso = false;
-        }
-        if (!chat.ocupado && !chat.hasProposal() && Date.now() - escondida > recuerdo)
+        } else if (!chat.ocupado && !chat.hasProposal() && Date.now() - escondida > recuerdo) {
             chat.clear();
+        }
         preparer.prepare();
         visible = true;
         requestActivate();
@@ -263,6 +266,8 @@ Window {
             }
 
             RowLayout {
+                id: pie
+
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing
                 Layout.leftMargin: Kirigami.Units.gridUnit
@@ -281,6 +286,18 @@ Window {
                     enabled: !chat.ocupado
                     onClicked: opener.open(barra, chat.nombre)
                 }
+            }
+        }
+
+        // Un clic en el aviso es entrar en la barra, también si da en un botón de un mensaje.
+        // Encima de todo, porque los textos y los botones se quedan con el clic.
+        Item {
+            anchors.fill: columna
+            anchors.bottomMargin: columna.height - pie.y
+
+            TapHandler {
+                enabled: barra.aviso
+                onTapped: Qt.callLater(barra.showBar)
             }
         }
     }
