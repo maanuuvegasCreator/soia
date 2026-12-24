@@ -1,0 +1,21 @@
+nombre = "network_status"
+titulo = "Conexión a internet"
+descripcion = "Dice si el ordenador tiene internet y, si no, qué falla (el cable, la wifi, el router o el DNS) y cómo arreglarlo. Úsala cuando no va internet, no cargan las páginas, la wifi va mal o preguntan a qué red está conectado."
+permiso = "leer"
+reversible = true
+red = true
+deshacer = "No cambia nada."
+nivel_minimo = "medio"
+
+[[atajos]]
+frases = [
+    "[por que] no [me] (va|funciona|tira|carga) [el|la] (internet|wifi|wi fi|red|conexion)",
+    "[por que] no (tengo|hay) (internet|wifi|wi fi|red|conexion)",
+    "[por que] no [me] (cargan|abren|van) [las|ninguna] (paginas|webs|pagina|web)",
+    "[me] (va|funciona) [el|la] (internet|wifi|wi fi|red|conexion)",
+    "(tengo|hay) (internet|conexion) [ahora]",
+    "(estoy conectado|estoy conectada|estamos conectados) a internet",
+    "[el|la] (internet|wifi|wi fi|red|conexion) [me] (va|funciona) [muy] (mal|fatal|lento|lenta) [que le pasa]",
+    "que le pasa (a internet|al internet|a la wifi|al wifi|a la conexion|a la red)",
+    "a que (red|wifi|wi fi) (estoy conectado|estoy conectada|estamos conectados)",
+]
