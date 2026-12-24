@@ -222,6 +222,7 @@ def test_routine_schema_has_the_arguments_of_the_repeated_tool() -> None:
         "clean_downloads",
         "color_scheme",
         "device_mode",
+        "organize_folder",
         "power_profile",
         "volume",
         "wallpaper",
