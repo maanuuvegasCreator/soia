@@ -327,6 +327,16 @@ acepta = [{ herramienta = "rename_file", contiene = { que = "presupuesto", nombr
 peticion = "Tengo el escritorio hecho un desastre, ordénamelo"
 acepta = [{ herramienta = "organize_folder", contiene = { carpeta = "escritorio" } }]
 
+# --- Luz nocturna (f10-luz-nocturna) ---
+
+[[caso]]
+peticion = "Por las noches la pantalla me cansa la vista, ponla más cálida"
+acepta = [{ herramienta = "night_light" }]
+
+[[caso]]
+peticion = "La pantalla se ve naranja, quita ese filtro"
+acepta = [{ herramienta = "night_light", argumentos = { cuando = "nunca" } }]
+
 # --- Abrir programas ---
 
 [[caso]]

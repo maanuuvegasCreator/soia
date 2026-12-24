@@ -20,6 +20,7 @@ from soia_core.catalog import (
     argument_schemas,
     load_catalog,
     parse_call,
+    repeatable,
     response_schema,
 )
 from soia_core.manifest import (
@@ -217,16 +218,10 @@ def test_routine_schema_has_the_arguments_of_the_repeated_tool() -> None:
         assert properties["argumentos"] in argument_schemas(tool.manifest, catalog)
         assert "argumentos" in option["required"]
         seen.add(name)
-    assert seen == {
-        "audio_output",
-        "clean_downloads",
-        "color_scheme",
-        "device_mode",
-        "organize_folder",
-        "power_profile",
-        "volume",
-        "wallpaper",
-    }
+    # Calculado, para que añadir una herramienta no obligue a tocar esta prueba.
+    assert seen == {tool.name for tool in catalog.tools if repeatable(tool)}
+    assert {"clean_downloads", "volume"} <= seen
+    assert not {"create_routine", "disk_usage"} & seen
 
 
 def test_routine_schema_keeps_the_conditional_arguments() -> None:

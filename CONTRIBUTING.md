@@ -15,6 +15,11 @@ enlazados.
 - Para construir y probar necesitas `podman`, `just`, `shellcheck` y, para VMs, QEMU o
   VirtualBox (ver [README.md](README.md#probar-en-local)).
 
+## Tu primera aportación: una herramienta para el asistente
+
+Es lo más fácil para empezar: tres archivos cortos, sin instalar S.O.I.A. ni construir nada.
+Paso a paso, con un ejemplo real: **[Crear una herramienta](docs/crear-una-herramienta.md)**.
+
 ## Flujo de trabajo
 
 Cada persona del equipo tiene su rama (`manu`, `jorge`, `ramirazo`, `donovan`,
