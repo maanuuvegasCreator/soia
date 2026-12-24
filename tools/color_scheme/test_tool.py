@@ -59,6 +59,9 @@ def test_without_config_the_default_is_light(
     module, calls = _module(monkeypatch, tmp_path)
     plan = module.plan({"modo": "claro"})
     assert plan.undo_data == {"esquema": "SOIAClaro"}
+    assert plan.already == "Ya está puesto el modo claro."
+    dark = module.plan({"modo": "oscuro"})
+    assert dark.changes == ("Colores: claro → oscuro",) and not dark.already
     assert module.apply({"modo": "claro"}, plan).result["ya_estaba"] is True
     assert calls == []
 

@@ -1,0 +1,14 @@
+nombre = "remove_app"
+titulo = "Quitar un programa"
+descripcion = "Desinstala un programa del equipo (p. ej. «quita Spotify»). Los archivos de la persona se conservan."
+permiso = "sistema"
+reversible = true
+red = true
+deshacer = "Se vuelve a instalar desde Flathub, en su última versión. Tus archivos y su configuración se conservan."
+nivel_minimo = "medio"
+
+[argumentos.aplicacion]
+tipo = "texto"
+descripcion = "El programa, con el nombre que ha dicho la persona."
+obligatorio = true
+max_longitud = 100

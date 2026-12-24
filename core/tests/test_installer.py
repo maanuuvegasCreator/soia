@@ -29,11 +29,15 @@ Installed Size: 412.0 MB
 """
 
 
+OLD, NEW = "a" * 64, "b" * 64  # la versión exacta que hay y la nueva
+
+
 class FakeSystem:
     """flatpak y pkcheck de mentira: registra las órdenes y simula el estado."""
 
     def __init__(self, installed: set[str] | None = None, allow: bool = True) -> None:
         self.installed = installed or set()
+        self.commits = dict.fromkeys(self.installed, OLD)
         self.allow = allow
         self.commands: list[list[str]] = []
 
@@ -51,8 +55,14 @@ class FakeSystem:
             return out(0, "x86_64\n")
         ref = cmd[-1]
         app = ref.split("/")[1] if ref.startswith("app/") else ""
+        if verb == "info" and app in self.installed:
+            return out(0, f"flathub {self.commits[app]}\n" if "--show-commit" in cmd else "")
         if verb == "info":
-            return out(0 if app in self.installed else 1)
+            return out(1)
+        if verb == "remote-ls":
+            old = sorted(app for app, commit in self.commits.items() if commit == OLD)
+            lines = [f"{app}\tstable\tGIMP\t3.0" for app in old]
+            return out(0, "\n".join([*lines, "org.otra.App\tbeta\tOtra\t1\n"]))
         if verb == "remote-info":
             return out(0, REMOTE_INFO) if app == "org.gimp.GIMP" else out(1)
         if verb == "search":
@@ -66,9 +76,13 @@ class FakeSystem:
                 "foo.bar.Baz\tBaz\tx\tfedora\n",
             )
         if verb == "update":
+            to = next((c.partition("=")[2] for c in cmd if c.startswith("--commit=")), NEW)
+            if app in self.installed:
+                self.commits[app] = to
             return out(0)
         if verb == "install":
             self.installed.add(app)
+            self.commits[app] = NEW
             return out(0)
         if verb == "uninstall":
             self.installed.discard(app)
@@ -122,6 +136,56 @@ def test_without_polkit_nothing_is_installed() -> None:
     with pytest.raises(InstallerError, match="permiso"):
         handle({"accion": "instalar", "id": "org.gimp.GIMP"}, 1, 1000, flatpak, system.run)
     assert not any(c[1] == "install" for c in system.commands if c[0] == installer.FLATPAK)
+
+
+def _ask(system: FakeSystem, action: str, **more: str) -> dict[str, object]:
+    message: dict[str, object] = {"accion": action, "id": "org.gimp.GIMP", **more}
+    return handle(message, 4242, 1000, Flatpak(run=system.run), system.run)
+
+
+def test_update_and_back_to_the_exact_version() -> None:
+    system = FakeSystem({"org.gimp.GIMP"})
+    pending = [{"id": "org.gimp.GIMP", "nombre": "GIMP", "version": "3.0", "commit": OLD}]
+    assert _ask(system, "pendientes") == {"pendientes": pending}
+    assert not any(c[0] == installer.PKCHECK for c in system.commands)  # mirar no pide permiso
+    assert _ask(system, "actualizar") == {"id": "org.gimp.GIMP", "actualizada": True}
+    assert _ask(system, "pendientes") == {"pendientes": []}
+    assert _ask(system, "info")["origen"] == "flathub"
+    assert _ask(system, "volver", commit=OLD) == {"id": "org.gimp.GIMP", "commit": OLD}
+    ref = "app/org.gimp.GIMP/x86_64/stable"
+    assert [c[2:] for c in system.commands if c[1] == "update"] == [
+        ["--system", "--noninteractive", "-y", ref],
+        ["--system", "--noninteractive", "-y", f"--commit={OLD}", ref],
+    ]
+    asked = [c[2] for c in system.commands if c[0] == installer.PKCHECK]
+    assert asked == [installer.ACTION, installer.ROLLBACK_ACTION]
+
+
+@pytest.mark.parametrize("bad", ["", "HEAD", "a" * 63, "--no-deploy", OLD + "\n"])
+def test_only_an_exact_version_to_go_back_to(bad: str) -> None:
+    system = FakeSystem({"org.gimp.GIMP"})
+    with pytest.raises(InstallerError, match="no es válida"):
+        _ask(system, "volver", commit=bad)
+    assert not any(c[1] == "update" for c in system.commands)
+
+
+def test_nothing_changes_without_permission_or_without_the_app() -> None:
+    denied = FakeSystem({"org.gimp.GIMP"}, allow=False)
+    for action in ("actualizar", "volver"):
+        with pytest.raises(InstallerError):
+            _ask(denied, action, commit=OLD)
+        with pytest.raises(InstallerError, match="no está instalada"):
+            _ask(FakeSystem(), action, commit=OLD)
+    assert not any(c[1] == "update" for c in denied.commands)
+
+
+def test_going_back_always_asks_for_the_password() -> None:
+    polkit = Path(__file__).parents[2] / "image/system_files/usr/share/polkit-1"
+    policy = (polkit / "actions/org.soia.instalador.policy").read_text(encoding="utf-8")
+    action = policy.split(f'<action id="{installer.ROLLBACK_ACTION}">')[1].split("</action>")[0]
+    assert action.count(">auth_admin<") == 3  # cada vez, sin guardarla ni unos minutos
+    rules = [p.read_text(encoding="utf-8") for p in (polkit / "rules.d").iterdir()]
+    assert not any(installer.ROLLBACK_ACTION in rule for rule in rules)
 
 
 def test_search_only_returns_flathub_apps() -> None:

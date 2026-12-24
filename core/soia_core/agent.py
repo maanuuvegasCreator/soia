@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -43,10 +43,11 @@ from .llm import (
 )
 from .manifest import ArgSpec, ArgType, Permission
 from .memory import Memory, apply_memory, prompt_section, translate
+from .phrases import orders, verb
 from .reminders import Reminders
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
-from .tool import TOOL_FAILURES, ArgumentError
+from .tool import TOOL_FAILURES, ArgumentError, NothingToDo, Tool
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
 MAX_INVALID = 2  # respuestas no válidas seguidas antes de rendirse
@@ -145,6 +146,18 @@ class Pending:
     undo_text: str
     warning: str | None
 
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "id": self.id,
+            "herramienta": self.tool,
+            "argumentos": self.arguments,
+            "resumen": self.summary,
+            "cambios": list(self.changes),
+            "permiso": self.permission,
+            "deshacer": self.undo_text,
+            "aviso": self.warning,
+        }
+
 
 @dataclass(frozen=True)
 class Reply:
@@ -152,6 +165,9 @@ class Reply:
     actions: tuple[Action, ...] = ()
     pending: Pending | None = None
     error: str | None = None
+    several: tuple[Pending, ...] = ()  # si pide varios cambios a la vez (y entonces no `pending`)
+    told: str = ""  # lo que ya está contestado, si además hay algo que confirmar
+    later: str = ""  # lo que se hará cuando se conteste («Abrir Firefox.»)
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -165,22 +181,17 @@ class Reply:
                 }
                 for a in self.actions
             ],
-            "pendiente": (
-                None
-                if self.pending is None
-                else {
-                    "id": self.pending.id,
-                    "herramienta": self.pending.tool,
-                    "argumentos": self.pending.arguments,
-                    "resumen": self.pending.summary,
-                    "cambios": list(self.pending.changes),
-                    "permiso": self.pending.permission,
-                    "deshacer": self.pending.undo_text,
-                    "aviso": self.pending.warning,
-                }
-            ),
+            "pendiente": self.pending.to_dict() if self.pending else None,
+            "pendientes": [p.to_dict() for p in self.several],
+            "contado": self.told,
+            "despues": self.later,
             "error": self.error,
         }
+
+
+def _reads(tool: Tool) -> bool:
+    """Solo mira (o abre algo): no hay nada que confirmar."""
+    return tool.manifest.permission is Permission.READ
 
 
 def _to_confirm(pending: Pending, actions: tuple[Action, ...] = ()) -> Reply:
@@ -292,6 +303,8 @@ class Agent:
         self.reminders = reminders or Reminders()
         self._offer(catalog.for_level(level()))
         self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
+        # Lo que espera a que se contesten unos cambios, y los ids que faltan por contestar.
+        self._waiting: tuple[set[str], list[Call]] = (set(), [])
 
     def _offer(self, catalog: Catalog) -> None:
         """Las herramientas que ve el modelo. Un modelo pequeño se confunde con muchas: no se le
@@ -345,6 +358,8 @@ class Agent:
             self.new_conversation()
         if (quick := self._shortcut(request, progress)) is not None:
             return quick
+        if (several := self._several(request, progress)) is not None:
+            return several
         if isinstance(self.model, LlamaClient):
             self.model.start()
         # La memoria se lee en cada petición: lo olvidado deja de usarse al momento.
@@ -389,6 +404,9 @@ class Agent:
                     turn += [result, _said(brief)]
             else:
                 reply = _to_confirm(self._propose(call))
+        except NothingToDo as exc:
+            self._remember_turn([turn[0], _said(str(exc))])
+            return Reply(str(exc))
         except TOOL_FAILURES as exc:
             if not isinstance(exc, ArgumentError):
                 return Reply("No puedo hacerlo ahora mismo.", error=str(exc))
@@ -397,6 +415,116 @@ class Agent:
             return Reply(f"No puedo hacerlo: {str(exc).rstrip('.')}.", error=str(exc))
         self._remember_turn(turn if known else [*turn, _said(reply.text)])
         return reply
+
+    def _several(self, request: str, progress: Progress | None) -> Reply | None:
+        """Atiende «pon el modo oscuro y baja el volumen»: cada cosa por su lado, y los cambios se
+        confirman juntos o por separado (decisión 74). None si no está claro que sean varias."""
+        asked, remembered = apply_memory(request, self.memory.texts())
+        calls = self._orders(asked, self._opening(remembered))
+        if calls is None:
+            return None
+        told: list[str] = []
+        actions: list[Action] = []
+        changes: list[Pending] = []
+        later: list[tuple[Call, str]] = []
+        # Los cambios, primero: así se sabe si abrir una ventana taparía la pregunta.
+        for call in sorted(calls, key=lambda c: c.tool is not None and _reads(c.tool)):
+            assert call.tool is not None
+            try:
+                if _reads(call.tool):
+                    plan = call.tool.plan(call.arguments)
+                    if changes and plan.opens_window:
+                        later.append((call, plan.summary))
+                        continue
+                    action, brief = self._consult(call, progress)
+                    actions.append(action)
+                    told.append(brief or action.summary)
+                else:
+                    changes.append(self._propose(call))
+            except NothingToDo as exc:
+                told.append(str(exc))
+            except TOOL_FAILURES as exc:  # las demás cosas se hacen igual
+                told.append(f"{call.tool.manifest.title}: no puedo, {str(exc).rstrip('.')}.")
+        said = " ".join(told)
+        if changes:
+            text = _to_confirm(changes[0]).text + "".join(f" {c.summary}" for c in changes[1:])
+            one = changes[0] if len(changes) == 1 else None
+            several = () if one else tuple(changes)
+            after = " ".join(summary for _, summary in later)
+            reply = Reply(text, tuple(actions), one, several=several, told=said, later=after)
+            self._waiting = ({c.id for c in changes}, [call for call, _ in later])
+        else:
+            reply = Reply(said, tuple(actions))
+        whole = f"{said} {reply.text}".strip() if changes else said
+        self._remember_turn([{"role": "user", "content": asked}, _said(whole)])
+        return reply
+
+    def settled(self, ids: Sequence[str]) -> str:
+        """Se han contestado estos cambios (sí o no). Si eran los últimos, hace lo que esperaba:
+        «abre Firefox y baja el volumen» abre Firefox ahora. Devuelve lo que hay que contar."""
+        missing, calls = self._waiting
+        if not missing or not calls:
+            return ""
+        self._waiting = (missing - set(ids), calls)
+        if self._waiting[0]:
+            return ""
+        self._waiting = (set(), [])
+        told = []
+        for call in calls:
+            assert call.tool is not None
+            try:
+                action, brief = self._consult(call, None)
+                told.append(brief or action.summary)
+            except TOOL_FAILURES as exc:
+                told.append(f"{call.tool.manifest.title}: no puedo, {str(exc).rstrip('.')}.")
+        return " ".join(told)
+
+    def _orders(self, asked: str, opening: list[dict[str, str]]) -> list[Call] | None:
+        """Las llamadas de una petición que lleva varias. La primera tiene que ser una frase clara:
+        «cada noche pon el modo oscuro y baja el volumen» es una sola cosa. De las demás, la que no
+        se entienda con reglas se le pregunta al modelo; si no la resuelve con una herramienta,
+        None: que vea la petición entera."""
+        places = orders(asked)
+        found: list[Call | str] = []
+        at, action = 0, ""
+        while at < len(places):
+            start, clear, end = places[at][0], None, at
+            for end in range(len(places), at, -1):  # lo más largo que se entienda junto
+                clear = shortcut_call(asked[start : places[end - 1][1]], self.catalog)
+                if clear is not None:
+                    break
+            part = asked[start : places[at][1]]
+            if clear is None and found:  # «abre Firefox y Dolphin»: la misma acción
+                clear = shortcut_call(f"{action} {part}", self.catalog)
+            if clear is None and not found:
+                return None  # sin nada claro delante, no se parte
+            if clear is not None:
+                action = verb(part) if shortcut_call(part, self.catalog) else action
+            found.append(clear or part)
+            at = end
+        if len(found) < 2:
+            return None
+        calls = []
+        for item in found:
+            call = item if isinstance(item, Call) else self._one_call(item, opening)
+            if call is None:
+                return None
+            calls.append(call)
+        return calls
+
+    def _one_call(self, part: str, opening: list[dict[str, str]]) -> Call | None:
+        """El cambio que haría el modelo con una parte de la petición. Una consulta no vale: se
+        haría sin que la persona viera qué ha entendido («abre Firefox y busca recetas»)."""
+        if isinstance(self.model, LlamaClient):
+            self.model.start()
+        try:
+            raw = self._ask([*opening, {"role": "user", "content": part}], None)
+            call = parse_call(raw, self.offered)
+        except (LlmError, CallError):
+            return None
+        if call.tool is None or call.tool.manifest.permission is Permission.READ:
+            return None
+        return call
 
     def _consult(self, call: Call, progress: Progress | None) -> tuple[Action, str | None]:
         """Ejecuta una herramienta de lectura. Devuelve lo que ha hecho y su texto corto."""
@@ -501,6 +629,8 @@ class Agent:
             if call.tool.manifest.permission is not Permission.READ:
                 try:
                     pending = self._propose(call)
+                except NothingToDo as exc:
+                    return Reply(str(exc), tuple(actions)), _said(str(exc))["content"]
                 except ArgumentError as exc:
                     # La herramienta no acepta esos argumentos (p. ej. una rutina semanal sin
                     # día): el modelo puede corregir la llamada. Nada se ha aplicado todavía.
@@ -582,6 +712,8 @@ class Agent:
     def _propose(self, call: Call) -> Pending:
         assert call.tool is not None
         plan = call.tool.plan(call.arguments)
+        if plan.already:
+            raise NothingToDo(plan.already)
         proposal = self.executor.propose(call, plan)
         manifest = call.tool.manifest
         return Pending(
