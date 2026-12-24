@@ -173,6 +173,9 @@ PR no se fusiona si:
 - hay más respuestas no válidas;
 - se pierden más de 2 aciertos, descontados los que se ganan.
 
+Lo que el modelo ve exactamente igual antes y después (p. ej. el `basico` si tu herramienta pide el
+`medio`) no se le vuelve a preguntar: cuando duda, contesta distinto de una pasada a otra.
+
 Si falla, mira qué petición es: casi siempre la descripción de una herramienta se parece demasiado a
 la de otra. Si cambiar el texto no basta y solo falla el modelo `basico`, ponle `nivel_minimo = "medio"`:
 a los modelos menores no se les ofrece, y los casos que la esperan se dan por buenos si contestan con
