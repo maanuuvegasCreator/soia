@@ -21,4 +21,5 @@ start_vm
 wait_vm
 step "Comprobar"
 check_system "$(image_version "${IMAGE}")"
+check_open
 finish arranque

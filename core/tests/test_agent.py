@@ -10,7 +10,7 @@ import socketserver
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from itertools import pairwise
 from pathlib import Path
@@ -29,7 +29,7 @@ from soia_core.agent import (
 from soia_core.catalog import Catalog, load_catalog
 from soia_core.daemon import answer, ask, read_ahead, serve, warm_up
 from soia_core.llm import NO_MODEL, ContextFullError, LlamaClient, LlmError, NoModelError
-from soia_core.tool import Outcome
+from soia_core.tool import NothingToDo, Outcome, Plan
 
 GOOD = Path(__file__).parent / "fixtures" / "buenas"
 REPO_TOOLS = Path(__file__).resolve().parents[2] / "tools"
@@ -142,6 +142,23 @@ def test_gives_up_after_too_many_rejected_arguments(tmp_path: Path) -> None:
     reply = a.handle("cambia el saludo")
     assert reply.pending is None and reply.text == "No puedo preparar ese cambio ahora mismo."
     assert reply.error == "ese saludo no vale"
+
+
+def test_nothing_to_change_is_answered_without_the_model(tmp_path: Path) -> None:
+    """«Instala GIMP» con GIMP ya instalada: ni se confirma nada ni se vuelve a preguntar."""
+    echo, greeting = load_catalog(GOOD).tools
+
+    def plan(args: Mapping[str, object]) -> Plan:
+        raise NothingToDo("Ya está así.")
+
+    change = call("set_greeting", saludo="Hola", archivo="x")
+    model = FakeModel(change, call("responder", texto="De nada."))
+    a = Agent(Catalog((echo, replace(greeting, plan=plan))), model)
+    reply = a.handle("pon de saludo Hola")
+    assert (reply.text, reply.pending, reply.error) == ("Ya está así.", None, None)
+    assert len(model.calls) == 1
+    a.handle("gracias", follow=True)
+    assert model.calls[1][-2]["content"] == call("responder", texto="Ya está así.")
 
 
 def test_environment_failures_are_not_retried(tmp_path: Path) -> None:

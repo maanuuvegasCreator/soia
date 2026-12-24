@@ -45,6 +45,12 @@ class Plan:
     # Los argumentos ya concretos, si dependen del momento («en 20 minutos» → las 10:40): al
     # confirmar se usan estos, para hacer justo lo que se ha enseñado.
     fixed_arguments: dict[str, object] | None = None
+    # «Ya está puesto el modo oscuro.»: si ya está como se pide. El asistente contesta esto y no
+    # propone nada. Una rutina no lo mira: puede estar así hoy y no el día que toque.
+    already: str = ""
+    # Abre una ventana. Si en la misma petición hay cambios que confirmar, se deja para después de
+    # contestarlos: taparía la pregunta.
+    opens_window: bool = False
 
 
 @dataclass(frozen=True)
@@ -87,6 +93,11 @@ class ArgumentError(ValueError):
     def __init__(self, reason: str, hint: str = "") -> None:
         super().__init__(reason)
         self.hint = hint
+
+
+class NothingToDo(ArgumentError):
+    """No hay nada que cambiar («GIMP ya está instalada.»). El motivo es la respuesta: se le dice a
+    la persona tal cual, sin confirmar nada ni volver a preguntarle al modelo."""
 
 
 # Cualquier fallo al ejecutar el código de una herramienta (p. ej. un programa que devuelve

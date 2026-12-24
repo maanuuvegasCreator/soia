@@ -51,7 +51,34 @@ def test_the_plan_says_the_volume(loaded: tuple[ModuleType, FakeSound]) -> None:
     assert plan.changes == ("Audio interno Estéreo analógico: 40 % → 50 %",)
     fake.muted[51] = True
     plan = module.plan({"accion": "quitar_silencio"})
-    assert plan.changes[0].endswith("40 % (en silencio) → 40 %")
+    assert plan.changes[0].endswith("40 % (en silencio) → 40 %") and not plan.already
+
+
+@pytest.mark.parametrize(
+    ("args", "volume", "muted", "said"),
+    [
+        ({"accion": "subir"}, 1.0, False, "El volumen ya está al máximo."),
+        ({"accion": "bajar"}, 0.0, False, "El volumen ya está al mínimo."),
+        ({"accion": "silenciar"}, 0.4, True, "El sonido ya está en silencio."),
+        ({"accion": "poner", "porcentaje": 40}, 0.4, False, "El volumen ya está al 40 %."),
+        (
+            {"accion": "quitar_silencio"},
+            0.4,
+            False,
+            "El sonido no está en silencio: el volumen está al 40 %.",
+        ),
+    ],
+)
+def test_already_like_that(
+    loaded: tuple[ModuleType, FakeSound],
+    args: dict[str, object],
+    volume: float,
+    muted: bool,
+    said: str,
+) -> None:
+    module, fake = loaded
+    fake.volume[51], fake.muted[51] = volume, muted
+    assert module.plan(args).already == said
 
 
 def test_it_stops_at_the_limits(loaded: tuple[ModuleType, FakeSound]) -> None:

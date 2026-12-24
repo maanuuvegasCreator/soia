@@ -88,13 +88,19 @@ def plan(args: Mapping[str, object]) -> Plan:
     mode = str(args["modo"])
     profile = current_profile()
     baloo = baloo_suspended()
-    changes = [f"Perfil de energía: {PROFILE_NAMES[profile]} → {PROFILE_NAMES[MODES[mode]]}"]
+    name = "juego" if mode == "juego" else "batería"
+    changes = []
+    if profile != MODES[mode]:
+        changes.append(
+            f"Perfil de energía: {PROFILE_NAMES[profile]} → {PROFILE_NAMES[MODES[mode]]}"
+        )
     if baloo is False:
         changes.append("Indexación de archivos (Baloo): en pausa")
     return Plan(
-        summary=f"Poner el modo {'juego' if mode == 'juego' else 'batería'}.",
+        summary=f"Poner el modo {name}.",
         changes=tuple(changes),
         undo_data={"perfil": profile, "baloo_en_pausa": baloo},
+        already="" if changes else f"Ya está puesto el modo {name}.",
     )
 
 
