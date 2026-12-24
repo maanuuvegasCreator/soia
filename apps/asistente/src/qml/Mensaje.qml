@@ -1,5 +1,6 @@
 // Un mensaje de la conversación: del usuario (a la derecha), del asistente, una propuesta de
-// cambio (con «Hacerlo» / «No») o un error. Tras un cambio hecho, ofrece «Deshacer».
+// cambio (con «Hacerlo» / «No»; si son varios, también «De uno en uno») o un error. Tras un
+// cambio hecho, ofrece «Deshacer».
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -16,8 +17,11 @@ Item {
     required property string propuesta
     required property string entrada
     property bool ocupado: false
+    // Varios cambios en una petición: se aprueban juntos o de uno en uno.
+    readonly property bool varios: propuesta.indexOf(" ") > 0
 
     signal confirmar
+    signal separar
     signal rechazar
     signal deshacer
 
@@ -76,7 +80,11 @@ Item {
             QQC2.Label {
                 width: parent.width
                 visible: mensaje.autor === "propuesta"
-                text: i18n("Propone este cambio (no se hace hasta que lo confirmes):")
+                text: {
+                    if (mensaje.propuesta.length === 0)
+                        return i18n("Propuesta:");
+                    return mensaje.varios ? i18n("Propone estos cambios (no se hacen hasta que los confirmes):") : i18n("Propone este cambio (no se hace hasta que lo confirmes):");
+                }
                 font.bold: true
                 wrapMode: Text.Wrap
             }
@@ -114,11 +122,18 @@ Item {
                     id: hacerlo
 
                     visible: mensaje.propuesta.length > 0
-                    text: i18n("Hacerlo")
+                    text: mensaje.varios ? i18n("Hacer todo") : i18n("Hacerlo")
                     Accessible.description: mensaje.texto
                     icon.name: "dialog-ok-apply"
                     enabled: !mensaje.ocupado
                     onClicked: mensaje.confirmar()
+                }
+                QQC2.Button {
+                    visible: mensaje.varios
+                    text: i18n("De uno en uno")
+                    icon.name: "view-list-details"
+                    enabled: !mensaje.ocupado
+                    onClicked: mensaje.separar()
                 }
                 QQC2.Button {
                     visible: mensaje.propuesta.length > 0
@@ -131,7 +146,7 @@ Item {
                     id: deshacerBoton
 
                     visible: mensaje.entrada.length > 0
-                    text: i18n("Deshacer")
+                    text: mensaje.entrada.indexOf(" ") > 0 ? i18n("Deshacer todo") : i18n("Deshacer")
                     icon.name: "edit-undo"
                     enabled: !mensaje.ocupado
                     onClicked: mensaje.deshacer()
