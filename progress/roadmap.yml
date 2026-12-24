@@ -217,6 +217,7 @@ fases:
       - {id: f10-impresoras, titulo: "Impresoras: por qué no imprime", estado: hecho, fecha: 2026-12-24, pr: 156, nota: "Probada en una VM con impresoras de mentira; no hay ninguna de verdad para probar.", responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-novedades, titulo: "Actualizaciones: qué ha cambiado y si falta reiniciar", estado: hecho, fecha: 2026-12-24, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos], pr: 141}
       - {id: f10-recordatorios, titulo: "Recordatorios y alarmas", estado: hecho, fecha: 2026-12-24, pr: 145, nota: "Visto y oído en una VM el 24/12.", responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
+      - {id: f10-luz-nocturna, titulo: "Luz nocturna: por horario, sin usar la ubicación, y pedida al asistente", estado: en_curso, nota: "Hecho el horario, comprobado en una VM; falta la herramienta.", responsable: Manu, suplente: Donovan}
 
   - id: f11
     nombre: "La IA en todo el escritorio"
