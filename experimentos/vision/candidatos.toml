@@ -1,0 +1,34 @@
+# Modelos con visión medidos (f11-vision). Elegidos el 24/12/2026.
+#
+# Condiciones: licencia Apache-2.0, GGUF publicado por el autor del modelo o por el equipo de
+# llama.cpp (ggml-org), que el llama.cpp 1.2.0 de la imagen conozca su arquitectura y que, con el
+# margen del 30 % del selector, quepan en el 60 % de la RAM de un equipo de 8 GB.
+# Descarga: https://huggingface.co/<origen>/resolve/<version>/<archivo>. Comprobar el sha256.
+
+[[candidato]]
+nombre = "Qwen3.5 0.8B"
+origen = "ggml-org/Qwen3.5-0.8B-GGUF"
+version = "1c0b5292de5ccd62235595d1557c0d70d46c3d9d"
+modelo = { archivo = "Qwen3.5-0.8B-Q8_0.gguf", tamano = 833590240, sha256 = "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30" }
+mmproj = { archivo = "mmproj-Qwen3.5-0.8B-Q8_0.gguf", tamano = 115923616, sha256 = "6c956be1be0cedf25f0c0452c0ec3d084608a5207ffca064f28ced88ace4d84d" }
+
+[[candidato]]
+nombre = "MiniCPM-V 4.7 1B"
+origen = "openbmb/MiniCPM-V-4.7-1B-gguf"
+version = "e81247fa2eac0d99e43aeac55da199221959af15"
+modelo = { archivo = "MiniCPM-V-4_7-1B-Q8_0.gguf", tamano = 1081517920, sha256 = "32322779352e9c6e7b9748ecbf62c9b8a6570bb8630fa4dddb9d0394528ea7fa" }
+mmproj = { archivo = "mmproj-model-f16.gguf", tamano = 1110117984, sha256 = "fb9cc047a3cdad5317fd8433a4aeda2d22f00f02ca4bd93b34ad84165b25a900" }
+
+[[candidato]]
+nombre = "Qwen3-VL 2B"
+origen = "Qwen/Qwen3-VL-2B-Instruct-GGUF"
+version = "52d6c8ffea26cc873ac5ad116f8631268d7eb503"
+modelo = { archivo = "Qwen3VL-2B-Instruct-Q8_0.gguf", tamano = 1834427424, sha256 = "1e8db19207c8ce0733ddd78c2eff8a9e22c27c82f4443df94c25792ed8fe04f2" }
+mmproj = { archivo = "mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf", tamano = 445053216, sha256 = "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82" }
+
+[[candidato]]
+nombre = "Qwen3.5 4B"
+origen = "ggml-org/Qwen3.5-4B-GGUF"
+version = "8d43d974efc48399cb58957ad49c8b26bf5a109c"
+modelo = { archivo = "Qwen3.5-4B-Q4_K_M.gguf", tamano = 3032091584, sha256 = "217002fa8008ef4fc6d548353a3aebef055a96e6ff8e0e2c0953ef8254a89c14" }
+mmproj = { archivo = "mmproj-Qwen3.5-4B-Q8_0.gguf", tamano = 366894560, sha256 = "5a5ba634d46f9888599963bfc52194eadf099e1efdbee46d71957d911cf62654" }

@@ -230,7 +230,7 @@ fases:
       - {id: f11-archivo, titulo: "Preguntar por un archivo desde el explorador", estado: pendiente, responsable: Alejandro, suplente: Donovan}
       - {id: f11-explicar-error, titulo: "Explicar un aviso o un error y qué se puede hacer", estado: en_curso, nota: "Escrita y probada; falta verla en una VM y medir el acierto.", responsable: Donovan, suplente: Ramirazo}
       - {id: f11-conocer, titulo: "Proponer recordar algo de la persona cuando lo nota, siempre con permiso", estado: pendiente, responsable: Donovan, suplente: Ramirazo}
-      - {id: f11-vision, titulo: "Experimento: entender imágenes y capturas en un equipo de 8 GB", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
+      - {id: f11-vision, titulo: "Experimento: entender imágenes y capturas en un equipo de 8 GB", estado: hecho, fecha: 2026-12-24, pr: 172, responsable: Ramirazo, suplente: Jorge, nota: "Medido en una VM de 8 GB: Qwen3.5 0.8B y 4B caben con el escritorio abierto, pero no con holgura junto al modelo de chat (docs/pruebas/2026-12-24-modelos-con-vision.md). Llevarlo al asistente está por decidir."}
 
   - id: f12
     nombre: "La 1.0"

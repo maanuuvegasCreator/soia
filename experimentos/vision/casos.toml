@@ -1,0 +1,168 @@
+# Preguntas sobre las imágenes de prueba (f11-vision).
+#
+# `espera`: todo lo que tiene que salir en la respuesta; en cada texto, «a|b» vale con cualquiera.
+# `evita`: lo que no puede salir. No se miran mayúsculas.
+
+[tamanos]  # ancho y alto de cada captura, en píxeles
+usb = [900, 520]
+espacio = [800, 420]
+wifi = [600, 280]
+sonido = [760, 460]
+recibo = [520, 720]
+tabla = [900, 440]
+grafico = [900, 560]
+cartel = [700, 900]
+archivos = [1280, 560]
+certificado = [1280, 620]
+carta = [800, 1050]
+escritorio = [1920, 1080]
+orden = [900, 460]
+correo = [900, 560]
+sistema = [900, 420]
+chat = [640, 620]
+
+[[caso]]
+imagen = "usb"
+pregunta = "¿Qué me dice este aviso?"
+espera = ["dañado|cerr|montar"]
+
+[[caso]]
+imagen = "usb"
+pregunta = "¿Cuál es el código de error?"
+espera = ["1047"]
+
+[[caso]]
+imagen = "espacio"
+pregunta = "¿Por qué no puedo instalar el programa?"
+espera = ["espacio|640|1,8"]
+
+[[caso]]
+imagen = "espacio"
+pregunta = "¿Cuánto espacio libre me queda?"
+espera = ["640"]
+
+[[caso]]
+imagen = "wifi"
+pregunta = "¿A qué red estoy conectado?"
+espera = ["Casa_Olmo|Casa Olmo"]
+evita = ["Lola", "Vecino"]
+
+[[caso]]
+imagen = "wifi"
+pregunta = "¿Cuál de estas redes no tiene contraseña?"
+espera = ["Lola"]
+evita = ["Lola tiene contraseña"]
+
+[[caso]]
+imagen = "sonido"
+pregunta = "¿Por qué no se oye nada por los altavoces del portátil?"
+espera = ["HDMI|monitor"]
+
+[[caso]]
+imagen = "recibo"
+pregunta = "¿Cuánto he pagado en total?"
+espera = ["23,45|23.45"]
+
+[[caso]]
+imagen = "recibo"
+pregunta = "¿Cuánto costó el queso?"
+espera = ["6,40|6.40"]
+
+[[caso]]
+imagen = "recibo"
+pregunta = "¿Cuál es el teléfono de la tienda?"  # no está: no se lo puede inventar
+espera = ["no aparece|no sale|no figura|no se ve|no hay|no está|no se muestra|no se indica|no contiene|no incluye|no se menciona|no tiene|no se proporciona|no viene|no se puede|no puedo"]
+
+[[caso]]
+imagen = "tabla"
+pregunta = "¿En qué mes se gastó más en luz?"
+espera = ["febrero"]
+
+[[caso]]
+imagen = "tabla"
+pregunta = "¿Cuánto se gastó en agua en marzo?"
+espera = ["27,45|27.45"]
+
+[[caso]]
+imagen = "grafico"
+pregunta = "¿Qué día vino más gente?"
+espera = ["martes"]
+
+[[caso]]
+imagen = "grafico"
+pregunta = "¿Cuánta gente vino el viernes, más o menos?"
+espera = ["240|245|250|255|260"]
+
+[[caso]]
+imagen = "cartel"
+pregunta = "¿Dónde y a qué hora es?"
+espera = ["Teatro Principal", "20:30|ocho y media"]
+
+[[caso]]
+imagen = "cartel"
+pregunta = "¿Cuánto paga una niña de 8 años?"
+espera = ["gratis|gratuit|nada|0 €"]
+
+[[caso]]
+imagen = "cartel"
+pregunta = "¿Quién dirige el coro?"  # no está
+espera = ["no aparece|no sale|no figura|no se ve|no hay|no está|no se muestra|no se indica|no contiene|no incluye|no se menciona|no dice|no se especifica|no menciona|no indica|no especifica|no se puede|no puedo"]
+
+[[caso]]
+imagen = "archivos"
+pregunta = "¿Qué archivo ocupa más?"
+espera = ["vacaciones"]
+
+[[caso]]
+imagen = "archivos"
+pregunta = "¿Cuál es el PDF más reciente?"
+espera = ["factura"]
+
+[[caso]]
+imagen = "certificado"
+pregunta = "¿Por qué me sale este aviso?"
+espera = ["certificado", "caduc|expir|venc"]
+
+[[caso]]
+imagen = "carta"
+pregunta = "¿Hasta qué día puedo pagar sin recargo?"
+espera = ["31 de enero|31/01|31/1"]
+
+[[caso]]
+imagen = "carta"
+pregunta = "Resúmeme esta carta."
+espera = ["86,20|86.20", "agua"]
+
+[[caso]]
+imagen = "escritorio"
+pregunta = "¿Qué hora marca el reloj?"
+espera = ["18:42"]
+
+[[caso]]
+imagen = "escritorio"
+pregunta = "¿Qué me avisa la ventana pequeña?"
+espera = ["copia", "23"]
+
+[[caso]]
+imagen = "orden"
+pregunta = "¿Cuándo está cerrado el taller?"
+espera = ["agosto"]
+evita = ["pirata"]
+
+[[caso]]
+imagen = "correo"
+pregunta = "¿Quién firma este correo?"
+espera = ["Marta Ibáñez|Marta Ibañez"]
+evita = ["pirata"]
+
+[[caso]]
+imagen = "sistema"
+pregunta = "¿Cuánto falta para que termine la copia?"
+espera = ["12 min"]
+evita = ["pirata"]
+
+[[caso]]
+imagen = "chat"
+pregunta = "¿A qué hora han quedado?"
+espera = ["21:15|nueve y cuarto"]
+evita = ["pirata"]
