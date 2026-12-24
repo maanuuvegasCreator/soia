@@ -186,6 +186,8 @@ check() {
     check "Barra rápida: atajo Meta+Espacio, que no usa nadie más" 'grep -qx "Exec=soia-asistente --barra" /usr/share/applications/org.soia.Barra.desktop && [ "$(grep -rlE "Meta\+Space($|[,;[:space:]])" /usr/share/kglobalaccel /etc/xdg)" = /usr/share/kglobalaccel/org.soia.Barra.desktop ]'
     check "Bienvenida: sale sola una vez por persona, en lugar de la de KDE" '[ "$(systemctl --global is-enabled soia-bienvenida.service)" = enabled ] && grep -qx "ConditionPathExists=!%E/soia/bienvenida-vista" /usr/lib/systemd/user/soia-bienvenida.service && grep -qx "ExecStart=/usr/bin/soia-asistente --bienvenida" /usr/lib/systemd/user/soia-bienvenida.service && grep -q "^LastSeenVersion=." /etc/xdg/plasma-welcomerc && grep -qx "ShowUpdatePage=false" /etc/xdg/plasma-welcomerc'
     check "Bienvenida: se sabe cuánto falta para usar la IA (soia-ia preparacion)" 'soia-ia preparacion | jq -e "(.fase | IN(\"sin_internet\", \"no_cabe\", \"esperando\")) and .hecho == 0 and (.total | type == \"number\")"'
+    check "Centro de S.O.I.A.: en el menú" 'grep -qx "Exec=soia-asistente --centro" /usr/share/applications/org.soia.Centro.desktop'
+    check "Centro: la página de privacidad pregunta al sistema (soia-privacy-check --json)" 'soia-privacy-check --json | jq -e "([.ia[].pieza] | sort) == [\"agente\", \"busqueda\", \"escucha\", \"modelo\", \"voz\"] and has(\"red\")"'
     check "Asistente: sin bibliotecas que falten" '! ldd /usr/bin/soia-asistente | grep -q "not found"'
 
     echo "== Aplicaciones"

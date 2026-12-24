@@ -25,4 +25,5 @@ check_open
 # La VM tiene cable, pero nadie le da salida a internet: tiene que decir justo eso.
 # shellcheck disable=SC2016  # las comillas simples son intencionadas: es para jq
 check_tool "El asistente sabe que el cable está bien y no hay internet" network_status '.conexion == "cable" and (.estado == "router" or .estado == "dns") and .texto'
+check_centre
 finish arranque

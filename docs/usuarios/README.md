@@ -31,6 +31,5 @@ deshacer, y nada de lo que le escribes sale de tu ordenador.
 - **Preguntar algo sin cambiar de ventana:** tecla **Windows + Espacio**.
 - **Aprobar un cambio:** botón **Hacerlo**. **Rechazarlo:** botón **No**.
 - **Volver atrás un cambio:** botón **Deshacer**, en la conversación o en el **Historial**.
-- **Apagar la IA por completo:** clic derecho en «Asistente SOIA» en el menú → **Apagar la
-  IA**. El resto del sistema sigue funcionando igual.
+- **Apagar la IA por completo:** menú de inicio → **Centro de S.O.I.A.** y pulsa su interruptor. El resto del sistema sigue funcionando igual.
 - **Las actualizaciones son automáticas.** Se preparan solas y se aplican al reiniciar.

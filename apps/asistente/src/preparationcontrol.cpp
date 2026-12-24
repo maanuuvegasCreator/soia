@@ -1,5 +1,6 @@
 #include "preparationcontrol.h"
 
+#include <KLocalizedString>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -55,6 +56,11 @@ int PreparationControl::minutesLeft() const
     return int(std::ceil(std::min(msLeft / 60000.0, 24.0 * 60)));
 }
 
+bool PreparationControl::switching() const
+{
+    return !m_switchProcess.isNull();
+}
+
 void PreparationControl::refresh()
 {
     if (m_process) {
@@ -104,4 +110,48 @@ void PreparationControl::read(const QByteArray &output)
     m_total = status.value(QLatin1String("total")).toDouble();
     m_done = done;
     Q_EMIT changed();
+}
+
+void PreparationControl::turnOn()
+{
+    turn(QStringLiteral("encender"));
+}
+
+void PreparationControl::turnOff()
+{
+    turn(QStringLiteral("apagar"));
+}
+
+void PreparationControl::turn(const QString &action)
+{
+    if (m_switchProcess) {
+        return;
+    }
+    auto *process = new QProcess(this);
+    m_switchProcess = process;
+    const auto done = [this, process](const QString &error) {
+        process->deleteLater();
+        m_switchProcess.clear();
+        Q_EMIT switchingChanged();
+        // Bien o mal, el interruptor enseña cómo está de verdad.
+        Q_EMIT notice(error, !error.isEmpty());
+        refresh();
+    };
+    connect(process, &QProcess::finished, this, [done](int code, QProcess::ExitStatus exit) {
+        if (exit == QProcess::NormalExit && code == 0) {
+            done(QString());
+        } else if (code == 126 || code == 127) {
+            // pkexec: la persona ha cancelado la contraseña o no tiene permiso.
+            done(i18n("No se ha cambiado nada: hace falta permiso de administrador."));
+        } else {
+            done(i18n("No se ha podido. La IA sigue como estaba."));
+        }
+    });
+    connect(process, &QProcess::errorOccurred, this, [done](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            done(i18n("Este sistema no tiene interruptor de la IA."));
+        }
+    });
+    Q_EMIT switchingChanged();
+    process->start(SoiaIa, {action});
 }

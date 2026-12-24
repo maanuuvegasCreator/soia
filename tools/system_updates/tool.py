@@ -200,7 +200,7 @@ def brief(data: Mapping[str, object]) -> str:
     if "en_pausa_hasta" in data:
         lines.append(
             f"Las actualizaciones están en pausa hasta el {data['en_pausa_hasta']}; se reanudan en "
-            "la página «Actualizaciones» del Asistente."
+            "la página «Actualizaciones» del Centro de S.O.I.A."
         )
     else:
         when = (

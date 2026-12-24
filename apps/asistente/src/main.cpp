@@ -4,6 +4,7 @@
 //   soia-asistente --bienvenida abre la ventana con la bienvenida (soia-bienvenida.service)
 //   soia-asistente --seguir N   sigue en la ventana la conversación N, la de la barra rápida
 //   soia-asistente --barra      enseña la barra rápida, o la esconde (org.soia.Barra.desktop)
+//   soia-asistente --centro     abre la ventana en el Centro de S.O.I.A. (org.soia.Centro.desktop)
 //   soia-asistente --comprobar  carga la interfaz sin mostrarla y sale (lo usa la construcción)
 #include <KAboutData>
 #include <KDBusService>
@@ -51,6 +52,8 @@ int main(int argc, char *argv[])
     const QCommandLineOption resume(QStringLiteral("seguir"), i18n("Sigue en la ventana una conversación de la barra rápida."), i18n("nombre"));
     parser.addOption(resume);
     parser.addOption(QCommandLineOption(QStringLiteral("barra"), i18n("Enseña la barra rápida, o la esconde si ya se ve.")));
+    const QCommandLineOption center(QStringLiteral("centro"), i18n("Abre el Centro de S.O.I.A.: la IA, la privacidad y las actualizaciones."));
+    parser.addOption(center);
     about.setupCommandLine(&parser);
     parser.process(app);
     about.processCommandLine(&parser);
@@ -74,7 +77,13 @@ int main(int argc, char *argv[])
     bool broken = false;
     QObject::connect(&engine, &QQmlEngine::warnings, &app, [&broken](const QList<QQmlError> &warnings) {
         for (const QQmlError &warning : warnings) {
-            broken = broken || warning.url().path().contains(QLatin1String("/org/soia/asistente/"));
+            // Kirigami crea así las páginas y luego las coloca: no es un error.
+            const bool notPlacedYet = warning.description().contains(QLatin1String("was not placed in the graphics scene"));
+            if (!notPlacedYet && warning.url().path().contains(QLatin1String("/org/soia/asistente/"))) {
+                broken = true;
+                // Qt lo manda al diario del sistema, que al construir no hay.
+                QTextStream(stderr) << warning.toString() << '\n';
+            }
         }
     });
     if (quick) {
@@ -96,8 +105,8 @@ int main(int argc, char *argv[])
         return 1;
     }
     if (checkOnly) {
-        // La bienvenida se crea al enseñarla: así también se detecta un error en ella.
-        QMetaObject::invokeMethod(engine.rootObjects().constFirst(), "showWelcome");
+        // Las páginas se crean al enseñarlas: así también se detecta un error en ellas.
+        QMetaObject::invokeMethod(engine.rootObjects().constFirst(), "checkPages");
         QCoreApplication::processEvents();
         const qsizetype loaded = engine.rootObjects().size();
         engine.loadFromModule("org.soia.asistente", "Barra");
@@ -110,7 +119,7 @@ int main(int argc, char *argv[])
         return 0;
     }
     // Por dónde se abre: igual al arrancar que con la ventana ya abierta.
-    const auto openAt = [&engine, &parser, &welcome, &resume](const QStringList &arguments) {
+    const auto openAt = [&engine, &parser, &welcome, &resume, &center](const QStringList &arguments) {
         QObject *window = engine.rootObjects().constFirst();
         if (!parser.parse(arguments)) {
             return;
@@ -119,6 +128,8 @@ int main(int argc, char *argv[])
             QMetaObject::invokeMethod(window, "showWelcome");
         } else if (parser.isSet(resume)) {
             QMetaObject::invokeMethod(window, "resume", Q_ARG(QVariant, parser.value(resume)));
+        } else if (parser.isSet(center)) {
+            QMetaObject::invokeMethod(window, "showCenter");
         }
     };
     openAt(app.arguments());

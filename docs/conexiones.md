@@ -187,6 +187,8 @@ actualizaciones normales del sistema vienen de la imagen y no los usan.
 
 ## Cómo comprobarlo uno mismo
 
+Sin terminal: menú de inicio → **Centro de S.O.I.A.** → **Privacidad** (decisión 71). En la terminal:
+
 ```bash
 sudo soia-privacy-check                 # compara lo que hay con este documento
 systemctl list-timers --all
