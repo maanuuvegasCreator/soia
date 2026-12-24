@@ -131,6 +131,11 @@ Si le pides que recuerde algo («prefiero respuestas cortas», «hablo con usted
 permiso y lo tendrá en cuenta en las siguientes preguntas. En **Ajustes → Lo que recuerdo** ves todo
 lo que sabe de ti y puedes **olvidarlo**. Nunca sale de tu equipo.
 
+Si cuentas algo de ti al pedir otra cosa («soy profesora y necesito un programa para hacer
+fichas»), primero te contesta y después te pregunta si quieres que lo recuerde. Cada cosa te la
+ofrece una sola vez, y nunca datos delicados, como los de salud, creencias o contraseñas. Si no
+quieres que lo ofrezca, apágalo arriba en **Lo que recuerdo**.
+
 También puede aprender **cómo llamas tú a las cosas**: «Cuando diga "modo cueva" me refiero al
 modo oscuro, apúntatelo». Te pedirá permiso y, desde entonces, «ponme el modo cueva» pone el
 modo oscuro. Lo verás en **Lo que recuerdo** como «"modo cueva" significa el modo oscuro», y

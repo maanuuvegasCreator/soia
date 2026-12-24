@@ -38,9 +38,14 @@ Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuari
 
 Memoria de preferencias (lo que el asistente recuerda de la persona; visible y borrable):
 
-    → {"memoria": true}                    ← ... "memoria": [{id, texto, fecha}]
+    → {"memoria": true}                    ← ... "memoria": [{id, texto, fecha}],
+                                                   "ofrecer_recordar": true | false
     → {"olvidar": "<id>"}
     → {"borrar_memoria": true}
+    → {"ofrecer_recordar": true | false}
+
+  Si la persona cuenta algo de sí al pedir otra cosa, la respuesta trae además "recordar": un
+  cambio como los de "pendiente", que se confirma o se cancela igual (decisión 78).
 
 Rutinas (f6-automatizaciones; se crean con el asistente y se ven y borran aquí):
 
@@ -87,6 +92,7 @@ from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
 
+from .acquaint import OFFERED
 from .agent import Agent, Progress, Reply
 from .executor import ExecutorError
 from .history import HistoryError
@@ -198,7 +204,8 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
             executor.history.clear()
             return _reply("He borrado el historial de acciones.")
         if key == "memoria" and data[key] is True:
-            return _reply("", memoria=[asdict(i) for i in agent.memory.items()])
+            items = [asdict(i) for i in agent.memory.items()]
+            return _reply("", memoria=items, ofrecer_recordar=agent.suggestions.offers_memories)
         if key == "olvidar":
             if not agent.memory.remove(_text_field(data, key)):
                 return _reply("Eso ya no estaba en la memoria.", "no existe")
@@ -206,8 +213,14 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
             return _reply("Olvidado.")
         if key == "borrar_memoria" and data[key] is True:
             agent.memory.clear()
+            agent.suggestions.forget_offers(OFFERED)
             agent.new_conversation()
             return _reply("He olvidado todo lo que recordaba de ti.")
+        if key == "ofrecer_recordar" and isinstance(data[key], bool):
+            agent.suggestions.set_offers_memories(data[key])
+            if data[key]:
+                return _reply("Si me cuentas algo de ti, te preguntaré si quieres que lo recuerde.")
+            return _reply("No te lo ofreceré más. Recordaré solo lo que me pidas.")
         if key == "rutinas" and data[key] is True:
             reminders = agent.reminders.public()
             return _reply("", rutinas=agent.routines.public(), recordatorios=reminders)

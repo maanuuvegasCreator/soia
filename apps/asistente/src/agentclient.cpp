@@ -116,6 +116,11 @@ void AgentClient::clearMemory()
     send(QStringLiteral("borrar_memoria"), true);
 }
 
+void AgentClient::setOffersMemories(bool offers)
+{
+    send(QStringLiteral("ofrecer_recordar"), offers);
+}
+
 void AgentClient::requestRoutines()
 {
     send(QStringLiteral("rutinas"), true);

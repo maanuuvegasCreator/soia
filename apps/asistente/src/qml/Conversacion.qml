@@ -24,7 +24,7 @@ ListView {
     // Toca escribir: el foco vuelve al cuadro de texto.
     signal terminado
 
-    // Cada mensaje: autor (usuario|asistente|propuesta|error), texto, detalle, y los ids para
+    // Cada mensaje: autor (usuario|asistente|propuesta|recuerdo|error), texto, detalle, y los ids para
     // los botones: propuesta (pendiente de confirmar) o entrada (se puede deshacer). Si son
     // varios cambios, los ids van separados por espacios, como los espera el agente.
     function addMessage(autor, texto, detalle, propuesta, entrada) {
@@ -224,6 +224,9 @@ ListView {
         addMessage(reply.error ? "error" : "asistente", reply.respuesta || "", detalle);
         if (!reply.error && !repasando)
             contestado(reply.respuesta || "");
+        // Ha contado algo de sí. No lo ha pedido: se ofrece sin llevarse el foco.
+        if (reply.recordar)
+            addMessage("recuerdo", reply.recordar.argumentos.preferencia, i18n("Se guarda solo en este equipo y puedes borrarlo cuando quieras."), reply.recordar.id);
     }
 
     // El usuario ha contestado a una propuesta: se quitan los botones para no contestar dos veces.

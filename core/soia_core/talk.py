@@ -45,6 +45,8 @@ class Talk:
                 found = True
                 item["pendiente"], item["pendientes"] = None, waiting
                 item["contestados"] = [*_dicts(item.get("contestados")), *settled]
+            if [p for p in _dicts([item.get("recordar")]) if p["id"] in ids]:
+                found, item["recordar"] = True, None
             done = [item["hecho"]] if item.get("hecho") else item.get("hechos")
             for entry in _dicts(done):
                 if entry["id"] in ids:

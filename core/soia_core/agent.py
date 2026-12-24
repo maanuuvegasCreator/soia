@@ -18,9 +18,10 @@ import json
 import re
 import threading
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
+from .acquaint import is_known, key, learnt
 from .catalog import (
     RESPOND,
     Call,
@@ -46,7 +47,7 @@ from .memory import Memory, apply_memory, prompt_section, translate
 from .phrases import orders, verb
 from .reminders import Reminders
 from .routines import Routines
-from .suggestions import Settings, Suggestion, find
+from .suggestions import Settings, Suggestion, SuggestionError, find
 from .talk import Talk, Talks
 from .tool import TOOL_FAILURES, ArgumentError, NothingToDo, Tool
 
@@ -169,6 +170,7 @@ class Reply:
     several: tuple[Pending, ...] = ()  # si pide varios cambios a la vez (y entonces no `pending`)
     told: str = ""  # lo que ya está contestado, si además hay algo que confirmar
     later: str = ""  # lo que se hará cuando se conteste («Abrir Firefox.»)
+    offer: Pending | None = None  # aparte de lo que ha pedido: recordar algo de la persona
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -186,6 +188,7 @@ class Reply:
             "pendientes": [p.to_dict() for p in self.several],
             "contado": self.told,
             "despues": self.later,
+            "recordar": self.offer.to_dict() if self.offer else None,
             "error": self.error,
         }
 
@@ -366,7 +369,29 @@ class Agent:
         self._talk = self.talks.open(talk, follow)
         reply = self._reply_to(request, progress)
         if reply.error is None:
+            reply = self._offer_to_remember(request, reply)
             self._talk.note(request, reply.to_dict())
+        return reply
+
+    def _offer_to_remember(self, request: str, reply: Reply) -> Reply:
+        """Ofrece recordar lo que la persona ha contado de sí al pedir otra cosa (decisión 78).
+        Cada cosa se ofrece una sola vez, se conteste o no: insistir cansa."""
+        tool = self.catalog.get("remember_preference")
+        if tool is None or reply.pending or reply.several or not (facts := learnt(request)):
+            return reply
+        try:
+            if self.suggestions.offers_memories:
+                offered = self.suggestions.dismissed()
+                remembered = self.memory.texts()
+                for fact in facts:
+                    if key(fact) not in offered and not is_known(fact, remembered):
+                        self.suggestions.dismiss(key(fact))
+                        offer = self._propose(Call(tool, {"preferencia": fact}))
+                        return replace(reply, offer=offer)
+        except SuggestionError:
+            return reply
+        except TOOL_FAILURES:
+            return reply  # lo que ha pedido ya está contestado: esto puede esperar a otro día
         return reply
 
     def _reply_to(self, request: str, progress: Progress | None) -> Reply:

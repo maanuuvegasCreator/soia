@@ -48,6 +48,8 @@ public:
     Q_INVOKABLE void requestMemory();
     Q_INVOKABLE void forget(const QString &itemId);
     Q_INVOKABLE void clearMemory();
+    // Que ofrezca (o no) recordar lo que la persona cuente de sí.
+    Q_INVOKABLE void setOffersMemories(bool offers);
     // Rutinas (f6-automatizaciones): verlas y quitar una.
     Q_INVOKABLE void requestRoutines();
     Q_INVOKABLE void removeRoutine(const QString &routineId);

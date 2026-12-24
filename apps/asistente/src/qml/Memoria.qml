@@ -10,6 +10,7 @@ Kirigami.ScrollablePage {
     id: page
 
     property var cosas: []
+    property bool ofrecer: true
     property string aviso: ""
 
     title: i18n("Lo que recuerdo")
@@ -30,10 +31,12 @@ Kirigami.ScrollablePage {
 
         onReplied: reply => {
             page.aviso = reply.error ? reply.respuesta : "";
-            if (reply.memoria !== undefined)
+            if (reply.memoria !== undefined) {
                 page.cosas = reply.memoria;
-            else if (!reply.error)
-                client.requestMemory(); // tras olvidar, se vuelve a leer
+                page.ofrecer = reply.ofrecer_recordar !== false;
+            } else if (!reply.error) {
+                client.requestMemory(); // tras olvidar o cambiar el ajuste, se vuelve a leer
+            }
         }
         onFailed: message => page.aviso = message
     }
@@ -47,10 +50,32 @@ Kirigami.ScrollablePage {
         onAccepted: client.clearMemory()
     }
 
-    header: Kirigami.InlineMessage {
-        visible: page.aviso.length > 0
-        type: Kirigami.MessageType.Error
-        text: page.aviso
+    header: ColumnLayout {
+        spacing: 0
+
+        QQC2.Switch {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            text: i18n("Ofrecerme recordar lo que cuente de mí")
+            checked: page.ofrecer
+            enabled: !client.busy
+            Accessible.description: i18n("Si dices «soy profesora» al pedir algo, te preguntará si quieres que lo recuerde. Nada se guarda sin tu permiso.")
+            onToggled: {
+                client.setOffersMemories(checked);
+                checked = Qt.binding(() => page.ofrecer);
+            }
+
+            QQC2.ToolTip.text: Accessible.description
+            QQC2.ToolTip.visible: hovered || visualFocus
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+        }
+
+        Kirigami.InlineMessage {
+            Layout.fillWidth: true
+            visible: page.aviso.length > 0
+            type: Kirigami.MessageType.Error
+            text: page.aviso
+        }
     }
 
     ListView {
@@ -89,7 +114,7 @@ Kirigami.ScrollablePage {
             visible: lista.count === 0 && !client.busy
             icon.name: "user-identity"
             text: i18n("No recuerdo nada de ti todavía")
-            explanation: i18n("Si me pides que recuerde algo («prefiero respuestas cortas»), te pediré permiso y aparecerá aquí. Nunca sale de este equipo y lo puedes olvidar cuando quieras.")
+            explanation: i18n("Lo que me pidas recordar («recuerda que prefiero respuestas cortas») aparecerá aquí, siempre con tu permiso. Nunca sale de este equipo y lo puedes olvidar cuando quieras.")
         }
     }
 }
