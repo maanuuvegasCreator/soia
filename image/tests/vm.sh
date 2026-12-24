@@ -109,6 +109,21 @@ check() {
     if vm "$2" >/dev/null 2>&1; then echo "OK    $1"; else echo "FALLO $1"; fail=1; fi
 }
 
+# check_tool <qué> <herramienta> <condición de jq>: ejecuta en la VM una herramienta de consulta del
+# asistente, sin permisos y con el mismo aislamiento que el agente (soia-agente.service), y mira
+# lo que contesta.
+check_tool() {
+    local code='import json, sys; from pathlib import Path; from soia_core.catalog import load_catalog
+tool = next(t for t in load_catalog(Path("/usr/share/soia/tools")).tools if t.name == sys.argv[1])
+outcome = tool.apply({}, tool.plan({})); print(json.dumps(outcome.result | {"texto": outcome.brief}))'
+    local order="systemd-run --quiet --pipe --wait --uid=nobody -p PrivateNetwork=yes" answer
+    order+=" -p RestrictAddressFamilies=AF_UNIX -p NoNewPrivileges=yes"
+    order+=" -E PYTHONPATH=/usr/share/soia/core /usr/bin/python3 -P -c $(printf %q "${code}") $2"
+    answer="$(vm "${order}" 2>&1 || true)"
+    if jq -e "$3" >/dev/null 2>&1 <<<"${answer}"; then echo "OK    $1"; else echo "FALLO $1"; fail=1; fi
+    echo "      ${answer}"
+}
+
 # image_version <imagen>: la versión de S.O.I.A. que lleva dentro.
 image_version() {
     podman run --rm --entrypoint /usr/bin/bash "$1" -c '. /usr/lib/os-release; echo "${IMAGE_VERSION}"'

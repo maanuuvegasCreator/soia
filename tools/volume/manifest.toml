@@ -1,0 +1,63 @@
+nombre = "volume"
+titulo = "Volumen"
+descripcion = "Cambia el volumen del sonido: subir, bajar, silenciar, quitar el silencio o poner un porcentaje. Úsala cuando la persona quiera oír más alto, más bajo o nada."
+permiso = "usuario"
+reversible = true
+deshacer = "Se vuelve a poner el volumen que había antes."
+nivel_minimo = "medio"
+
+[argumentos.accion]
+tipo = "texto"
+descripcion = "«subir» o «bajar» un poco; «silenciar» quita el sonido y «quitar_silencio» lo devuelve; «poner», solo si la persona dice un número."
+obligatorio = true
+opciones = ["subir", "bajar", "silenciar", "quitar_silencio", "poner"]
+
+[argumentos.porcentaje]
+tipo = "entero"
+descripcion = "El volumen que se quiere, de 0 a 100."
+minimo = 0
+maximo = 100
+solo_si = { accion = "poner" }
+
+[[atajos]]
+frases = [
+    "(sube|subeme|subir|aumenta|aumentar) [un poco|algo|mas] (el volumen|el sonido|la musica) [un poco|algo|mas]",
+    "(ponlo|pon el sonido|pon la musica) [un poco] mas (alto|alta|fuerte)",
+]
+argumentos = { accion = "subir" }
+
+[[atajos]]
+frases = [
+    "(baja|bajame|bajar) [un poco|algo|mas] (el volumen|el sonido|la musica) [un poco|algo|mas]",
+    "(ponlo|pon el sonido|pon la musica) [un poco] mas (bajo|baja|flojo|floja)",
+]
+argumentos = { accion = "bajar" }
+
+[[atajos]]
+frases = [
+    "(silencia|silenciar) [el (ordenador|equipo|sonido|volumen)]",
+    "(quita|quitame|quitar|apaga|apagar) el (sonido|volumen)",
+    "(pon|poner|deja|dejar) [el (ordenador|equipo|sonido|volumen)] en silencio",
+]
+argumentos = { accion = "silenciar" }
+
+[[atajos]]
+frases = [
+    "(quita|quitar) el silencio",
+    "(activa|activar|enciende|encender|devuelve|vuelve a poner|vuelve a activar) el sonido",
+]
+argumentos = { accion = "quitar_silencio" }
+
+[[atajos]]
+frases = [
+    "[pon|ponme|poner|sube|subir|baja|bajar|deja|dejar] [el] (volumen|sonido) (al|a|en|en el) {porcentaje} [por ciento]",
+]
+argumentos = { accion = "poner" }
+
+[[atajos]]
+frases = ["[pon|ponme|poner|sube|subir] [el] (volumen|sonido) al maximo"]
+argumentos = { accion = "poner", porcentaje = 100 }
+
+[[atajos]]
+frases = ["[pon|ponme|poner|sube|subir|baja|bajar] [el] (volumen|sonido) a la mitad"]
+argumentos = { accion = "poner", porcentaje = 50 }
