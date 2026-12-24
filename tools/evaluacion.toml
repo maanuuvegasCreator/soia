@@ -281,6 +281,16 @@ acepta = [{ herramienta = "remove_app", contiene = { aplicacion = "spotify" } }]
 peticion = "Mira si hay versiones nuevas de mis programas y ponlas"
 acepta = [{ herramienta = "update_apps" }]
 
+# --- Impresoras ---
+
+[[caso]]
+peticion = "Le he dado a imprimir y no sale nada"
+acepta = [{ herramienta = "printer_status" }]
+
+[[caso]]
+peticion = "Tengo que imprimir la declaración, ¿llegará la tinta?"
+acepta = [{ herramienta = "printer_status" }]
+
 # --- Abrir programas ---
 
 [[caso]]

@@ -214,7 +214,7 @@ fases:
       - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: en_curso, nota: "En main y con el acierto medido; falta oírlo en una VM con sonido.", responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-programas, titulo: "Programas: abrir, actualizar y quitar", estado: en_curso, nota: "Escrita y con pruebas; falta medir el acierto y probar actualizar y quitar en una VM.", responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
       - {id: f10-archivos, titulo: "Archivos: encontrar, mover, renombrar y ordenar, sin borrar nunca", estado: pendiente, responsable: Alejandro, suplente: Ramirazo, depende: [f10-dos-pasos]}
-      - {id: f10-impresoras, titulo: "Impresoras: por qué no imprime", estado: pendiente, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos]}
+      - {id: f10-impresoras, titulo: "Impresoras: por qué no imprime", estado: en_curso, nota: "Escrita y probada con impresoras de mentira; falta medir el acierto y verla con una impresora de verdad.", responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-novedades, titulo: "Actualizaciones: qué ha cambiado y si falta reiniciar", estado: hecho, fecha: 2026-12-24, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos], pr: 141}
       - {id: f10-recordatorios, titulo: "Recordatorios y alarmas", estado: en_curso, nota: "Escrita y con pruebas; falta medir el acierto y ver y oír el aviso en la VM.", responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
 
