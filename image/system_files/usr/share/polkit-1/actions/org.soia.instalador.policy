@@ -18,14 +18,14 @@
   </action>
   <!-- Deshacer una actualización (decisión 73): la versión antigua no lleva los arreglos de
        seguridad de la nueva, así que la contraseña se pide siempre, también a un administrador en
-       su sesión (lo mismo que org.soia.version.cambiar). No tiene regla en rules.d. -->
+       su sesión, y no se guarda ni unos minutos. No tiene regla en rules.d. -->
   <action id="org.soia.instalador.volver">
     <description>Volver a la versión anterior de una aplicación</description>
     <message>Para volver a una versión anterior de una aplicación hace falta la contraseña de administrador.</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
-      <allow_active>auth_admin_keep</allow_active>
+      <allow_active>auth_admin</allow_active>
     </defaults>
   </action>
 </policyconfig>
