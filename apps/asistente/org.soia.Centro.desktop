@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Centro de S.O.I.A.
+GenericName=IA, privacidad y actualizaciones
+Comment=Enciende o apaga la IA, mira qué usa la red y vuelve a la versión anterior del sistema
+Exec=soia-asistente --centro
+Icon=settings-configure
+Terminal=false
+Categories=Qt;KDE;Settings;
+Keywords=ajustes;configuración;IA;privacidad;red;internet;voz;búsqueda;actualizar;actualizaciones;versión;volver;soia;
+StartupNotify=true
+StartupWMClass=org.soia.Asistente

@@ -1,5 +1,5 @@
 // Bienvenida del primer inicio (f9-bienvenida): qué es S.O.I.A., lo opcional que se puede activar
-// y ejemplos para probar. Sale una vez (soia-bienvenida.service) y se vuelve a ver en Ajustes.
+// y ejemplos para probar. Sale una vez (soia-bienvenida.service) y se vuelve a ver en el Centro.
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -12,7 +12,7 @@ Kirigami.Page {
     required property PreparationControl preparacion
     required property VoiceControl voz
     required property SearchControl busqueda
-    // Hay una respuesta en marcha (si se vuelve a ver desde Ajustes).
+    // Hay una respuesta en marcha (si se vuelve a ver desde el Centro).
     property bool ocupado: false
 
     readonly property int pasos: 3
@@ -101,8 +101,8 @@ Kirigami.Page {
         }
     }
 
-    // Algo que se puede activar ahora o más tarde en Ajustes.
-    component Opcion: QQC2.Frame {
+    // Algo que se puede activar ahora o más tarde en el Centro.
+    component Opcion: Tarjeta {
         id: opcion
 
         property alias icono: idea.icono
@@ -117,39 +117,26 @@ Kirigami.Page {
 
         signal activar
 
-        Layout.fillWidth: true
-        padding: Kirigami.Units.largeSpacing * 1.5
-
-        background: Rectangle {
-            radius: Kirigami.Units.cornerRadius * 2
-            color: Kirigami.Theme.alternateBackgroundColor
-            border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.12)
+        Idea {
+            id: idea
         }
 
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.largeSpacing
+        QQC2.Button {
+            Layout.alignment: Qt.AlignRight
+            visible: !opcion.activada && opcion.posible
+            enabled: !opcion.ocupada
+            text: i18n("Activar")
+            Accessible.name: i18n("Activar: %1", opcion.titulo)
+            onClicked: opcion.activar()
+        }
 
-            Idea {
-                id: idea
-            }
-
-            QQC2.Button {
-                Layout.alignment: Qt.AlignRight
-                visible: !opcion.activada && opcion.posible
-                enabled: !opcion.ocupada
-                text: i18n("Activar")
-                Accessible.name: i18n("Activar: %1", opcion.titulo)
-                onClicked: opcion.activar()
-            }
-
-            QQC2.Label {
-                Layout.fillWidth: true
-                visible: opcion.activada || !opcion.posible
-                horizontalAlignment: Text.AlignRight
-                wrapMode: Text.Wrap
-                text: !opcion.posible ? i18n("No cabe en este equipo") : opcion.lista ? i18n("Activada") : i18n("Activada. Se descarga sola mientras usas el equipo.")
-                color: opcion.activada ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
-            }
+        QQC2.Label {
+            Layout.fillWidth: true
+            visible: opcion.activada || !opcion.posible
+            horizontalAlignment: Text.AlignRight
+            wrapMode: Text.Wrap
+            text: !opcion.posible ? i18n("No cabe en este equipo") : opcion.lista ? i18n("Activada") : i18n("Activada. Se descarga sola mientras usas el equipo.")
+            color: opcion.activada ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
         }
     }
 
@@ -187,7 +174,7 @@ Kirigami.Page {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
-                    text: [i18n("Tu ordenador trae un asistente. Pídele las cosas con tus palabras y las hace por ti."), i18n("Puedes activarlos ahora o más tarde, en los Ajustes del asistente. Te pedirá tu contraseña."), i18n("El asistente se abre desde el menú de inicio o con la tecla Windows y la letra I.")][page.paso]
+                    text: [i18n("Tu ordenador trae un asistente. Pídele las cosas con tus palabras y las hace por ti."), i18n("Puedes activarlos ahora o más tarde, en el Centro de S.O.I.A. Te pedirá tu contraseña."), i18n("El asistente se abre desde el menú de inicio o con la tecla Windows y la letra I.")][page.paso]
                 }
 
                 // Paso 1: qué es.
@@ -234,7 +221,7 @@ Kirigami.Page {
                     titulo: i18n("Buscar en tus documentos")
                     texto: {
                         const total = (page.busqueda.status.busqueda || {}).tamano_mib || 0;
-                        const que = i18n("Pregúntale cuándo acaba la garantía de la lavadora y lo busca en tus papeles. Tú eliges en qué carpetas, en Ajustes.");
+                        const que = i18n("Pregúntale cuándo acaba la garantía de la lavadora y lo busca en tus papeles. Tú eliges en qué carpetas, en el Centro de S.O.I.A.");
                         return total > 0 ? que + " " + i18n("Descarga %1.", page.tamano(total)) : que;
                     }
                     activada: page.busqueda.status.activada === true

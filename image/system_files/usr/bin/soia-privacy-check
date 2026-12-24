@@ -6,10 +6,15 @@
 #                   CI comprueba que ambos coinciden).
 #
 # Uso: sudo soia-privacy-check [--sin-color]
+#      soia-privacy-check --json   lo que enseña el Centro de S.O.I.A. (f9-centro), sin root
 # Sin root funciona, pero ss no puede mostrar qué proceso tiene cada conexión.
 #
 # Código de salida: 0 si todo está documentado, 1 si hay algo sin documentar, 2 si error.
 set -uo pipefail
+
+if [[ "${1:-}" == --json ]]; then
+    exec env PYTHONPATH=/usr/share/soia/core python3 -P -m soia_core privacidad
+fi
 
 LIST=/usr/share/soia/conexiones.list
 DOC=/usr/share/doc/soia/conexiones.md

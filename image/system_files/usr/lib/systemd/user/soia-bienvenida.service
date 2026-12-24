@@ -1,6 +1,6 @@
 [Unit]
 Description=SOIA: bienvenida del primer inicio de sesión
-# Una sola vez por persona (f9-bienvenida). Se puede volver a ver en el Asistente, en Ajustes.
+# Una sola vez por persona (f9-bienvenida). Se puede volver a ver en el Centro de S.O.I.A.
 ConditionPathExists=!%E/soia/bienvenida-vista
 # Con el escritorio ya puesto: si no, la ventana sale antes que la barra.
 After=graphical-session.target plasma-plasmashell.service
