@@ -67,7 +67,8 @@ argumentos pasan la misma validación y un cambio se confirma igual. Una consult
 - La frase tiene que ser **toda** la petición: «no pongas el modo oscuro» o «pon el modo oscuro
   cuando anochezca» le tocan al modelo. Pon solo frases que no dejen dudas; ante la duda, ninguna.
 - Dan igual las mayúsculas, las tildes, los signos, la cortesía («oye, ¿puedes…, por favor?») y lo
-  que enlaza con lo que se hablaba («vale, y ahora…»): no hace falta escribirlas. Con «¿puedes…?» o «quiero…», el verbo va en infinitivo: ponlo también.
+  que enlaza con lo que se hablaba («vale, y ahora…»): no hace falta escribirlas. Con «¿puedes…?» o
+  «quiero…», el verbo va en infinitivo: ponlo también.
 - Si con frases no basta (en «recuérdame a las 6 llamar al médico» hay que separar el cuándo del
   qué), `tool.py` puede llevar además `understand(request)`: devuelve los argumentos, o `None` si no
   está claro. Con reglas fijas y sin efectos.
