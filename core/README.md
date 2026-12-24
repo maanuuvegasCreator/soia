@@ -18,6 +18,7 @@ biblioteca estándar del Python de la imagen.
 | `soia_core/listen.py` | Voz de entrada (`f6-voz-entrada`, decisión 47): catálogo `/usr/share/soia/escucha.toml` y selector de nivel (en la VRAM van antes el chat y la voz), grabación del micrófono con `pw-record` (argumentos fijos, sin shell) solo mientras corre `soia-escuchar`, detector de voz que para al callarse y cliente del servicio de escucha por socket Unix (`/run/soia-ia/escucha.sock`). El audio no toca el disco. |
 | `soia_core/evaluation.py` | Prueba de elección de herramientas: pasa los casos de `tools/evaluacion.toml` contra el modelo real, igual que pregunta el agente pero sin ejecutar nada, da la nota y compara la de antes y la de después de un cambio (`compare`, decisión 64). |
 | `soia_core/llm.py`, `agent.py`, `daemon.py` | Daemon del agente (`f3-daemon-agente`): motor por socket Unix, ciclo con salida restringida y socket de la sesión para la interfaz. |
+| `soia_core/text_help.py` | Ayuda con un texto seleccionado (`f11-texto`, decisión 80): resumir, corregir, traducir o explicar. Sin herramientas a la vista del modelo y sin guardar nada; párrafo a párrafo cuando el resultado puede ocupar el sitio del texto. |
 | `python -m soia_core` | `comprobar`, `esquema`, `hardware`, `modelo`, `voz`, `decir`, `escucha`, `escuchar`, `evaluar`, `comparar`, `agente` y `preguntar` (`decir` y `escuchar` son lo que ejecutan `/usr/bin/soia-decir` y `/usr/bin/soia-escuchar`). |
 
 ## Qué falta (siguientes tareas)

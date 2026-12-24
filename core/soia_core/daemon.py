@@ -17,6 +17,13 @@ Si la interfaz cierra la conexión antes de tiempo, la pregunta se cancela y el 
 
     → {"preparar": true}                   al abrir el Asistente: carga ya el modelo
 
+Ayuda con un texto seleccionado (f11-texto). Sin herramientas y sin guardar nada; el resultado
+solo se devuelve. `accion`: resumir, corregir, traducir (con `idioma`) o explicar. Admite
+`"en_directo": true`, con las líneas `parcial`:
+
+    → {"texto": "...", "accion": "traducir", "idioma": "inglés"}
+    ← {"respuesta": "...", "error": null}
+
 Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuario pulsa):
 
     → {"confirmar": "<id de pendiente>"}   ← ... "hecho": {entrada del historial}
@@ -91,8 +98,11 @@ from .reminders import ReminderError, notice
 from .routines import RoutineError
 from .search import Index, Indexer
 from .suggestions import SuggestionError
+from .text_help import MAX_TEXT, TextHelpError, check, help_with_text
 
 MAX_REQUEST = 16_000  # bytes por petición
+# Con un texto seleccionado: cada carácter puede ocupar hasta 6 bytes en JSON (\u00e1).
+MAX_TEXT_REQUEST = 6 * MAX_TEXT + 1_000
 
 
 def default_socket() -> Path:
@@ -111,6 +121,27 @@ def _text_field(data: dict[str, object], key: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError
     return value.strip()
+
+
+def _text_help(
+    agent: Agent, data: dict[str, object], progress: Progress | None
+) -> dict[str, object]:
+    """Resumir, corregir, traducir o explicar un texto. No pasa por el catálogo."""
+    live = data.pop("en_directo", False)
+    if not isinstance(live, bool) or not data.keys() <= {"texto", "accion", "idioma"}:
+        raise ValueError
+    try:
+        action, language = check(data.get("accion"), data["texto"], data.get("idioma"))
+    except TextHelpError as exc:
+        return {"respuesta": str(exc), "error": "texto no válido"}
+
+    def on_partial(text: str) -> None:
+        if progress is not None:
+            progress({"parcial": text})
+
+    text = str(data["texto"])
+    shown = on_partial if live else None
+    return help_with_text(agent.model, action, text, language, shown).to_dict()
 
 
 def _change(
@@ -133,12 +164,14 @@ def _change(
 
 def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[str, object]:
     """Atiende una línea del protocolo. Nunca lanza: siempre devuelve una respuesta."""
-    if len(line) > MAX_REQUEST:
+    if len(line) > (MAX_TEXT_REQUEST if b'"texto"' in line else MAX_REQUEST):
         return _reply("La petición es demasiado larga.", "peticion demasiado larga")
     try:
         data = json.loads(line)
         if not isinstance(data, dict):
             raise ValueError
+        if "texto" in data:
+            return _text_help(agent, data, progress)
         options = {
             name: data.pop(name)
             for name in ("en_directo", "seguir")
@@ -414,7 +447,7 @@ if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay soc
         server: _Server
 
         def handle(self) -> None:
-            line = self.rfile.readline(MAX_REQUEST + 1)
+            line = self.rfile.readline(MAX_TEXT_REQUEST + 1)
             if not line:
                 return
             agent = self.server.agent
@@ -426,6 +459,8 @@ if sys.platform != "win32":  # SOIA es Linux; en Windows (desarrollo) no hay soc
             self._progress(reply)
             if "acciones" in reply and b'"peticion"' in line:
                 agent.prime()
+            elif "acciones" not in reply:  # ayuda con un texto: ha ocupado el motor
+                agent.prepare()  # que la próxima pregunta no espere a que relea lo suyo
 
         def _progress(self, data: dict[str, object]) -> None:
             with contextlib.suppress(OSError):  # la persona ha cancelado o cerrado la ventana
