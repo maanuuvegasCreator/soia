@@ -444,7 +444,7 @@ Kirigami.ApplicationWindow {
                 text: i18n("Rutinas")
                 icon.name: "view-calendar-tasks"
                 displayHint: Kirigami.DisplayHint.KeepVisible
-                tooltip: i18n("Lo que se hace solo cada día, semana o mes")
+                tooltip: i18n("Lo que se hace solo y los recordatorios")
                 onTriggered: root.pageStack.push(routinesPage)
             },
             Kirigami.Action {

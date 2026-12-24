@@ -89,7 +89,7 @@ class Executor:
         proposal = self._take(proposal_id)
         tool = proposal.call.tool
         assert tool is not None
-        return self._execute(tool, proposal.call.arguments)
+        return self._execute(tool, proposal.plan.fixed_arguments or proposal.call.arguments)
 
     def run_routine(self, routine: Routine) -> dict[str, object]:
         """Una rutina que toca (la persona la confirmó al crearla): igual que confirmar.

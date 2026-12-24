@@ -58,6 +58,9 @@ def catalog() -> Catalog:
         ("¿Qué trae la última actualización?", "system_updates", {}),
         ("¿Hace falta que reinicie el ordenador?", "system_updates", {}),
         ("¿Qué versión de S.O.I.A. tengo?", "system_updates", {}),
+        ("¿Qué recordatorios tengo?", "list_routines", {}),
+        ("Ya no me recuerdes lo de las plantas", "delete_routine", {"rutina": "las plantas"}),
+        ("Quita la alarma de las 7", "delete_routine", {"rutina": "las 7"}),
     ],
 )
 def test_clear_requests(
