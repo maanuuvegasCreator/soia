@@ -213,7 +213,7 @@ fases:
       - {id: f10-internet, titulo: "Internet: qué falla y cómo arreglarlo", estado: en_curso, nota: "Escrita y con pruebas; falta medir el acierto y la revisión de privacidad.", responsable: Donovan, suplente: Jorge, depende: [f10-dos-pasos]}
       - {id: f10-sonido, titulo: "Sonido: volumen, silencio y salida", estado: hecho, fecha: 2026-12-24, pr: 140, responsable: Alejandro, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-programas, titulo: "Programas: abrir, actualizar y quitar", estado: hecho, fecha: 2026-12-24, pr: 155, nota: "Vista en una VM el 24/12 (abrir, instalar, actualizar, quitar y deshacer).", responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
-      - {id: f10-archivos, titulo: "Archivos: encontrar, mover, renombrar y ordenar, sin borrar nunca", estado: en_curso, nota: "Vista con el agente de verdad en una VM el 24/12; falta medir el acierto.", responsable: Alejandro, suplente: Ramirazo, depende: [f10-dos-pasos]}
+      - {id: f10-archivos, titulo: "Archivos: encontrar, mover, renombrar y ordenar, sin borrar nunca", estado: hecho, fecha: 2026-12-24, pr: 160, nota: "Vista con el agente de verdad en una VM el 24/12.", responsable: Alejandro, suplente: Ramirazo, depende: [f10-dos-pasos]}
       - {id: f10-impresoras, titulo: "Impresoras: por qué no imprime", estado: hecho, fecha: 2026-12-24, pr: 156, nota: "Probada en una VM con impresoras de mentira; no hay ninguna de verdad para probar.", responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos]}
       - {id: f10-novedades, titulo: "Actualizaciones: qué ha cambiado y si falta reiniciar", estado: hecho, fecha: 2026-12-24, responsable: Jorge, suplente: Donovan, depende: [f10-dos-pasos], pr: 141}
       - {id: f10-recordatorios, titulo: "Recordatorios y alarmas", estado: hecho, fecha: 2026-12-24, pr: 145, nota: "Visto y oído en una VM el 24/12.", responsable: Donovan, suplente: Alejandro, depende: [f10-dos-pasos]}
@@ -225,10 +225,10 @@ fases:
     peso: 20
     validacion: {validada: false, validada_por: null, fecha: null}
     tareas:
-      - {id: f11-barra-rapida, titulo: "Barra rápida para preguntar encima de cualquier ventana", estado: pendiente, responsable: Alejandro, suplente: Ramirazo}
+      - {id: f11-barra-rapida, titulo: "Barra rápida para preguntar encima de cualquier ventana", estado: hecho, fecha: 2026-12-24, pr: 167, nota: "Vista en una VM el 24/12, encima de varias ventanas.", responsable: Alejandro, suplente: Ramirazo}
       - {id: f11-texto, titulo: "Resumir, corregir, traducir o explicar el texto seleccionado", estado: en_curso, responsable: Ramirazo, suplente: Alejandro, nota: "Hecha y medida la parte del modelo (decisión 80). Falta la del escritorio, sobre la barra rápida, y probarla en una VM."}
       - {id: f11-archivo, titulo: "Preguntar por un archivo desde el explorador", estado: pendiente, responsable: Alejandro, suplente: Donovan}
-      - {id: f11-explicar-error, titulo: "Explicar un aviso o un error y qué se puede hacer", estado: en_curso, nota: "Escrita y probada; falta verla en una VM y medir el acierto.", responsable: Donovan, suplente: Ramirazo}
+      - {id: f11-explicar-error, titulo: "Explicar un aviso o un error y qué se puede hacer", estado: hecho, fecha: 2026-12-24, pr: 165, nota: "Vista en una VM el 24/12, con un programa que se cierra solo.", responsable: Donovan, suplente: Ramirazo}
       - {id: f11-conocer, titulo: "Proponer recordar algo de la persona cuando lo nota, siempre con permiso", estado: pendiente, responsable: Donovan, suplente: Ramirazo}
       - {id: f11-vision, titulo: "Experimento: entender imágenes y capturas en un equipo de 8 GB", estado: pendiente, responsable: Ramirazo, suplente: Jorge}
 

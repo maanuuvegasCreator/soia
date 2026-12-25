@@ -31,8 +31,11 @@ public:
     QString socketPath() const;
 
     // Todas ignoran la llamada si ya hay un mensaje en curso.
-    // `follow`: sigue la conversación que se ve en la ventana («¿y el disco?»).
-    Q_INVOKABLE void ask(const QString &text, bool follow);
+    // `follow`: sigue la conversación que se ve en la ventana («¿y el disco?»), que se llama
+    // `talk`: el agente lleva una por ventana (decisión 76).
+    Q_INVOKABLE void ask(const QString &text, bool follow, const QString &talk);
+    // Lo que ya se ha enseñado en esa conversación, para seguirla en otra ventana.
+    Q_INVOKABLE void requestConversation(const QString &talk);
     // Carga ya la IA para que la primera pregunta no espere (no contesta nada útil).
     Q_INVOKABLE void prepare();
     // Fase 4: solo se envían cuando el usuario pulsa el botón correspondiente.

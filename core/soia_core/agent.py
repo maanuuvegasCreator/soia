@@ -47,6 +47,7 @@ from .phrases import orders, verb
 from .reminders import Reminders
 from .routines import Routines
 from .suggestions import Settings, Suggestion, find
+from .talk import Talk, Talks
 from .tool import TOOL_FAILURES, ArgumentError, NothingToDo, Tool
 
 MAX_STEPS = 4  # llamadas a herramientas de lectura antes de dar una respuesta
@@ -302,7 +303,8 @@ class Agent:
         self.suggestions = suggestions or Settings()
         self.reminders = reminders or Reminders()
         self._offer(catalog.for_level(level()))
-        self._turns: list[list[dict[str, str]]] = []  # los mensajes de cada pregunta
+        self.talks = Talks()
+        self._talk = Talk()  # la de la última pregunta
         # Lo que espera a que se contesten unos cambios, y los ids que faltan por contestar.
         self._waiting: tuple[set[str], list[Call]] = (set(), [])
 
@@ -324,8 +326,9 @@ class Agent:
             self._offer(fitting)
 
     def new_conversation(self) -> None:
-        """Olvida lo que se estaba hablando (no la memoria de preferencias)."""
-        self._turns.clear()
+        """Olvida lo que se estaba hablando en todas las ventanas (no la memoria)."""
+        self.talks.clear()
+        self._talk = Talk()
 
     def cancel(self) -> None:
         """Deja la pregunta en curso: el motor para de trabajar en ella."""
@@ -340,7 +343,7 @@ class Agent:
 
     def prime(self) -> None:
         """Lee ya la conversación hasta aquí, en segundo plano, para la pregunta siguiente."""
-        if isinstance(self.model, LlamaClient) and self._turns and self.model.warm():
+        if isinstance(self.model, LlamaClient) and self._talk.turns and self.model.warm():
             # Con una pregunta vacía detrás: la plantilla de Qwen3 escribe la última respuesta
             # de otra forma si no le sigue nada, y lo leído no serviría para la pregunta real.
             messages = [*self._opening(self.memory.texts()), {"role": "user", "content": ""}]
@@ -348,14 +351,25 @@ class Agent:
                 target=self.model.prime, args=(messages,), name="leer", daemon=True
             ).start()
 
-    def handle(self, request: str, progress: Progress | None = None, follow: bool = False) -> Reply:
+    def handle(
+        self,
+        request: str,
+        progress: Progress | None = None,
+        follow: bool = False,
+        talk: str = "",
+    ) -> Reply:
         """Contesta a una petición. `progress` recibe lo que va pasando, para enseñarlo:
         `{"consultando": qué}`, `{"consultado": datos}` y `{"parcial": texto}` (lo escrito
         hasta ahora). Con `follow` sigue la conversación anterior («¿y el disco?»); si no,
-        empieza otra."""
+        empieza otra. `talk` es de qué ventana (decisión 76)."""
         self._match_model()
-        if not follow:
-            self.new_conversation()
+        self._talk = self.talks.open(talk, follow)
+        reply = self._reply_to(request, progress)
+        if reply.error is None:
+            self._talk.note(request, reply.to_dict())
+        return reply
+
+    def _reply_to(self, request: str, progress: Progress | None) -> Reply:
         if (quick := self._shortcut(request, progress)) is not None:
             return quick
         if (several := self._several(request, progress)) is not None:
@@ -370,8 +384,9 @@ class Agent:
         try:
             reply, said = self._answer(messages, progress)
         except ContextFullError as exc:
-            if self._turns:  # sin lo que se ha hablado antes, cabe
-                return self.handle(request, progress)
+            if self._talk.turns:  # sin lo que se ha hablado antes, cabe
+                self._talk.turns = []
+                return self._reply_to(request, progress)
             return Reply(
                 "Es demasiado texto para mí de una vez. Prueba con una pregunta más corta o "
                 "quita algo de «Lo que recuerdo».",
@@ -552,16 +567,16 @@ class Agent:
 
         if size(turn) > MAX_CONVERSATION:  # muy larga: solo lo que pidió y lo que contestó
             turn = [turn[0], turn[-1]]
-        self._turns.append(turn)
-        if sum(size(t) for t in self._turns) > MAX_CONVERSATION:
+        self._talk.turns.append(turn)
+        if sum(size(t) for t in self._talk.turns) > MAX_CONVERSATION:
             # Se deja solo la última, y no la que sobra: así no hay que releer casi todo en
             # cada pregunta a partir de aquí.
-            self._turns = [turn] if size(turn) <= MAX_CONVERSATION else []
+            self._talk.turns = [turn] if size(turn) <= MAX_CONVERSATION else []
 
     def _opening(self, remembered: list[str]) -> list[dict[str, str]]:
         """Las instrucciones, lo que recuerda de la persona y lo último que se ha hablado."""
         system = {"role": "system", "content": self.system + prompt_section(remembered)}
-        return [system, *(message for turn in self._turns for message in turn)]
+        return [system, *(message for turn in self._talk.turns for message in turn)]
 
     def _ask(self, messages: list[dict[str, str]], progress: Progress | None) -> str:
         if progress is None or not isinstance(self.model, StreamingModel):

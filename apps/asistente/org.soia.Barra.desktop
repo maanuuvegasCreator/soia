@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Barra rápida de S.O.I.A.
+GenericName=Preguntar a la IA sin cambiar de ventana
+Comment=Pregunta o pide algo encima de lo que estés haciendo; nada de lo que escribes sale de tu equipo
+Exec=soia-asistente --barra
+Icon=dialog-messages
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+X-KDE-Shortcuts=Meta+Space

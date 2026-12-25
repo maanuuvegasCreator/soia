@@ -6,8 +6,9 @@ Protocolo (una línea JSON por petición y por respuesta, UTF-8):
     ← {"respuesta": "...", "acciones": [...], "pendiente": {...} | null, "error": null}
 
 Con `"seguir": true` en la petición, sigue la conversación anterior («¿y el disco?»); si no,
-empieza otra. Con `"en_directo": true`, antes de esa línea llegan otras con lo que va pasando
-(decisión 58); la última, con `respuesta`, es la que cuenta y sustituye a lo escrito:
+empieza otra. Cada ventana lleva la suya con `"conversacion": "<nombre>"` (decisión 76).
+Con `"en_directo": true`, antes de esa línea llegan otras con lo que va pasando (decisión 58);
+la última, con `respuesta`, es la que cuenta y sustituye a lo escrito:
 
     ← {"consultando": "Medir el uso del procesador y de la memoria."}
     ← {"consultado": "Memoria: quedan libres 3,7 GB de 7,7 GB. …"}      (los datos, ya)
@@ -16,6 +17,10 @@ empieza otra. Con `"en_directo": true`, antes de esa línea llegan otras con lo 
 Si la interfaz cierra la conexión antes de tiempo, la pregunta se cancela y el motor para.
 
     → {"preparar": true}                   al abrir el Asistente: carga ya el modelo
+    → {"conversacion": "<nombre>"}         ← ... "conversacion": [lo que se ha enseñado en ella]
+
+  Cada elemento es una respuesta con su "peticion" (null si fue un botón). Las propuestas que ya
+  se contestaron van en "contestados". Sirve para seguir en la ventana lo de la barra rápida.
 
 Ayuda con un texto seleccionado (f11-texto). Sin herramientas y sin guardar nada; el resultado
 solo se devuelve. `accion`: resumir, corregir, traducir (con `idioma`) o explicar. Admite
@@ -98,6 +103,7 @@ from .reminders import ReminderError, notice
 from .routines import RoutineError
 from .search import Index, Indexer
 from .suggestions import SuggestionError
+from .talk import NAME
 from .text_help import MAX_TEXT, TextHelpError, check, help_with_text
 
 MAX_REQUEST = 16_000  # bytes por petición
@@ -121,6 +127,14 @@ def _text_field(data: dict[str, object], key: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError
     return value.strip()
+
+
+def _talk_name(value: object) -> str:
+    if value == "":
+        return ""
+    if not isinstance(value, str) or not NAME.fullmatch(value):
+        raise ValueError
+    return value
 
 
 def _text_help(
@@ -177,6 +191,7 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
             for name in ("en_directo", "seguir")
             if "peticion" in data and name in data
         }
+        talk = _talk_name(data.pop("conversacion", "")) if "peticion" in data else ""
         if len(data) != 1 or not all(isinstance(value, bool) for value in options.values()):
             raise ValueError
         key = next(iter(data))
@@ -184,7 +199,9 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
         if key == "peticion":
             live = progress if options.get("en_directo") else None
             follow = options.get("seguir", False)
-            return agent.handle(_text_field(data, key), live, follow).to_dict()
+            return agent.handle(_text_field(data, key), live, follow, talk).to_dict()
+        if key == "conversacion":
+            return _reply("", conversacion=agent.talks.seen(_talk_name(data[key])))
         if key == "preparar" and data[key] is True:
             agent.prepare()
             return _reply("")
@@ -197,11 +214,16 @@ def answer(agent: Agent, line: bytes, progress: Progress | None = None) -> dict[
                     reply = _reply("De acuerdo, no cambio nada.")
                     for proposal in ids:
                         executor.cancel(proposal)
-            finally:  # aunque el cambio haya fallado
-                later = agent.settled(ids)
-            return {**reply, "respuesta": f"{reply['respuesta']} {later}".strip()}
+            except ExecutorError as exc:  # lo que esperaba a que se contestara se hace igual
+                reply = _reply(str(exc), str(exc))
+            reply["respuesta"] = f"{reply['respuesta']} {agent.settled(ids)}".strip()
+            agent.talks.answered(ids, reply)
+            return reply
         if key == "deshacer":  # lo último que se hizo, lo primero
-            return _change(executor.undo, _text_field(data, key).split()[::-1], "deshecho")
+            ids = _text_field(data, key).split()[::-1]
+            reply = _change(executor.undo, ids, "deshecho")
+            agent.talks.answered(ids, reply)
+            return reply
         if key == "historial" and data[key] is True:
             entries = [e.public() for e in executor.history.entries()]
             return _reply("", historial=entries)
