@@ -47,6 +47,7 @@ disco?». **Nueva conversación** (o **Ctrl+N**) empieza de cero, y al cerrar la
 | Saber por qué va lento | «¿Por qué va lento el ordenador?» | No, solo mira |
 | Ver el espacio libre | «¿Cuánto espacio me queda?», «¿Qué ocupa más en Descargas?» | No, solo mira |
 | Conocer tu equipo | «¿Qué procesador y gráfica tengo?», «¿Cuánta memoria tengo?» | No, solo mira |
+| Saber por qué no va internet | «No me va internet», «¿A qué wifi estoy conectado?» | No, solo mira |
 | Saber qué trae una actualización | «¿Está el sistema actualizado?», «¿Hace falta reiniciar?» | No, solo mira |
 | Entender un aviso o un error | «¿Qué significa “permiso denegado”?», «¿Por qué se ha cerrado Firefox?», «¿Qué ha fallado?» | No, solo mira |
 | Saber por qué no imprime | «No puedo imprimir», «¿Cuánta tinta queda?» | No, solo mira |

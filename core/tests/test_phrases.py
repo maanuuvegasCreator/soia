@@ -66,6 +66,11 @@ def catalog() -> Catalog:
         ("¿Qué recordatorios tengo?", "list_routines", {}),
         ("Ya no me recuerdes lo de las plantas", "delete_routine", {"rutina": "las plantas"}),
         ("Quita la alarma de las 7", "delete_routine", {"rutina": "las 7"}),
+        ("No me va internet", "network_status", {}),
+        ("¿Por qué no funciona el Wi-Fi?", "network_status", {}),
+        ("La wifi va fatal, ¿qué le pasa?", "network_status", {}),
+        ("¿A qué wifi estoy conectada?", "network_status", {}),
+        ("¿Tengo internet?", "network_status", {}),
     ],
 )
 def test_clear_requests(
@@ -96,6 +101,9 @@ def test_clear_requests(
         "Actualiza el sistema",
         "Reinicia el ordenador",
         "¿Tengo Firefox actualizado?",
+        "Busca en internet qué tiempo hará mañana",
+        "Quita la wifi",
+        "¿Tú tienes internet?",
         "Limpia la carpeta de Documentos",
         "Quita de Descargas lo que tenga más de 0 días",  # el argumento no vale
         "Quita de Descargas lo que tenga más de -5 días",
