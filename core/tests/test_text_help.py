@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Sequence
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,7 @@ from soia_core.text_help import (
     TRANSLATION_EXAMPLES,
     TextAction,
     TextHelpError,
+    changes,
     check,
     groups,
     help_with_text,
@@ -165,8 +167,61 @@ def test_half_a_text_is_never_given_as_corrected() -> None:
     cut = '{"responder": "Una frase entera y otra a med'
     corrected = help_with_text(FakeModel(lambda _: cut), TextAction.CORRECT, "Un texto")
     assert corrected.error == "respuesta incompleta" and "Una frase" not in corrected.text
+    assert not corrected.ready and corrected.changes is None
     summary = help_with_text(FakeModel(lambda _: cut), TextAction.SUMMARIZE, "Un texto")
     assert summary.error is None and summary.text == "Una frase entera y otra a…"
+    assert summary.ready and summary.changes is None
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        ("Hola, Ana.", "Hola, Ana.", []),
+        (
+            "Te llamo despues, Ana.",
+            "Te llamo después, Ana.",
+            [
+                ("igual", "Te llamo "),
+                ("quita", "despues"),
+                ("pone", "después"),
+                ("igual", ", Ana."),
+            ],
+        ),
+        (  # dos palabras que se juntan
+            "No voy por que llueve",
+            "No voy porque llueve",
+            [("igual", "No voy "), ("quita", "por que"), ("pone", "porque"), ("igual", " llueve")],
+        ),
+        (  # solo se añade
+            "Hola Ana",
+            "¡Hola, Ana!",
+            [("pone", "¡"), ("igual", "Hola"), ("pone", ","), ("igual", " Ana"), ("pone", "!")],
+        ),
+        ("Hola Ana .", "Hola Ana.", [("igual", "Hola Ana"), ("quita", " ."), ("pone", ".")]),
+        ("Uno.\n\ndos", "Uno.\n\nDos", [("igual", "Uno.\n\n"), ("quita", "dos"), ("pone", "Dos")]),
+    ],
+)
+def test_changes_are_shown_by_words(
+    before: str, after: str, expected: list[tuple[str, str]]
+) -> None:
+    assert list(changes([(before, after)])) == expected
+
+
+def test_changes_give_back_both_texts() -> None:
+    before = "  Oy no boy,  por que e perdido\n\nlas yaves . "
+    after = "  Hoy no voy, porque he perdido\n\nlas llaves. "
+    found = changes([(before, after)] * 3)
+    assert "".join(text for kind, text in found if kind != "pone") == before * 3
+    assert "".join(text for kind, text in found if kind != "quita") == after * 3
+    kinds = [kind for kind, _ in found]
+    assert all(one != other for one, other in pairwise(kinds))
+
+
+def test_correcting_says_what_changes() -> None:
+    model = FakeModel(lambda text: said(text.replace("oy", "hoy")))
+    result = help_with_text(model, TextAction.CORRECT, "Es oy.\n")
+    assert result.changes == (("igual", "Es "), ("quita", "oy"), ("pone", "hoy"), ("igual", ".\n"))
+    assert help_with_text(model, TextAction.CORRECT, "Bien.").changes == ()
 
 
 @pytest.mark.parametrize("raw", ["", "no es json", "[]", said("  "), '{"otra": "x"}'])
@@ -184,6 +239,7 @@ def test_engine_problems_are_explained() -> None:
 
     just_installed = help_with_text(failing(NoModelError(NO_MODEL)), TextAction.EXPLAIN, "x")
     assert just_installed.text == NO_MODEL and just_installed.error is None
+    assert not just_installed.ready  # es un aviso: no se puede copiar como si fuera el resumen
     full = help_with_text(failing(ContextFullError("lleno")), TextAction.EXPLAIN, "x")
     assert "demasiado texto" in full.text and full.error == "lleno"
     down = help_with_text(failing(LlmError("apagado")), TextAction.EXPLAIN, "x")
@@ -228,13 +284,21 @@ def test_protocol_returns_the_result_and_remembers_nothing(tmp_path: Path) -> No
     agent = Agent(load_catalog(GOOD), model)
     lines: list[dict[str, object]] = []
     line = request(texto="hola", accion="corregir", en_directo=True)
-    assert answer(agent, line, lines.append) == {"respuesta": "HOLA", "error": None}
+    assert answer(agent, line, lines.append) == {
+        "respuesta": "HOLA",
+        "listo": True,
+        "error": None,
+        "cambios": [["quita", "hola"], ["pone", "HOLA"]],
+    }
     assert lines[-1] == {"parcial": "HOLA"}
-    assert agent._turns == [] and agent.executor.history.entries() == []
+    assert agent.talks._by_name == {} and agent.executor.history.entries() == []
 
     lines.clear()
     assert answer(agent, request(texto="hola", accion="resumir"), lines.append)["error"] is None
     assert lines == []  # sin «en_directo», solo el resultado
+    assert "cambios" not in answer(agent, request(texto="hola", accion="resumir"))
+    bad = answer(agent, request(texto=" ", accion="resumir"))
+    assert bad["listo"] is False and bad["error"] == "texto no válido"
 
 
 def test_protocol_rejects_what_is_not_a_text_request() -> None:

@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from enum import Enum
 
 from .agent import partial_answer, tidy_cut
@@ -39,6 +40,9 @@ MAX_PIECE = 1_200  # caracteres por trozo al corregir o traducir (unos 400 token
 GROUPED = 400  # caracteres de los párrafos que van juntos…
 SHORT = 80  # …aunque uno así de corto va siempre con el anterior, si cabe
 BLANK_LINE = re.compile(r"\n[^\S\n]*\n")
+# Una palabra o un signo, con los espacios que lleva delante. Sueltos, los espacios serían la
+# mitad de las piezas, todas iguales, y comparar un texto largo tardaría muchísimo.
+WORD = re.compile(r"\s*(?:\w+|[^\w\s])|\s+")
 
 # Solo los que los modelos escriben bien. En francés, alemán, italiano y portugués el de 1,7B y el
 # de 4B cambian a veces lo que dice («¿puedes ayudarme?» → «¿puedo ayudarte?»), y en catalán,
@@ -128,11 +132,56 @@ class TextHelpError(ValueError):
 
 @dataclass(frozen=True)
 class TextResult:
+    """Lo que se le enseña a la persona. `ready` dice si es el resultado, que se puede copiar, o
+    solo un aviso («Todavía no hay ningún modelo…»)."""
+
     text: str
     error: str | None = None
+    ready: bool = False
+    changes: tuple[tuple[str, str], ...] | None = None  # solo al corregir
 
     def to_dict(self) -> dict[str, object]:
-        return {"respuesta": self.text, "error": self.error}
+        reply: dict[str, object] = {
+            "respuesta": self.text,
+            "listo": self.ready,
+            "error": self.error,
+        }
+        if self.changes is not None:
+            reply["cambios"] = [list(change) for change in self.changes]
+        return reply
+
+
+def changes(pairs: Iterable[tuple[str, str]]) -> tuple[tuple[str, str], ...]:
+    """Qué cambia, por palabras: («igual» | «quita» | «pone», trozo). Vacío si nada. Juntando
+    «igual» y «quita» sale el texto de antes; con «igual» y «pone», el de después.
+
+    Recibe el texto a trozos, cada uno con el suyo ya cambiado: comparar de una vez uno largo y
+    repetitivo puede tardar minutos."""
+    found: list[tuple[str, str]] = []
+
+    def add(kind: str, text: str) -> None:
+        if not text:
+            return
+        if found and found[-1][0] == kind:
+            text = found.pop()[1] + text
+        found.append((kind, text))
+
+    for before, after in pairs:
+        old, new = WORD.findall(before), WORD.findall(after)
+        for tag, a, b, c, d in SequenceMatcher(None, old, new).get_opcodes():
+            gone, come = "".join(old[a:b]), "".join(new[c:d])
+            if tag == "equal":
+                add("igual", gone)
+                continue
+            # El espacio de delante no ha cambiado: que no salga tachado y vuelto a poner.
+            shorter = min(gone, come, key=len)
+            space = shorter[: len(shorter) - len(shorter.lstrip())]
+            if gone.startswith(space) and come.startswith(space):
+                add("igual", space)
+                gone, come = gone[len(space) :], come[len(space) :]
+            add("quita", gone)
+            add("pone", come)
+    return tuple(found) if any(kind != "igual" for kind, _ in found) else ()
 
 
 def pieces(text: str, limit: int = MAX_PIECE) -> tuple[str, list[tuple[str, str]]]:
@@ -245,6 +294,7 @@ def help_with_text(
         model.start()
     done, parts = pieces(text) if action.rewrites else ("", [(text.strip(), "")])
     waiting = groups(parts)
+    pairs = [(done, done)]  # cada trozo y el suyo ya cambiado
     try:
         while waiting:
             group = waiting.pop(0)
@@ -260,13 +310,15 @@ def help_with_text(
                     )
                 written = tidy_cut(cut)
             if len(group) == 1:
-                done += written.strip() + group[0][1]
-                continue
-            paragraphs = [x.strip() for x in BLANK_LINE.split(written.strip())]
+                paragraphs = [written.strip()]
+            else:
+                paragraphs = [x.strip() for x in BLANK_LINE.split(written.strip())]
             if len(paragraphs) != len(group) or not all(paragraphs):
                 waiting = [[part] for part in group] + waiting
                 continue
-            done += "".join(new + gap for new, (_, gap) in zip(paragraphs, group, strict=True))
+            for new, (piece, gap) in zip(paragraphs, group, strict=True):
+                done += new + gap
+                pairs.append((piece + gap, new + gap))
     except NoModelError as exc:  # recién instalado: se explica, no es un error
         return TextResult(str(exc))
     except ContextFullError as exc:
@@ -278,7 +330,8 @@ def help_with_text(
     finally:
         if isinstance(model, LlamaClient):
             model.forget_prompt()
-    return TextResult(done)
+    corrected = action is TextAction.CORRECT
+    return TextResult(done, ready=True, changes=changes(pairs) if corrected else None)
 
 
 def _ask(

@@ -27,7 +27,10 @@ solo se devuelve. `accion`: resumir, corregir, traducir (con `idioma`) o explica
 `"en_directo": true`, con las líneas `parcial`:
 
     → {"texto": "...", "accion": "traducir", "idioma": "inglés"}
-    ← {"respuesta": "...", "error": null}
+    ← {"respuesta": "...", "listo": true, "error": null}
+
+  `listo` es false si no hay resultado y `respuesta` es solo un aviso. Al corregir llega también
+  "cambios": [["igual", "..."], ["quita", "..."], ["pone", "..."]], vacío si no hay ninguno.
 
 Acciones que cambian algo (fase 4; solo las envía la interfaz, cuando el usuario pulsa):
 
@@ -104,7 +107,7 @@ from .routines import RoutineError
 from .search import Index, Indexer
 from .suggestions import SuggestionError
 from .talk import NAME
-from .text_help import MAX_TEXT, TextHelpError, check, help_with_text
+from .text_help import MAX_TEXT, TextHelpError, TextResult, check, help_with_text
 
 MAX_REQUEST = 16_000  # bytes por petición
 # Con un texto seleccionado: cada carácter puede ocupar hasta 6 bytes en JSON (\u00e1).
@@ -147,7 +150,7 @@ def _text_help(
     try:
         action, language = check(data.get("accion"), data["texto"], data.get("idioma"))
     except TextHelpError as exc:
-        return {"respuesta": str(exc), "error": "texto no válido"}
+        return TextResult(str(exc), "texto no válido").to_dict()
 
     def on_partial(text: str) -> None:
         if progress is not None:
