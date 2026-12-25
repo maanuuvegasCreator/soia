@@ -85,6 +85,5 @@ delante las instrucciones del asistente. Al terminar, el agente las recupera del
 
 ## Falta
 
-- La parte del escritorio: coger la selección y enseñar el resultado, sobre la barra rápida
-  (`f11-barra-rapida`).
-- Probarlo en una VM con la imagen, y medir los niveles `alto` y `maximo`.
+- Probarlo en una VM: la parte del escritorio está escrita sobre la barra rápida (`f11-barra-rapida`).
+- Medir los niveles `alto` y `maximo`.

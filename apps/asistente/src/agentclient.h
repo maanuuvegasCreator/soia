@@ -34,6 +34,9 @@ public:
     // `follow`: sigue la conversación que se ve en la ventana («¿y el disco?»), que se llama
     // `talk`: el agente lleva una por ventana (decisión 76).
     Q_INVOKABLE void ask(const QString &text, bool follow, const QString &talk);
+    // Resume, corrige, traduce (a `language`) o explica un texto. No entra en ninguna
+    // conversación y el agente no guarda nada (decisión 80).
+    Q_INVOKABLE void helpWithText(const QString &text, const QString &action, const QString &language);
     // Lo que ya se ha enseñado en esa conversación, para seguirla en otra ventana.
     Q_INVOKABLE void requestConversation(const QString &talk);
     // Carga ya la IA para que la primera pregunta no espere (no contesta nada útil).
@@ -80,7 +83,7 @@ Q_SIGNALS:
 
 private:
     void send(const QString &key, const QJsonValue &value);
-    void sendRequest(const QJsonObject &request, int timeoutMs);
+    void sendRequest(const QJsonObject &request, int timeoutMs, qsizetype maxSize);
     void setBusy(bool busy);
     void finish();
     void onReadyRead();

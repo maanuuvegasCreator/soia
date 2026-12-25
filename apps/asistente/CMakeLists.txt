@@ -20,8 +20,8 @@ qt_add_executable(soia-asistente src/main.cpp)
 qt_add_qml_module(soia-asistente
     URI org.soia.asistente
     VERSION 1.0
-    QML_FILES src/qml/Main.qml src/qml/Barra.qml src/qml/Conversacion.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml src/qml/Ajustes.qml src/qml/Ejemplos.qml src/qml/Preparacion.qml src/qml/Bienvenida.qml
-    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp src/preparationcontrol.h src/preparationcontrol.cpp src/richtext.h src/richtext.cpp src/assistantopener.h src/assistantopener.cpp
+    QML_FILES src/qml/Main.qml src/qml/Barra.qml src/qml/TextoSeleccionado.qml src/qml/Conversacion.qml src/qml/Mensaje.qml src/qml/Historial.qml src/qml/Memoria.qml src/qml/Rutinas.qml src/qml/Voz.qml src/qml/Busqueda.qml src/qml/Actualizaciones.qml src/qml/Ajustes.qml src/qml/Ejemplos.qml src/qml/Preparacion.qml src/qml/Bienvenida.qml
+    SOURCES src/agentclient.h src/agentclient.cpp src/voicecontrol.h src/voicecontrol.cpp src/searchcontrol.h src/searchcontrol.cpp src/updatecontrol.h src/updatecontrol.cpp src/preparationcontrol.h src/preparationcontrol.cpp src/richtext.h src/richtext.cpp src/assistantopener.h src/assistantopener.cpp src/selectedtext.h src/selectedtext.cpp
 )
 
 # El registro de tipos QML generado incluye las cabeceras por su nombre.
@@ -52,3 +52,10 @@ target_include_directories(richtext-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 target_compile_definitions(richtext-test PRIVATE QT_NO_CAST_FROM_ASCII)
 target_link_libraries(richtext-test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)
 add_test(NAME richtext COMMAND richtext-test -platform offscreen)
+
+# Qué texto seleccionado se ofrece: nunca una contraseña.
+qt_add_executable(selectedtext-test tests/selectedtext_test.cpp src/selectedtext.h src/selectedtext.cpp)
+target_include_directories(selectedtext-test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(selectedtext-test PRIVATE QT_NO_CAST_FROM_ASCII)
+target_link_libraries(selectedtext-test PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)
+add_test(NAME selectedtext COMMAND selectedtext-test -platform offscreen)

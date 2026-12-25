@@ -7,6 +7,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
 class RichText : public QObject
@@ -23,4 +24,8 @@ public:
     // Lo mismo sin marcas: para copiarlo y para los lectores de pantalla.
     Q_INVOKABLE static QString plain(const QString &text);
     Q_INVOKABLE static void copy(const QString &text);
+    // Los cambios de un texto corregido, como los manda el agente ([["igual", "…"], ["quita", "…"],
+    // ["pone", "…"]]): lo que se quita, tachado, y lo que se pone, subrayado. Además del color, para
+    // que se distinga sin él. Lo que no se conoce no se enseña como si fuera del texto.
+    Q_INVOKABLE static QString changes(const QVariantList &list, const QString &removed, const QString &added);
 };

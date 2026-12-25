@@ -1,6 +1,7 @@
 #include "richtext.h"
 
 #include <QClipboard>
+#include <QColor>
 #include <QGuiApplication>
 #include <QRegularExpression>
 #include <QStringList>
@@ -125,4 +126,29 @@ QString RichText::plain(const QString &text)
 void RichText::copy(const QString &text)
 {
     QGuiApplication::clipboard()->setText(plain(text));
+}
+
+QString RichText::changes(const QVariantList &list, const QString &removed, const QString &added)
+{
+    const auto marked = [](const QString &tag, const QString &color, const QString &text) {
+        // El nombre pasa por QColor: así no puede colarse nada en la etiqueta.
+        return u"<font color=\"%1\"><%2>"_s.arg(QColor(color).name(), tag) + text + u"</%1></font>"_s.arg(tag);
+    };
+    QString out;
+    for (const QVariant &entry : list) {
+        const QVariantList change = entry.toList();
+        if (change.size() != 2) {
+            continue;
+        }
+        const QString kind = change[0].toString();
+        const QString text = change[1].toString().toHtmlEscaped().replace(u'\n', u"<br/>"_s);
+        if (kind == u"igual"_s) {
+            out += text;
+        } else if (kind == u"quita"_s) {
+            out += marked(u"s"_s, removed, text);
+        } else if (kind == u"pone"_s) {
+            out += marked(u"u"_s, added, text);
+        }
+    }
+    return out;
 }

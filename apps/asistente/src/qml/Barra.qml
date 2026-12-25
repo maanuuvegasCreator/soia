@@ -37,6 +37,7 @@ Window {
     property bool volver: false
     // Ha vuelto así: se enseña sin quitarle el teclado a la otra ventana, y se va sola.
     property bool aviso: false
+    readonly property bool ocupada: chat.ocupado || seleccionado.ocupado
 
     function toggle() {
         if (visible && active)
@@ -62,8 +63,9 @@ Window {
             // KWin da el teclado al crear la ventana: hay que volver a enseñarla.
             visible = false;
             aviso = false;
-        } else if (!chat.ocupado && !chat.hasProposal() && Date.now() - escondida > recuerdo) {
+        } else if (!ocupada && !chat.hasProposal() && Date.now() - escondida > recuerdo) {
             chat.clear();
+            seleccionado.clear();
         }
         preparer.prepare();
         visible = true;
@@ -86,18 +88,25 @@ Window {
             chat.cancel();
             return;
         }
+        if (seleccionado.ocupado) {
+            seleccionado.cancel();
+            return;
+        }
         hideBar();
         if (!chat.ocupado) {
             input.clear();
             chat.clear();
+            seleccionado.clear();
         }
     }
 
     function send() {
         const text = input.text.trim();
-        if (text.length === 0 || chat.ocupado)
+        if (text.length === 0 || ocupada)
             return;
         input.clear();
+        // Ha preguntado otra cosa: lo seleccionado ya no hace falta.
+        seleccionado.clear();
         chat.ask(text);
     }
 
@@ -121,7 +130,7 @@ Window {
 
         interval: 10 * 60 * 1000
         onTriggered: {
-            if (chat.ocupado)
+            if (barra.ocupada)
                 restart();
             else
                 Qt.quit();
@@ -149,7 +158,7 @@ Window {
         onTriggered: {
             if (Qt.application.state === Qt.ApplicationActive || !barra.visible)
                 return;
-            barra.volver = chat.ocupado;
+            barra.volver = barra.ocupada;
             barra.hideBar();
         }
     }
@@ -159,6 +168,7 @@ Window {
             sinFoco.stop();
             despedida.stop();
             aviso = false;
+            seleccionado.look();
         } else if (visible) {
             sinFoco.restart();
         }
@@ -217,7 +227,7 @@ Window {
                     background: null
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.4
                     placeholderText: chat.ocupado && chat.preguntando ? i18n("Pensando…") : i18n("Pregunta o pide algo…")
-                    enabled: !chat.ocupado
+                    enabled: !barra.ocupada
                     maximumLength: 4000
                     focus: true
                     onAccepted: barra.send()
@@ -229,6 +239,19 @@ Window {
                     text: i18n("Cancelar")
                     icon.name: "dialog-cancel"
                     onClicked: chat.cancel()
+                }
+            }
+
+            TextoSeleccionado {
+                id: seleccionado
+
+                Layout.fillWidth: true
+                altoMaximo: Screen.height * 0.4
+                permitido: !chat.ocupado
+                onTerminado: input.forceActiveFocus()
+                onOcupadoChanged: {
+                    if (!ocupado && barra.volver)
+                        Qt.callLater(barra.showNotice);
                 }
             }
 
@@ -261,7 +284,7 @@ Window {
             Kirigami.InlineMessage {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.largeSpacing
-                visible: chat.lenta
+                visible: chat.lenta || seleccionado.lento
                 text: i18n("Sigue pensando. Si llevabas un rato sin usarla, la IA se está cargando: en un equipo modesto puede tardar unos minutos. Puedes cancelar cuando quieras.")
             }
 
@@ -293,7 +316,7 @@ Window {
         // Encima de todo, porque los textos y los botones se quedan con el clic.
         Item {
             anchors.fill: columna
-            anchors.bottomMargin: columna.height - pie.y
+            anchors.bottomMargin: pie.visible ? columna.height - pie.y : 0
 
             TapHandler {
                 enabled: barra.aviso

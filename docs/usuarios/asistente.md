@@ -30,6 +30,18 @@ aprueban igual que siempre.
 - **Seguir en el Asistente** abre la ventana grande con lo que habéis hablado.
 - Lo que preguntas en la barra no se mezcla con lo que tengas a medias en la ventana.
 
+#### Con un texto que tengas delante
+
+Selecciona un texto en cualquier programa (una web, un correo, un documento) y pulsa **Windows + Espacio**.
+La barra lo enseña y te deja **resumirlo**, **corregirlo**, **explicarlo** o **traducirlo** al español o al inglés.
+
+- Al corregir ves lo que cambia: tachado lo que quita y subrayado lo que pone. Repásalo, porque a veces se
+  deja una falta o cambia una palabra que estaba bien.
+- No toca tu texto. Pulsa **Copiar**, vuelve a él y pégalo con Ctrl+V: ocupa el sitio de lo que seguía
+  seleccionado.
+- El texto no sale de tu equipo ni se guarda. Al asistente solo le llega si pulsas uno de los botones.
+- Si no quieres usar ese texto, ciérralo con la cruz o escribe tu pregunta como siempre.
+
 ### En la ventana
 
 Pulsa uno de los ejemplos o escribe tu pregunta abajo y pulsa **Enviar** (o Intro). Verás qué está mirando («Medir el

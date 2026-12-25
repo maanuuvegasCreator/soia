@@ -9,6 +9,8 @@ namespace
 {
 // Igual que MAX_REQUEST del agente (core/soia_core/daemon.py).
 constexpr qsizetype MaxRequest = 16000;
+// Igual que MAX_TEXT_REQUEST: las que llevan un texto seleccionado.
+constexpr qsizetype MaxTextRequest = 73000;
 // Una respuesta nunca debería pasar de esto; si pasa, algo va mal.
 constexpr qsizetype MaxReply = 4 * 1024 * 1024;
 // La primera pregunta tras un rato sin uso incluye cargar el modelo (carga bajo demanda): en
@@ -63,7 +65,19 @@ void AgentClient::ask(const QString &text, bool follow, const QString &talk)
     request.insert(QStringLiteral("en_directo"), true);
     request.insert(QStringLiteral("seguir"), follow);
     request.insert(QStringLiteral("conversacion"), talk);
-    sendRequest(request, TimeoutMs);
+    sendRequest(request, TimeoutMs, MaxRequest);
+}
+
+void AgentClient::helpWithText(const QString &text, const QString &action, const QString &language)
+{
+    QJsonObject request;
+    request.insert(QStringLiteral("texto"), text);
+    request.insert(QStringLiteral("accion"), action);
+    if (!language.isEmpty()) {
+        request.insert(QStringLiteral("idioma"), language);
+    }
+    request.insert(QStringLiteral("en_directo"), true);
+    sendRequest(request, TimeoutMs, MaxTextRequest);
 }
 
 void AgentClient::requestConversation(const QString &talk)
@@ -167,18 +181,18 @@ void AgentClient::send(const QString &key, const QJsonValue &value)
         || key == QLatin1String("ejecutar_rutina");
     QJsonObject request;
     request.insert(key, value);
-    sendRequest(request, slow ? ActionTimeoutMs : TimeoutMs);
+    sendRequest(request, slow ? ActionTimeoutMs : TimeoutMs, MaxRequest);
 }
 
-void AgentClient::sendRequest(const QJsonObject &request, int timeoutMs)
+void AgentClient::sendRequest(const QJsonObject &request, int timeoutMs, qsizetype maxSize)
 {
     if (m_busy) {
         return;
     }
     QByteArray line = QJsonDocument(request).toJson(QJsonDocument::Compact);
     line.append('\n');
-    if (line.size() > MaxRequest) {
-        Q_EMIT failed(i18n("La pregunta es demasiado larga."));
+    if (line.size() > maxSize) {
+        Q_EMIT failed(maxSize == MaxRequest ? i18n("La pregunta es demasiado larga.") : i18n("El texto es demasiado largo. Selecciona un trozo más corto."));
         return;
     }
 

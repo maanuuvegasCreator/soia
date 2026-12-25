@@ -67,6 +67,23 @@ private Q_SLOTS:
     {
         QCOMPARE(RichText::plain(u"Muy **grande**: `ls`"_s), u"Muy grande: ls"_s);
     }
+
+    void changesAreMarked()
+    {
+        const QVariantList list{QVariantList{u"igual"_s, u"Te llamo\n"_s}, QVariantList{u"quita"_s, u"despues"_s}, QVariantList{u"pone"_s, u"después"_s}, QVariantList{u"raro"_s, u"x"_s}, u"suelto"_s};
+        QCOMPARE(RichText::changes(list, u"#ff0000"_s, u"#00ff00"_s),
+                 u"Te llamo<br/><font color=\"#ff0000\"><s>despues</s></font><font color=\"#00ff00\"><u>después</u></font>"_s);
+    }
+
+    void changesNeverLetTagsThrough()
+    {
+        const QString bad = u"<img src=\"https://malo.example/a.png\"></s>"_s;
+        const QVariantList list{QVariantList{u"igual"_s, bad}, QVariantList{u"quita"_s, bad}, QVariantList{u"pone"_s, bad}};
+        QString html = RichText::changes(list, u"\"><img src=x>"_s, u"red"_s);
+        static const QRegularExpression allowed(u"</?(br/|s|u|font( color=\"#[0-9a-f]{6}\")?)>"_s);
+        html.remove(allowed);
+        QVERIFY2(!html.contains(u'<') && !html.contains(u'>'), qPrintable(html));
+    }
 };
 
 QTEST_MAIN(RichTextTest)

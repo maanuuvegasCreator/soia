@@ -44,6 +44,11 @@ nativa (Qt 6 + Kirigami) que se abre desde el menú («Asistente SOIA») o con *
   (`src/qml/Barra.qml`, con `org.kde.layershell`). «Seguir en el Asistente» lanza
   `soia-asistente --seguir NOMBRE` (`src/assistantopener.cpp`): solo va el nombre de la conversación,
   y lo hablado lo da el agente.
+- **Ayuda con el texto seleccionado** (decisión 80), en la barra rápida (`src/qml/TextoSeleccionado.qml`).
+  `src/selectedtext.cpp` lee la selección primaria solo cuando la barra tiene el teclado, y nunca la que un
+  gestor de contraseñas marca como secreta (`tests/selectedtext_test.cpp`). Se enseña y espera: al agente no
+  le llega hasta que se pulsa un botón. El resultado no entra en la conversación, así que «Seguir en el
+  Asistente» no lo lleva. No escribe en otras ventanas: la persona copia y pega.
 - **Español por defecto**; los textos pasan por KI18n (gettext, dominio `soia-asistente`),
   así que otros idiomas se añaden traduciendo.
 
