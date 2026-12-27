@@ -135,6 +135,7 @@ QString RichText::changes(const QVariantList &list, const QString &removed, cons
         return u"<font color=\"%1\"><%2>"_s.arg(QColor(color).name(), tag) + text + u"</%1></font>"_s.arg(tag);
     };
     QString out;
+    bool afterRemoved = false;
     for (const QVariant &entry : list) {
         const QVariantList change = entry.toList();
         if (change.size() != 2) {
@@ -147,8 +148,10 @@ QString RichText::changes(const QVariantList &list, const QString &removed, cons
         } else if (kind == u"quita"_s) {
             out += marked(u"s"_s, removed, text);
         } else if (kind == u"pone"_s) {
-            out += marked(u"u"_s, added, text);
+            // Un espacio fino, para que no se lean juntas la palabra tachada y la nueva.
+            out += (afterRemoved ? u"\u2009"_s : QString()) + marked(u"u"_s, added, text);
         }
+        afterRemoved = kind == u"quita"_s;
     }
     return out;
 }

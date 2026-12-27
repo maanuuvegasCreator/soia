@@ -16,7 +16,8 @@ instrucciones; los otros 27 se escribieron después y no se usaron para ajustarl
 de explicar, que se miraron al elegir sus ejemplos. El último cambio (juntar los párrafos cortos)
 solo se volvió a medir en los textos de varios párrafos: los demás se piden igual. Un texto cuenta
 como bien si salen las palabras que tienen que salir y ninguna de las que no; una corrección
-con una sola falta sin quitar cuenta como mal. No se ha probado en la imagen ni en una VM.
+con una sola falta sin quitar cuenta como mal. La parte del escritorio se ha visto en una VM
+(más abajo).
 
 ## Resultados
 
@@ -83,7 +84,28 @@ delante las instrucciones del asistente. Al terminar, el agente las recupera del
 | Sin recuperarlas | 3.095 |
 | Recuperándolas del disco (0,06 s) | 16 |
 
+## En el escritorio (27/12/2026)
+
+En la VM de 8 GB, con el programa que compila el CI (01b97bc), el agente nuevo aparte y una pantalla
+virtual de KWin (Wayland). El modelo era Qwen3 4B.
+
+| Prueba | Resultado |
+|---|---|
+| Seleccionar en KWrite y abrir la barra | Enseña el texto y los cinco botones. |
+| Resumir, corregir, explicar y traducir | Contesta, y al corregir se ven los cambios. Se dejó un «Haber» sin corregir. |
+| Copiar y pegar en KWrite con Ctrl+V | Sustituye lo que seguía seleccionado. |
+| Nada seleccionado | La barra de siempre. |
+| Texto marcado como secreto (`wl-copy --sensitive`) | No lo enseña. |
+| 14 400 caracteres | Dice que es demasiado texto. |
+| Cancelar a medias | El motor deja de trabajar (`cancel task` en su registro). |
+
+Salieron cuatro cosas, corregidas después y **sin volver a probar en la VM**: Intro no pulsaba «Copiar»
+(solo el espacio); la nota hablaba de tachado y subrayado también en «Ver cómo queda»; un texto
+descartado con la cruz no se volvía a ofrecer; y la palabra tachada y la nueva se leían pegadas.
+
+No se han medido tiempos: el PC anfitrión estaba ocupado y la VM se paraba varios segundos.
+
 ## Falta
 
-- Probarlo en una VM: la parte del escritorio está escrita sobre la barra rápida (`f11-barra-rapida`).
+- Repetir en la VM lo corregido, y ver el tema oscuro y el aviso al irse a otra ventana sin esperar.
 - Medir los niveles `alto` y `maximo`.

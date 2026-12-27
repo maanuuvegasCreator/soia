@@ -85,13 +85,26 @@ ColumnLayout {
         copiado = false;
     }
 
+    // No lo vuelve a ofrecer mientras siga seleccionado.
+    function discard() {
+        if (texto.length > 0)
+            descartado = texto;
+        clear();
+    }
+
+    // Empieza de cero: se puede volver a ofrecer lo que se descartó.
+    function reset() {
+        clear();
+        descartado = "";
+    }
+
     function show(respuesta, vale, lista) {
         resultado = respuesta;
         listo = vale;
         cambios = lista;
         terminado();
         if (vale)
-            copiar.forceActiveFocus();
+            copiar.forceActiveFocus(Qt.TabFocusReason); // así se ve cuál pulsa Intro
     }
 
     visible: texto.length > 0
@@ -151,8 +164,7 @@ ColumnLayout {
             QQC2.ToolTip.visible: hovered || visualFocus
             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
             onClicked: {
-                panel.descartado = panel.texto;
-                panel.clear();
+                panel.discard();
                 panel.terminado();
             }
         }
@@ -265,8 +277,9 @@ ColumnLayout {
                     return panel.sustituye ? i18n("Copiado. Vuelve a tu texto y pégalo con Ctrl+V: ocupa el sitio de lo que sigue seleccionado.") : i18n("Copiado.");
                 if (panel.accion !== "corregir")
                     return i18n("Puede equivocarse: repásalo. No se guarda.");
-                const puestos = panel.cambios.filter(c => c[0] !== "igual").length;
-                return puestos > 0 ? i18n("Tachado, lo que quita; subrayado, lo que pone. Puede equivocarse: repásalo.") : i18n("No he visto nada que corregir.");
+                if (panel.cambios.length === 0)
+                    return i18n("No he visto nada que corregir.");
+                return panel.viendoCambios ? i18n("Tachado, lo que quita; subrayado, lo que pone. Puede equivocarse: repásalo.") : i18n("Puede equivocarse: repásalo. No se guarda.");
             }
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
@@ -288,6 +301,9 @@ ColumnLayout {
 
             text: i18n("Copiar")
             icon.name: "edit-copy"
+            // Los botones de KDE solo responden al espacio.
+            Keys.onReturnPressed: copiar.click()
+            Keys.onEnterPressed: copiar.click()
             onClicked: {
                 seleccion.copy(panel.resultado);
                 panel.copiado = true;

@@ -65,7 +65,7 @@ Window {
             aviso = false;
         } else if (!ocupada && !chat.hasProposal() && Date.now() - escondida > recuerdo) {
             chat.clear();
-            seleccionado.clear();
+            seleccionado.reset();
         }
         preparer.prepare();
         visible = true;
@@ -96,7 +96,7 @@ Window {
         if (!chat.ocupado) {
             input.clear();
             chat.clear();
-            seleccionado.clear();
+            seleccionado.reset();
         }
     }
 
@@ -106,7 +106,7 @@ Window {
             return;
         input.clear();
         // Ha preguntado otra cosa: lo seleccionado ya no hace falta.
-        seleccionado.clear();
+        seleccionado.discard();
         chat.ask(text);
     }
 
