@@ -86,7 +86,7 @@ delante las instrucciones del asistente. Al terminar, el agente las recupera del
 
 ## En el escritorio (27/12/2026)
 
-En la VM de 8 GB, con el programa que compila el CI (01b97bc), el agente nuevo aparte y una pantalla
+En la VM de 8 GB, con el programa que compila el CI (01b97bc y, tras los arreglos, 59bfc78), el agente nuevo aparte y una pantalla
 virtual de KWin (Wayland). El modelo era Qwen3 4B.
 
 | Prueba | Resultado |
@@ -98,8 +98,12 @@ virtual de KWin (Wayland). El modelo era Qwen3 4B.
 | Texto marcado como secreto (`wl-copy --sensitive`) | No lo enseña. |
 | 14 400 caracteres | Dice que es demasiado texto. |
 | Cancelar a medias | El motor deja de trabajar (`cancel task` en su registro). |
+| Irse a otra ventana sin esperar | La barra se esconde y vuelve con el resultado; lo que se teclea sigue llegando a la otra ventana, y a los pocos segundos se quita sola. |
+| Tema oscuro | Se lee bien, también lo tachado y lo subrayado. |
 
-Salieron cuatro cosas, corregidas después y **sin volver a probar en la VM**: Intro no pulsaba «Copiar»
+![La barra con un texto corregido: tachado lo que quita y subrayado lo que pone](capturas/2026-12-27-barra-corregir.png)
+
+Salieron cuatro cosas, corregidas y vueltas a probar en la VM: Intro no pulsaba «Copiar»
 (solo el espacio); la nota hablaba de tachado y subrayado también en «Ver cómo queda»; un texto
 descartado con la cruz no se volvía a ofrecer; y la palabra tachada y la nueva se leían pegadas.
 
@@ -107,5 +111,5 @@ No se han medido tiempos: el PC anfitrión estaba ocupado y la VM se paraba vari
 
 ## Falta
 
-- Repetir en la VM lo corregido, y ver el tema oscuro y el aviso al irse a otra ventana sin esperar.
+- Probarlo en una sesión normal, con el atajo Windows + Espacio y otros programas (navegador, correo).
 - Medir los niveles `alto` y `maximo`.
